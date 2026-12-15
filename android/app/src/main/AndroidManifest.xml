@@ -25,10 +25,10 @@
 
         </activity>
 
-        <!-- AdMob app ID. This is Google's sample ID for testing; replace it with the real one from AdMob before release -->
+        <!-- AdMob app ID for Mutate -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-6023063381636762~9628977266"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"

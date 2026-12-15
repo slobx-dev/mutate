@@ -6,9 +6,10 @@ import {NativePurchases,PURCHASE_TYPE} from '@capgo/native-purchases';
 import * as C from './core';
 
 export const NATIVE=Capacitor.isNativePlatform();
-/* Google's test rewarded ad unit. Swap for the real AdMob unit (and set AD_TESTING false) before release. */
-export const AD_UNIT='ca-app-pub-3940256099942544/5224354917';
-export const AD_TESTING=true;
+/* Real AdMob rewarded unit for Mutate. Test builds still show Google test ads (isTesting),
+   so we never click our own real ads. Only a release build (VITE_RELEASE=1) shows real ads. */
+export const AD_UNIT='ca-app-pub-6023063381636762/2868127799';
+export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
 export const ADS_PER_DAY=10;
 export const AD_BOOST_H=4,AD_BOOST_MAX_H=8,WARP_H=4;
 
