@@ -3,7 +3,7 @@ import {G1,G2,G3,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,ERAS,ALL,R};
 
 export const GOAL=1024;            // era 1: cells
-export const GOALS={g2:1e13,g3:1e14,divB:300,divM:9}; // era 2 Biomass goal, era 3 Energy goal, Divide cost curve
+export const GOALS={g2:4e12,g3:1e14,divB:300,divM:9}; // era 2 Biomass goal, era 3 Energy goal, Divide cost curve
 export const CUR=['nut','bio','eng'],TOT=['total','bioTotal','engTotal'],GLOB=['glob','glob2','glob3'],TAPK=['tapM','tapM2','tapM3'];
 export const ERA_NAME=['Amoeba','Colony','Creature'],ERA_COL=['#7cf2c4','#ff9bd2','#ffb86b'],UNIT=['nutrients','biomass','energy'];
 /* era prestiges: name, point name, base, bonus per point */
@@ -21,7 +21,7 @@ export const fresh=()=>({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,t
  evo:0,evoNeed:40,evoReady:0,deals:0,sinceEpic:0,muts:[] as any[],t0:Date.now(),last:Date.now(),taps:0,done:0,play:0,
  era:1,bio:0,bioTotal:0,tapM2:1,glob2:1,jobs:{f:5,m:3,d:2},autoBuy:1,shield:0,viruses:0,play2:0,done2:0,
  eng:0,engTotal:0,tapM3:1,glob3:1,play3:0,done3:0,preds:0,
- run:[0,0,0],pts:[0,0,0],resets:[0,0,0],
+ run:[0,0,0],pts:[0,0,0],resets:[0,0,0],tapU:[0,0,0],critC:[0,0,0],critX:[0,0,0],seenP:[0,0,0],crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6});
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
@@ -44,7 +44,7 @@ export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1);
 const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 
 /* multipliers */
-export const echoM=()=>(1+.25*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
+export const echoM=()=>(1+ECHO_PER*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const jobK=()=>lin('hive')?1.2:1;
 export const moveM=()=>S.era>=2?1+(S.jobs.m/4)*jobK():1; // x1.75 at 30% movers
@@ -66,8 +66,21 @@ export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*echoM()*ptsM(2
 export const INC=[nps,bps,eps];
 export const incNow=()=>INC[eraI()]();
 const linTap=()=>lin('pred')?3:1;
-export const tapVs=[()=>(S.tapM*cellM()+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()+eps()*.03)*linTap()];
-export const tapNow=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1);
+/* tap upgrades (per era, paid in that era's currency) */
+export const TAPBASE=[25,250,2500];
+const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
+export const TU=[
+ {k:'tapU',n:'Tap power',d:l=>`x${sx(1.5**l)} → x${sx(1.5**(l+1))}`,c:(i,l)=>TAPBASE[i]*4**l,max:999},
+ {k:'critC',n:'Crit chance',d:l=>`Crit ${l*2}% → ${(l+1)*2}%`,c:(i,l)=>TAPBASE[i]*2*3**l,max:25},
+ {k:'critX',n:'Crit power',d:l=>`Crits x${3+l} → x${4+l}`,c:(i,l)=>TAPBASE[i]*3*5**l,max:999}];
+export const tapPow=i=>1.5**S.tapU[i];
+export const critChance=i=>.02*S.critC[i];
+export const critMul=i=>3+S.critX[i];
+const critAvg=i=>1+critChance(i)*(critMul(i)-1);
+export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.max||S[CUR[i]]<c)return false;S[CUR[i]]-=c;S[u.k][i]++;return true}
+export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap()];
+export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1);
+export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=[sum(G1),S.era>=2?S.cells/GOAL+sum(G2):0,S.era>=3?1+sum(G3):0][i];return base?tot/base:0};
 
 /* costs */
@@ -80,7 +93,7 @@ export const goalOf=i=>[GOAL,GOALS.g2,GOALS.g3][i];
 export function evoAdd(sec){if(!S.evoReady){S.evo+=sec;if(S.evo>=S.evoNeed){S.evo=S.evoNeed;S.evoReady=1}}}
 export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
-export function tap(){const v=tapNow();gainNow(v);S.taps++;S.lifeTaps++;evoAdd(.25);return v}
+export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapBase()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -103,7 +116,8 @@ export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.res
  return g}
 
 /* Extinction */
-export const echoGain=()=>S.done3?Math.floor(15*Math.sqrt(S.engTotal/GOALS.g3)):0;
+export const ECHO_PER=.1;
+export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt(S.engTotal/GOALS.g3)):0;
 export const TREE=[
  {k:'head',n:'Head start',d:'Start every run with 4 cells',c:2},
  {k:'skin',n:'Thick skin',d:'Viruses never steal Biomass',c:2},
@@ -142,11 +156,11 @@ export const POOL:any[]=[
  {r:2,mk:()=>({t:'Golden sense',d:'Golden cells appear twice as often',v:1.2,f:()=>S.goldF*=2})},
  {r:2,mk:()=>({t:'Easy split',d:'Divide costs 40% less',v:1.25,f:()=>S.divDisc*=.6}),maxE:1},
  {r:2,mk:()=>({t:'Immune memory',d:'Viruses can no longer steal Biomass',v:1.1,f:()=>S.shield=1}),e:2,once:'shield'},
- {r:2,mk:()=>{const k=gk();return{t:'Camouflage',d:incName()+' x2',v:2,f:()=>S[k]*=2}}},
- {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x4',v:4,f:()=>S[k]*=4}}},
+ {r:2,mk:()=>{const k=gk();return{t:'Camouflage',d:incName()+' +75%',v:1.75,f:()=>S[k]*=1.75}}},
+ {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x2.5',v:2.5,f:()=>S[k]*=2.5}}},
  {r:3,mk:()=>({t:'Hyper reflex',d:'Auto-taps 10 times a second',v:1.8,f:()=>S.auto+=10})},
  {r:4,mk:()=>({t:'Triple fission',d:'Divide triples cells instead of doubling',v:3,f:()=>S.divX=Math.max(S.divX,3)}),once:'divX',maxE:1},
- {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood'][eraI()],d:incName()+' x10',v:10,f:()=>S[k]*=10}}}
+ {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
 ];
 const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):false;
 export const weights=()=>R.map((r,i)=>has('lucky')&&i>=3?r.w*2:r.w);
@@ -159,8 +173,8 @@ export function pick(h){h.f();S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.ev
 /* random events */
 export const goldF=()=>S.goldF*(has('golden')?2:1)*(lin('fung')?2:1);
 export function goldReward(rng=Math.random){const r=rng();
- if(r<.45){boost.x=7;boost.until=clock.now()+30000;return{kind:'boost'}}
- if(r<.85){const v=Math.max(incNow()*90,tapNow()*60);gainNow(v);return{kind:'gain',v}}
+ if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
+ if(r<.85){const v=Math.max(incNow()*60,tapNow()*40);gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>.15*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
 export function virusKill(){S.viruses++;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}

@@ -8,7 +8,8 @@ let t=0;C.clock.now=()=>t*1000;
 function bestBuy(list){let best=null,bc=Infinity;for(const g of list){const lvl=C.lv(g);const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=g.c*1.15**lvl;const gain=g.p*C.mile(lvl+1)*(lvl+1)-g.p*C.mile(lvl)*lvl;const r=c/Math.max(1e-9,gain);if(c<=C.S[g.cur]&&r<bc){bc=r;best=g}}return best}
 export function play(label,maxH=6){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:[0,0,0]};
  for(t=0;t<maxH*3600;t++){const S=C.S;
-  for(let i=0;i<tps;i++)C.tap();
+  for(let i=0;i<tps;i++)C.tap(rng);
+  for(let j=0;j<3;j++){const u=C.TU[j],i=S.era-1;if(u.c(i,S[u.k][i])<S[C.CUR[i]]*.05)C.buyTap(j)}
   C.tick(1);if(t%2==0)C.autoBuy();
   // era goals and transitions
   if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
