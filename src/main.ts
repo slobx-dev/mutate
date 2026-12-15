@@ -1,6 +1,6 @@
 import './style.css';
 import * as C from './core';
-const {G1,G2,G3,G4,G5,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
+const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
 let mode:any=1,tab='e3';
@@ -17,7 +17,13 @@ const x2=v=>'x'+(v>=100?fmt(v):v.toFixed(2));
 
 /* icons */
 const ICOL=[['#7cf2c4','#5fd4e8','#9be37c','#c88bff','#ffd166'],['#ff9bd2','#ffb86b','#9be37c','#6fd3ff','#ffd166'],['#ffb86b','#ff7a59','#6fd3ff','#ffffff','#ffd166'],['#8fd16a','#d9a066','#6fd3ff','#ff7a59','#ffd166'],['#ffcf6b','#ff9b5a','#e8e0c8','#c88bff','#9fb4c8']];
-function icon(i,era){const c=ICOL[era-1][i];
+const LATEIC=[
+ [c=>`<path d="M-13 10 h26 M-10 10 v-8 h6 v8 M2 10 v-14 h8 v14" stroke="${c}" stroke-width="2.5" fill="none"/>`,c=>`<path d="M-12 -2 l12 -10 l12 10 z" fill="${c}"/><rect x="-9" y="-2" width="18" height="12" fill="none" stroke="${c}" stroke-width="2.5"/>`,c=>`<path d="M-14 12 q14 -28 28 0" stroke="${c}" stroke-width="3" fill="none"/><path d="M0 12 v-18" stroke="${c}" stroke-width="2" stroke-dasharray="3 3"/>`,c=>`<path d="M-12 12 v-14 l12 -10 l12 10 v14z" fill="none" stroke="${c}" stroke-width="2.5"/><circle cy="0" r="3" fill="${c}"/>`,c=>`<path d="M-12 12 v-10 h6 v-8 h12 v8 h6 v10z" fill="${c}"/><circle cy="-12" r="3" fill="${c}"/>`],
+ [c=>`<circle r="10" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="5 3"/><circle r="4" fill="${c}"/>`,c=>`<path d="M-14 6 h28 M-14 -2 h28" stroke="${c}" stroke-width="2.5"/>${[-10,-4,2,8].map(x=>`<path d="M${x} -6 v16" stroke="${c}" stroke-width="2"/>`).join('')}`,c=>`<path d="M-12 12 v-24 M12 12 v-24 M-12 -8 q12 8 24 0" stroke="${c}" stroke-width="2.5" fill="none"/>`,c=>`<rect x="-9" y="-9" width="18" height="18" rx="2" fill="${c}"/>${[-6,0,6].map(v=>`<path d="M${v} -13 v4 M${v} 9 v4 M-13 ${v} h4 M9 ${v} h4" stroke="${c}" stroke-width="2"/>`).join('')}`,c=>`<circle r="12" fill="none" stroke="${c}" stroke-width="2"/><ellipse rx="5" ry="12" fill="none" stroke="${c}" stroke-width="2"/><path d="M-12 0 h24" stroke="${c}" stroke-width="2"/>`],
+ [c=>`<circle r="5" fill="${c}"/><path d="M-13 -5 l6 3 M13 5 l-6 -3" stroke="${c}" stroke-width="4"/>`,c=>`<circle r="11" fill="${c}"/><circle cx="-4" cy="-3" r="3" fill="#0004"/><circle cx="4" cy="5" r="2" fill="#0004"/>`,c=>`<path d="M-10 -6 l8 -6 l10 4 l2 10 l-8 8 l-10 -4z" fill="${c}"/>`,c=>`<circle r="11" fill="${c}"/><path d="M-11 0 q11 6 22 0" stroke="#0003" stroke-width="3" fill="none"/>`,c=>`<circle r="6" fill="${c}"/><ellipse rx="15" ry="5" fill="none" stroke="${c}" stroke-width="2.5"/>`],
+ [c=>`<path d="M0 -13 l4 8 h-8z M0 -5 v14" stroke="${c}" stroke-width="2" fill="${c}"/><path d="M-6 12 l6 -4 l6 4" stroke="${c}" stroke-width="2" fill="none"/>`,c=>`<circle r="11" fill="none" stroke="${c}" stroke-width="4"/><circle r="5" fill="${c}" opacity=".5"/>`,c=>`${[-8,0,8].map((x,k)=>`<path d="M${x-4} ${6-k%2*6} l4 -8 l4 8z" fill="${c}"/>`).join('')}`,c=>`${[0,1,2,3,4].map(a=>`<circle cx="${Math.cos(a*1.257)*10}" cy="${Math.sin(a*1.257)*10}" r="3" fill="${c}"/>`).join('')}<circle r="4" fill="${c}"/>`,c=>`<path d="M0 0 m-12 0 a12 12 0 1 0 24 0 a6 6 0 1 0 -12 0 a3 3 0 1 0 6 0" stroke="${c}" stroke-width="2.5" fill="none"/><circle r="2" fill="${c}"/>`],
+ [c=>`<circle r="7" fill="none" stroke="${c}" stroke-width="2"/><circle r="12" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 3"/><circle r="2" fill="${c}"/>`,c=>`<path d="M-10 -12 h20 l-20 24 h20z" fill="none" stroke="${c}" stroke-width="2.5"/>`,c=>`<rect x="-10" y="-10" width="14" height="14" fill="none" stroke="${c}" stroke-width="2"/><rect x="-4" y="-4" width="14" height="14" fill="none" stroke="${c}" stroke-width="2"/>`,c=>`<circle r="11" fill="#000" stroke="${c}" stroke-width="3"/><circle r="4" fill="${c}"/>`,c=>`<ellipse rx="13" ry="8" fill="none" stroke="${c}" stroke-width="2.5"/><circle r="5" fill="${c}"/><circle r="2" fill="#000"/>`]];
+function icon(i,era){if(era>=6)return `<svg width="34" height="34" viewBox="-17 -17 34 34">${LATEIC[era-6][i](ERA_COL[era-1])}</svg>`;const c=ICOL[era-1][i];
  const A=[[
  `<circle r="7" fill="${c}"/>${[0,1,2,3,4,5,6,7].map(a=>`<line x1="${Math.cos(a*.785)*8}" y1="${Math.sin(a*.785)*8}" x2="${Math.cos(a*.785)*14}" y2="${Math.sin(a*.785)*14}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`).join('')}`,
  `<circle r="13" fill="none" stroke="${c}" stroke-width="2"/><circle r="6" cx="2" cy="2" fill="${c}"/>`,
@@ -49,7 +55,8 @@ const EPI=[`<circle r="4" fill="#7cf2c4"/>${[0,1,2,3,4,5].map(a=>`<circle cx="${
  `<path d="M0 12 V-2 M0 -2 q-8 -4 -8 -12 M0 -2 q8 -4 8 -12 M0 4 q-6 0 -10 -6 M0 4 q6 0 10 -6" stroke="#ff9bd2" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
  `<path d="M-12 -6 q12 -10 24 0 q-12 22 -24 0z" fill="none" stroke="#ffb86b" stroke-width="2.5"/><path d="M-6 -2 l6 6 l6 -6" stroke="#ffb86b" stroke-width="2" fill="none"/>`,
  `<path d="M-12 8 q6 -14 12 -4 q6 -14 12 -2" stroke="#8fd16a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 -10 l5 3 l-5 3" stroke="#8fd16a" stroke-width="2.5" fill="none"/>`,
- `<path d="M0 -12 l3 8 h8 l-6 5 l2 8 l-7 -5 l-7 5 l2 -8 l-6 -5 h8z" fill="#ffcf6b"/>`];
+ `<path d="M0 -12 l3 8 h8 l-6 5 l2 8 l-7 -5 l-7 5 l2 -8 l-6 -5 h8z" fill="#ffcf6b"/>`,
+ ...['#ffd34d','#7fd8ff','#b9a6ff','#ff7ad9','#e6dcff'].map((c,k)=>`<circle r="${5+k}" fill="none" stroke="${c}" stroke-width="3"/><circle r="12" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 3"/><circle r="2.5" fill="${c}"/>`)];
 
 /* shop */
 function rowsHTML(list,era){return list.map((g,i)=>{const u=C.unlockedFor(list,i);return `<div class="item ${u?'':'locked'}"><div class="ic">${icon(i,era)}</div>
@@ -61,7 +68,10 @@ const presRow=i=>`<div class="item pres"><div class="ic"><svg width="34" height=
  <div><h3>${EP[i].n} <span class="lv" id="pp_${i}"></span> <button class="info" data-info="${i}" aria-label="About ${EP[i].n}">?</button></h3><p id="pd_${i}"></p></div><button class="buy" id="b_pres${i}" data-p="${i}"></button></div>`;
 const connRow=i=>`<div class="conn" id="conn_${i}"></div>`;
 const tapBox=()=>`<div class="tapbox"><h3>Tap upgrades <span id="tapinfo"></span></h3><div class="tapgrid">${C.TU.map((u,j)=>`<button class="tb" id="tb_${j}" data-tu="${j}"><b>${u.n}</b><span id="td_${j}"></span><em id="tc_${j}"></em></button>`).join('')}</div></div>`;
-const TABN=['Amoeba','Colony','Creature','Species','Tribe'];
+const TABN=['Amoeba','Colony','Creature','Species','Tribe','Civ','Industry','Space','Galaxy','Cosmic'];
+const PARTS=['amoeba parts','colony parts','organs','species traits','tribe skills','buildings','machines','space works','star works','mind parts'];
+const chips=(names,n,col)=>`<div class="chips">${names.map((b,k)=>`<span class="biome ${k<n?'done':k==n?'next':''}" style="${k<n?'background:'+col+'55':''}">${k<=n?b:'???'}</span>`).join('')}</div>`;
+const projRow=(id,title,desc,col)=>`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M-13 12 L0 -13 L13 12Z" fill="none" stroke="${col}" stroke-width="3"/><circle cy="4" r="4" fill="${col}"/></svg></div><div><h3>${title}</h3><p>${desc}</p></div><button class="buy" id="${id}"></button></div>`;
 function shopHTML(){const s=S(),cur=s.era;
  const modes=`<div class="buyrow">${[1,10,100,'next','max'].map(m=>`<button data-m="${m}" class="${m==mode?'on':''}">${m=='max'?'Max':m=='next'?'Next':'x'+m}</button>`).join('')}</div>`;
  const divide=`<div class="item divide"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><circle cx="-6" r="8" fill="#ff7a59"/><circle cx="6" r="8" fill="#ff9b7d"/></svg></div>
@@ -71,7 +81,7 @@ function shopHTML(){const s=S(),cur=s.era;
  if(s.era==1)return modes+connRow(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
  const tabs=`<div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}">${TABN[n-1]}</button>`).join('')}</div>`;
  const auto=(n,what)=>n<cur?`<div class="toggle"><span>Auto-buy ${what} (spends 10% at a time)</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
- const head=n=>tabs+modes+connRow(n-1)+auto(n,['amoeba parts','colony parts','organs','species traits'][n-1]);
+ const head=n=>tabs+modes+connRow(n-1)+auto(n,PARTS[n-1]);
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
   const jobs=`<div class="jobs"><h3>Cell jobs</h3>${J.map(j=>`<div class="job"><div><b>${j[1]}</b><p id="jd_${j[0]}"></p></div><span class="pct" id="jp_${j[0]}"></span><button data-j="${j[0]}" data-s="-1" aria-label="Less ${j[1]}">&minus;</button><button data-j="${j[0]}" data-s="1" aria-label="More ${j[1]}">+</button></div>`).join('')}</div>`;
@@ -83,7 +93,23 @@ function shopHTML(){const s=S(),cur=s.era;
   return head(4)+settle+bi+pres(3)+tb(4)+rowsHTML(G4,4)}
  const rit=`<div class="item goal ritual"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0 -14 q8 10 4 18 q6 -4 4 -10 q8 10 0 18 h-16 q-8 -10 2 -20 q0 8 4 8 q-6 -6 2 -14z" fill="#ff9b5a"/></svg></div><div><h3>Luck ritual</h3><p id="ritd">Dance around the fire. Roll for a blessing.</p></div><button class="buy" id="b_rit"></button></div>`;
  const tech=`<div class="jobs techs"><h3>Discoveries</h3>${C.TECH.map((t,k)=>{const own=C.techHas(t.k),u=C.techUnlocked(k);return `<div class="tech ${own?'done':''}"><div><b>${u||own?t.n:'???'}</b><p>${u||own?t.d:'Discover the one before'}</p></div>${own?'<em>Known</em>':`<button class="buy sm" id="tc_${t.k}" data-tech="${t.k}" ${u?'':'disabled'}></button>`}</div>`}).join('')}</div>`;
- return head(5)+rit+tech+pres(4)+tb(5)+rowsHTML(G5,5);
+ const ritN=n=>n==cur&&C.ritualOn()&&n>=6?rit:'';
+ if(tab=='e5')return head(5)+(cur==5||C.ritualOn()?rit:'')+tech+pres(4)+tb(5)+rowsHTML(G5,5);
+ if(tab=='e6'){const pr=s.path?C.PATHS.find(p=>p.k==s.path):null;
+  const path=`<div class="item"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0 12 V-4 M0 -4 L-10 -12 M0 -4 L10 -12 M0 -4 V-14" stroke="${pr?pr.col:'#ffd34d'}" stroke-width="3" stroke-linecap="round"/></svg></div><div><h3>Age: ${pr?`<span style="color:${pr.col}">${pr.n}</span>`:'not chosen'}</h3><p>${pr?pr.d:'Choose science, faith or war.'}</p></div>${pr?'':'<button class="buy" id="b_path">Choose</button>'}</div>`;
+  const w=s.wonder<5?projRow('b_wonder',C.WONDER[s.wonder],`World wonder, stage ${s.wonder+1}/5. Gold x1.5 each.${s.wonder==4?' Completes the era.':''}`,'#ffd34d'):goalRow('b_goal6','World wonder','Finished. Your empire is legendary.','#ffd34d');
+  return head(6)+path+w+chips(C.WONDER,s.wonder,'#ffd34d')+ritN(6)+pres(5)+tb(6)+rowsHTML(G6,6)}
+ if(tab=='e7'){const a=s.ai<5?projRow('b_ai',C.AI[s.ai],`AI project, step ${s.ai+1}/5. Data x1.5 each.${s.ai==4?' Completes the era.':''}`,'#7fd8ff'):goalRow('b_goal7','The first AI','It is awake. It wants to see the stars.','#7fd8ff');
+  const mods=`<div class="jobs techs"><h3>Automation <span class="lv">· each one Data x2</span></h3>${C.MODS.map((m,k)=>{const own=C.modHas(m.k);return `<div class="tech ${own?'done':''}"><div><b>${m.n}</b><p>${m.d}</p></div>${own?'<em>Running</em>':`<button class="buy" id="md_${m.k}" data-mod="${m.k}"></button>`}</div>`}).join('')}</div>`;
+  return head(7)+a+chips(C.AI,s.ai,'#7fd8ff')+mods+ritN(7)+pres(6)+tb(7)+rowsHTML(G7,7)}
+ if(tab=='e8'){const l=s.dyson<C.DYSON?`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0 -14 q7 6 6 16 h-12 q-1 -10 6 -16z" fill="#e8e0ff"/><path d="M-6 2 l-5 8 h5z M6 2 l5 8 h-5z" fill="#ff7a59"/><path d="M-3 12 h6 l-3 5z" fill="#ffd166"/></svg></div><div><h3>Dyson panel ${s.dyson+1}/${C.DYSON}</h3><p id="lch">Launch it. Success chance ${Math.round(C.launchOdds()*100)}%. Each fail adds 12%.</p></div><button class="buy" id="b_launch"></button></div>`
+   :goalRow('b_goal8','Dyson sphere','Your star is wrapped in light-catchers.','#b9a6ff');
+  return head(8)+l+chips([...Array(C.DYSON)].map((_,k)=>'Panel '+(k+1)),s.dyson,'#b9a6ff')+ritN(8)+pres(7)+tb(8)+rowsHTML(G8,8)}
+ if(tab=='e9'){const g=s.allies<C.ALLY_GOAL?`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg></div><div><h3>Allies ${s.allies}/${C.ALLY_GOAL}</h3><p>Aliens make contact every 2 minutes. An alliance costs <b id="allyc"></b> Influence and works ${Math.round(C.allyOdds()*100)}% of the time. Each ally: Influence x2.</p></div></div>`
+   :goalRow('b_goal9','United galaxy','Every star speaks with one voice.','#ff7ad9');
+  return head(9)+g+ritN(9)+pres(8)+tb(9)+rowsHTML(G9,9)}
+ const c=s.cosmic<5?projRow('b_cos',C.COSMIC[s.cosmic],`Rewrite reality, step ${s.cosmic+1}/5. Entropy x1.5 each.${s.cosmic==4?' Then: Big Bang.':''}`,'#e6dcff'):goalRow('b_goal10','Big Bang','Start a new universe with new laws.','#e6dcff');
+ return head(10)+c+chips(C.COSMIC,s.cosmic,'#e6dcff')+ritN(10)+pres(9)+tb(10)+rowsHTML(G10,10);
 }
 let shopKey='';
 function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
@@ -93,13 +119,16 @@ function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
  if(i==2){parts.push(`Biomass flow ${x2(c.bioToEng())}`);if(p(c.biomeToEng()))parts.push(`Biomes ${x2(c.biomeToEng())}`)}
  if(i==3)parts.push(`Energy flow ${x2(c.engToPop())}`);
  if(i==4){parts.push(`Population flow ${x2(c.popToKno())}`);if(C.techK()>1)parts.push(`Discoveries ${x2(C.techK())}`)}
+ if(i>=5){parts.push(`${UNIT[i-1][0].toUpperCase()+UNIT[i-1].slice(1)} flow ${x2(C.flow(i))}`);
+  const ex=[0,0,0,0,0,1.5**s.wonder,1.5**s.ai*2**Object.keys(s.autoM).length,1.6**s.dyson,2**s.allies,1.5**s.cosmic][i];if(ex>1.005)parts.push(`${['','','','','','Wonder','Progress','Dyson','Allies','Reality'][i]} ${x2(ex)}`);if(s.path=='sci'&&(i==5||i==6))parts.push(`Science ${x2(i==5?2:3)}`)}
+ if(C.deepM()>1.005)parts.push(`Cosmos ${x2(C.deepM())}`);
  if(s.pts[i])parts.push(`${EP[i].p} ${x2(C.ptsM(i))}`);
  if(C.echoM()>1.005)parts.push(`Echoes ${x2(C.echoM())}`);
  return parts.length?'Boosted by: '+parts.join(' · '):''}
 const goodTime=i=>{const g=C.ptsGain(i);return g>=1&&(1+EP[i].per*(S().pts[i]+g))/C.ptsM(i)>=1.5};
 function renderShop(){const s=S();
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
- const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...[0,1,2,3,4].map(i=>s.era>i&&s.run[i]>=EP[i].base*.3)].join();
+ const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
  if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
   b.innerHTML=`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`;b.disabled=have<c;fill(b,c,have);
@@ -112,16 +141,21 @@ function renderShop(){const s=S();
  const bb=$('b_biome');if(bb){const c=C.biomeCost();bb.innerHTML=`${fmt(c)}${need(c,s.pop)}`;bb.disabled=s.pop<c;fill(bb,c,s.pop)}
  const g4=$('b_goal4');if(g4){g4.textContent=s.era==4?'Evolve':'Done';g4.disabled=s.era!=4;fill(g4,1,1)}
  for(const t of C.TECH){const b=$('tc_'+t.k);if(!b)continue;b.innerHTML=s.done5&&t.k=='agri'?'Evolve':`${fmt(t.c)}${need(t.c,s.kno)}`;if(!b.hasAttribute('data-lock')){b.disabled=!C.techUnlocked(C.TECH.indexOf(t))||s.kno<t.c;fill(b,t.c,s.kno)}}
+ const pb2=(id,c,have,lbl?)=>{const b=$(id);if(!b)return;b.innerHTML=lbl||`${fmt(c)}${need(c,have)}`;b.disabled=!lbl&&have<c;fill(b,c,lbl?c:have)};
+ if($('b_wonder'))pb2('b_wonder',C.wonderCost(),s.gold);if($('b_ai'))pb2('b_ai',C.aiCost(),s.data);if($('b_launch'))pb2('b_launch',C.launchCost(),s.star);if($('b_cos'))pb2('b_cos',C.cosmicCost(),s.ent);
+ if($('allyc'))$('allyc').textContent=fmt(C.allyCost());
+ for(const [k,i] of [['goal6',6],['goal7',7],['goal8',8],['goal9',9],['goal10',10]] as any[]){const b=$('b_'+k);if(b){const ev=s.era==i;b.textContent=ev?(i==10?'Big Bang':'Evolve'):'Done';b.disabled=!ev;fill(b,1,1)}}
+ C.MODS.forEach((m,j)=>{const b=$('md_'+m.k);if(b){const c=C.modCost(j);b.innerHTML=`${fmt(c)}${need(c,s.data)}`;b.disabled=s.data<c;fill(b,c,s.data)}});
  const rb=$('b_rit');if(rb){const l=C.ritualLeft();rb.innerHTML=l>0?`${tm(l)}<small>recharging</small>`:'Roll!';rb.disabled=l>0;fill(rb,1,l>0?1-l/C.ritualCD():1)}
- for(let i=0;i<5;i++){const pb=$('b_pres'+i);if(!pb)continue;const g=C.ptsGain(i);
+ for(let i=0;i<10;i++){const pb=$('b_pres'+i);if(!pb)continue;const g=C.ptsGain(i);
   $('pp_'+i).textContent=s.pts[i]?`${fmt(s.pts[i])} ${EP[i].p}`:'';
-  $('pd_'+i).textContent=g>=1?`Reset ${UNIT[i]} and ${['amoeba parts','colony parts','organs','species traits','tribe skills'][i]} for +${fmt(g)} ${EP[i].p}. ${UNIT[i][0].toUpperCase()+UNIT[i].slice(1)} ${x2(C.ptsM(i))} → ${x2(1+EP[i].per*(s.pts[i]+g))}`:`Earn ${fmt(EP[i].base)} ${UNIT[i]} this round for the first ${EP[i].p.slice(0,-1)}.`;
+  $('pd_'+i).textContent=g>=1?`Reset ${UNIT[i]} and ${PARTS[i]} for +${fmt(g)} ${EP[i].p}. ${UNIT[i][0].toUpperCase()+UNIT[i].slice(1)} ${x2(C.ptsM(i))} → ${x2(1+EP[i].per*(s.pts[i]+g))}`:`Earn ${fmt(EP[i].base)} ${UNIT[i]} this round for the first ${EP[i].p.slice(0,-1)}.`;
   if(!pb.dataset.sure){pb.innerHTML=g>=1?`+${fmt(g)}<small>${EP[i].p}</small>`:`${fmt(s.run[i])}<small>of ${fmt(EP[i].base)}</small>`}
   pb.disabled=g<1;fill(pb,EP[i].base,g>=1?EP[i].base:s.run[i])}
- for(let i=0;i<5;i++){const c=$('conn_'+i);if(c)c.textContent=connText(i)}
+ for(let i=0;i<10;i++){const c=$('conn_'+i);if(c)c.textContent=connText(i)}
  if($('tb_0')){const i=C.eraI();for(let j=0;j<3;j++){const u=C.TU[j],l=s[u.k][i],c=u.c(i,l),b=$('tb_'+j);$('td_'+j).textContent=l>=u.max?'Maxed':u.d(l);$('tc_'+j).textContent=l>=u.max?'':fmt(c);b.disabled=l>=u.max||s[CUR[i]]<c;fill(b,c,s[CUR[i]])}
   $('tapinfo').textContent=`· ${x2(C.tapPow(i))} · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
- for(let i=0;i<5;i++){const pb=$('b_pres'+i);if(pb)pb.closest('.item').classList.toggle('good',goodTime(i))}
+ for(let i=0;i<10;i++){const pb=$('b_pres'+i);if(pb)pb.closest('.item').classList.toggle('good',goodTime(i))}
  if($('jp_f')){for(const j of['f','m','d'])$('jp_'+j).textContent=s.jobs[j]*10+'%';
   $('jd_f').textContent=`Biomass x${C.feedM().toFixed(1)}`;$('jd_m').textContent=`Nutrients x${C.moveM().toFixed(2)}`;$('jd_d').textContent=`Viruses steal ${Math.round(C.virusLoss()*100)}%`}
 }
@@ -135,6 +169,13 @@ $('shop').addEventListener('click',e=>{const s=S();
  const b=T(e).closest('button.buy');if(!b||b.disabled)return;
  if(b.id=='b_biome'){if(C.settle()){burst(s.biome>=5?'Everywhere!':C.BIOMES[s.biome-1].n+'!');kids=[];if(s.done4)setTimeout(win4,900)}renderShop();hud();return}
  if(b.id=='b_goal4'){win4();return}
+ if(b.id=='b_path'){pathPick();return}
+ if(b.id=='b_wonder'){if(C.buildWonder()){burst(C.WONDER[s.wonder-1]+'!');if(s.done6)setTimeout(()=>winN(6),900)}shopKey='';renderShop();hud();return}
+ if(b.id=='b_ai'){if(C.buildAI()){burst(C.AI[s.ai-1]+'!');if(s.done7)setTimeout(()=>winN(7),900)}shopKey='';renderShop();hud();return}
+ if(b.id=='b_cos'){if(C.buildCosmic()){burst(C.COSMIC[s.cosmic-1]+'!');if(s.done10)setTimeout(()=>winN(10),900)}shopKey='';renderShop();hud();return}
+ if(b.id=='b_launch'){const r=C.launch();if(r){const bb=stage.getBoundingClientRect();rocket(r.ok);popAt(bb.width/2-50,bb.height/2,r.ok?'Launch success!':'Rocket exploded!',r.ok?'#6fe39a':'#ff4d6d',true);if(s.done8)setTimeout(()=>winN(8),1200)}shopKey='';renderShop();hud();return}
+ if(b.dataset.mod){if(C.buyMod(b.dataset.mod)){burst(C.MODS.find(m=>m.k==b.dataset.mod).n+'!')}shopKey='';renderShop();hud();return}
+ const gm=/^b_goal(6|7|8|9|10)$/.exec(b.id);if(gm){winN(+gm[1]);return}
  if(b.id=='b_rit'){const r=C.ritual();if(r){const col=['#6fe39a','#5fb8ff','#c88bff','#ffd166'][r.k];burst(r.n+'!');$('ritd').innerHTML=`<b style="color:${col}">${r.n}</b>: ${r.d}`}renderShop();hud();return}
  if(b.dataset.tech){if(s.done5&&b.dataset.tech=='agri'){win5();return}if(C.buyTech(b.dataset.tech)){const t=C.TECH.find(x=>x.k==b.dataset.tech);burst(t.n+'!');if(s.done5)setTimeout(win5,900)}shopKey='';renderShop();hud();return}
  if(b.dataset.p!=null){const i=+b.dataset.p;if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Tap again<small>to reset</small>';setTimeout(()=>{delete b.dataset.sure},3000);return}
@@ -154,6 +195,11 @@ svg.innerHTML=`<defs><radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" 
 <radialGradient id="cg3" cx="40%" cy="30%"><stop offset="0" stop-color="#ffe9cf"/><stop offset=".5" stop-color="#ffb86b"/><stop offset="1" stop-color="#c25a1c"/></radialGradient>
 <radialGradient id="cg4" cx="40%" cy="30%"><stop offset="0" stop-color="#eaffd9"/><stop offset=".5" stop-color="#8fd16a"/><stop offset="1" stop-color="#3f7f2a"/></radialGradient>
 <radialGradient id="cg5" cx="50%" cy="70%"><stop offset="0" stop-color="#fff6c9"/><stop offset=".45" stop-color="#ffcf6b"/><stop offset="1" stop-color="#e2541c"/></radialGradient>
+<radialGradient id="g6" cx="50%" cy="40%"><stop offset="0" stop-color="#fff7cf"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#b8860b"/></radialGradient>
+<radialGradient id="g7" cx="50%" cy="50%"><stop offset="0" stop-color="#e8fbff"/><stop offset=".5" stop-color="#7fd8ff"/><stop offset="1" stop-color="#1d6f99"/></radialGradient>
+<radialGradient id="g8" cx="50%" cy="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#fff1b0"/><stop offset="1" stop-color="#ff9b3a"/></radialGradient>
+<radialGradient id="g9" cx="50%" cy="50%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ffc2ef"/><stop offset="1" stop-color="#9b3fb5"/></radialGradient>
+<radialGradient id="g10" cx="50%" cy="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e6dcff"/><stop offset="1" stop-color="#6b4fd8"/></radialGradient>
 <radialGradient id="kg" cx="40%" cy="35%"><stop offset="0" stop-color="#bff7e3"/><stop offset="1" stop-color="#2bb393"/></radialGradient>
 <filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs>
 <g id="motes"></g><g id="kids"></g><path id="halo" fill="#7cf2c4" opacity=".25" filter="url(#glow)"/><g id="clus"></g><g id="crit"></g><path id="body" fill="url(#cg)" stroke="#c9ffe9" stroke-width="2"/>
@@ -163,7 +209,7 @@ $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
 function frame(ts){const s=S(),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
- const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era>=5,lc=linCol();
+ const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
   const e4=s.era==4;body.setAttribute('d',blobPath(R0*(e4?.8:1),t,0,16,1.45,.82));body.setAttribute('fill',e4?'url(#cg4)':'url(#cg3)');body.setAttribute('stroke',e4?'#e2ffd0':'#ffe0bf');
@@ -176,6 +222,8 @@ function frame(ts){const s=S(),t=ts/1000;const base=46+Math.min(22,Math.log2(s.c
   $('face').innerHTML=nerves+`<circle cx="${ex}" cy="${ey}" r="${es+3}" fill="#fff"/><circle cx="${ex+2}" cy="${ey}" r="${es}" fill="#1b1b2b"/><circle cx="${ex+4}" cy="${ey-3}" r="${es/3}" fill="#fff"/>`+
    (M?`<path d="M${R0*1.2} ${R0*.12} q-14 ${8+Math.abs(sw)*6} -26 0" stroke="#7a2a10" stroke-width="3" fill="none" stroke-linecap="round"/>`:'');
   $('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
+ else if(late){const L=lateArt(s,t);body.setAttribute('d',L.body);body.setAttribute('fill',L.fill);body.setAttribute('stroke',L.stroke);
+  halo.setAttribute('d',blobPath(L.halo,t,1,12,1.2,1));halo.setAttribute('fill',lc||L.hc);$('clus').innerHTML=L.back;$('crit').innerHTML=L.front;$('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
  else if(e5){const f=1+pulse*.1,fl=(k,a)=>{let d='';for(let i=0;i<=12;i++){const y=-i/12,w=(1-i/12)*(1+.2*Math.sin(t*9+i+k))*26*a;d+=(i?'L':'M')+(w*(Math.sin(i*.7+t*6+k)*.25+1)).toFixed(1)+' '+(y*80*a*f).toFixed(1)}for(let i=12;i>=0;i--){const y=-i/12,w=(1-i/12)*(1+.2*Math.sin(t*8+i*1.3+k))*26*a;d+='L'+(-w).toFixed(1)+' '+(y*80*a*f).toFixed(1)}return d+'Z'};
   body.setAttribute('d',fl(0,1));body.setAttribute('fill','url(#cg5)');body.setAttribute('stroke','#fff1c2');
   halo.setAttribute('d',blobPath(70+Math.sin(t*7)*4,t,1,12,1.3,.8));halo.setAttribute('fill',lc||'#ff9b5a');
@@ -187,11 +235,30 @@ function frame(ts){const s=S(),t=ts/1000;const base=46+Math.min(22,Math.log2(s.c
   else{halo.setAttribute('d',blobPath(r*1.15,t,1));halo.setAttribute('fill',lc||'#7cf2c4')}
   body.setAttribute('d',blobPath(r,t,0));
   const k=s.era==2?.5:1,nx=Math.sin(t*.8)*6*k,ny=Math.cos(t*.6)*5*k;$('nuc').setAttribute('cx',nx);$('nuc').setAttribute('cy',ny);$('nuc2').setAttribute('cx',nx+3);$('nuc2').setAttribute('cy',ny-2);$('nuc').setAttribute('r',s.era==2?10:16);$('nuc2').setAttribute('r',6)}
- const nk=e5?Math.min(6+Object.keys(s.tech).length*2+Math.floor(Math.log10(1+s.kno)),30):s.era==4?Math.min(8+s.biome*6+Math.floor(Math.log10(1+s.pop)),48):e3?Math.min(Math.floor(Math.log2(1+s.preds)*4)+6,24):Math.min(s.cells-1,48);while(kids.length<nk){const a=Math.random()*6.28;kids.push({a,d:base+30+Math.random()*90,s:(Math.random()-.5)*.25,sz:e5?5:s.era==4?5+Math.random()*4:e3?3+Math.random()*4:8+Math.random()*8,ph:Math.random()*9})}
+ const nk=late?(s.era==9?0:0):e5?Math.min(6+Object.keys(s.tech).length*2+Math.floor(Math.log10(1+s.kno)),30):s.era==4?Math.min(8+s.biome*6+Math.floor(Math.log10(1+s.pop)),48):e3?Math.min(Math.floor(Math.log2(1+s.preds)*4)+6,24):Math.min(s.cells-1,48);while(kids.length<nk){const a=Math.random()*6.28;kids.push({a,d:base+30+Math.random()*90,s:(Math.random()-.5)*.25,sz:e5?5:s.era==4?5+Math.random()*4:e3?3+Math.random()*4:8+Math.random()*8,ph:Math.random()*9})}
  kids.length=nk;$('kids').innerHTML=kids.map(k=>{k.a+=k.s*.016;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join('');
  motes.forEach((m,i)=>{m.y-=m.v;if(m.y<-150){m.y=150;m.x=Math.random()*400-200}const e=$('mo'+i);e.setAttribute('cx',m.x+Math.sin(t+i)*3);e.setAttribute('cy',m.y)});
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+/* art for eras 6 to 10 */
+const circ=(r,n=24)=>{let d='';for(let i=0;i<=n;i++){const a=i/n*6.2832;d+=(i?'L':'M')+(Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r).toFixed(1)}return d+'Z'};
+function lateArt(s,t){const P=1+pulse*.08;
+ if(s.era==6){const w=s.wonder,h=30+w*14;let back='';const B=[[-150,40,22],[-120,55,18],[-95,35,20],[-70,60,16],[70,50,18],[95,38,22],[122,62,16],[150,44,20]];
+  back=B.map(([x,hh,ww],k)=>`<rect x="${x-ww/2}" y="${70-hh}" width="${ww}" height="${hh}" fill="#3b3320" stroke="#ffd34d55"/>${[...Array(Math.floor(hh/12))].map((_,j)=>`<rect x="${x-3}" y="${74-hh+j*12}" width="6" height="5" fill="#ffd34d" opacity="${.35+.35*Math.sin(t*2+k+j)}"/>`).join('')}`).join('');
+  const steps=[...Array(Math.max(1,w))].map((_,k)=>`<rect x="${-40+k*6}" y="${70-(k+1)*14}" width="${80-k*12}" height="14" fill="url(#g6)" stroke="#fff3c0" stroke-width="1"/>`).join('');
+  const spire=w>=5?`<path d="M-6 ${70-5*14} L0 ${70-5*14-40} L6 ${70-5*14}Z" fill="#fff3c0"/>`:'';
+  return{body:'M0 0Z',fill:'url(#g6)',stroke:'none',halo:60+w*10,hc:'#ffd34d',back:back+`<rect x="-170" y="70" width="340" height="6" fill="#5a4a20"/>`,front:`<g transform="scale(${P})">${steps}${spire}</g>`}}
+ if(s.era==7){const a=s.ai;const lines=[...Array(12)].map((_,k)=>{const an=k*.5236,r1=34,r2=150;const ph=(t*.6+k*.37)%1;return `<path d="M${Math.cos(an)*r1} ${Math.sin(an)*r1*.7} L${Math.cos(an)*r2} ${Math.sin(an)*r2*.7}" stroke="#7fd8ff55" stroke-width="2"/><circle cx="${Math.cos(an)*(r1+(r2-r1)*ph)}" cy="${Math.sin(an)*(r1+(r2-r1)*ph)*.7}" r="3" fill="#bff1ff"/>`}).join('');
+  const eye=a>0?`<circle r="${6+a*2}" fill="#0b2a3a"/><circle r="${3+a}" fill="#ff4d6d" opacity="${.6+.4*Math.sin(t*3)}"/>`:'';
+  return{body:`M-30 -30 h60 v60 h-60z`,fill:'url(#g7)',stroke:'#e8fbff',halo:55+a*6,hc:'#7fd8ff',back:lines,front:`<g transform="scale(${P})">${[-20,-10,0,10,20].map(v=>`<path d="M${v} -36 v6 M${v} 30 v6 M-36 ${v} h6 M30 ${v} h6" stroke="#e8fbff" stroke-width="3"/>`).join('')}${eye}</g>`}}
+ if(s.era==8){const n=s.dyson,R0=26*P;const panels=[...Array(C.DYSON)].map((_,k)=>{const an=k/C.DYSON*6.2832+t*.15;return k<n?`<rect x="-9" y="-4" width="18" height="8" rx="2" fill="#b9a6ff" stroke="#fff" stroke-width="1" transform="translate(${(Math.cos(an)*55).toFixed(1)} ${(Math.sin(an)*55).toFixed(1)}) rotate(${(an*57.3+90).toFixed(0)})"/>`:''}).join('');
+  const pa=t*.4,px=Math.cos(pa)*120,py=Math.sin(pa)*50;
+  return{body:circ(R0),fill:'url(#g8)',stroke:'#fff7d6',halo:45+n*4,hc:'#ffb84d',back:`<ellipse rx="120" ry="50" fill="none" stroke="#ffffff22"/><ellipse rx="55" ry="55" fill="none" stroke="#b9a6ff33" stroke-dasharray="4 6"/>`,front:panels+`<circle cx="${px}" cy="${py}" r="11" fill="#4fa3ff"/><path d="M${px-11} ${py} a11 11 0 0 0 22 0" fill="#3fbf6a" opacity=".8"/><circle cx="${px+20}" cy="${py-6}" r="3" fill="#ddd"/>`}}
+ if(s.era==9){let st='';for(let arm=0;arm<2;arm++)for(let k=0;k<40;k++){const r=8+k*3.6,an=k*.22+arm*Math.PI+t*.12;st+=`<circle cx="${(Math.cos(an)*r*1.3).toFixed(1)}" cy="${(Math.sin(an)*r*.6).toFixed(1)}" r="${(2.2-k*.03).toFixed(1)}" fill="#ffd0f0" opacity="${(.9-k*.015).toFixed(2)}"/>`}
+  const al=[...Array(s.allies)].map((_,k)=>{const an=k*1.257+t*.12+.6,r=70;return `<circle cx="${Math.cos(an)*r*1.3}" cy="${Math.sin(an)*r*.6}" r="6" fill="#ffd166"/><circle cx="${Math.cos(an)*r*1.3}" cy="${Math.sin(an)*r*.6}" r="11" fill="none" stroke="#ffd166" opacity=".5"/>`}).join('');
+  return{body:circ(14*P),fill:'url(#g9)',stroke:'#fff',halo:80,hc:'#ff7ad9',back:st,front:al}}
+ const c=s.cosmic;const rings=[...Array(5)].map((_,k)=>`<ellipse rx="${40+k*22+Math.sin(t*1.5+k)*4}" ry="${(40+k*22)*.55}" fill="none" stroke="#e6dcff" stroke-opacity="${k<c?.5:.12}" stroke-width="${k<c?2:1}" transform="rotate(${(t*10*(k%2?1:-1)+k*30).toFixed(0)})"/>`).join('');
+ return{body:`M-42 0 Q0 ${-30*P} 42 0 Q0 ${30*P} -42 0Z`,fill:'url(#g10)',stroke:'#fff',halo:70+c*8,hc:'#b9a6ff',back:rings,front:`<circle r="13" fill="#2a1a5a"/><circle r="6" fill="#fff" opacity="${.7+.3*Math.sin(t*2)}"/>`}}
 function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.className='pop'+(big?' crit':'');p.textContent=txt;if(col)p.style.color=col;p.style.left=(x-20)+'px';p.style.top=(y-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),900)}
 stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))return;const b=stage.getBoundingClientRect();const r=C.tap();pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.eraI()],r.crit);hud()});
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
@@ -202,6 +269,7 @@ const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(2
 /* golden cell */
 let goldAt=Date.now()+rnd(45,90)*1000/C.goldF(),goldOn=0;
 function goldTick(){const g=$('gold'),now=Date.now();
+ if(goldOn&&C.modHas('gold')&&now-goldOn>1200){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF();const r=C.goldReward();const b=stage.getBoundingClientRect();popAt(b.width/2,40,r.kind=='boost'?'Sensors: x3 income!':r.kind=='gain'?'Sensors: +'+fmt(r.v):'Sensors: free mutation!','#ffd166')}
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
  const bo=$('boost');if(C.boost.until>now){bo.style.display='block';bo.textContent=`x${C.boost.x} income · ${Math.ceil((C.boost.until-now)/1000)}s`}else bo.style.display='none'}
@@ -254,24 +322,27 @@ function hud(){const s=S(),i=C.eraI();
  $('mut').classList.toggle('ready',!!s.evoReady)}
 let lastT=performance.now(),acc=0,acc2=0;
 setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
- const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy()}},100);
+ const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy()}},100);
 function save(){S().last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S()))}catch(e){}}
 setInterval(save,10000);addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
 
 /* modals */
 function msg(html){$('msg').innerHTML=html;$('mMsg').classList.add('on')}
-const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(lineagePick,200)};
+const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
 function toEra(n){C.toEra(n);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save()}
-function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>DNA Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +10% to all income. Spending them unlocks permanent powers.</p>
+function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>DNA Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.</p>
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>
  <div style="margin-top:14px"><button class="btn" data-a="close">Back</button></div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Lineages':'Choose a lineage'}</h2><p>${first?'Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.':'Pick the lineage for this run.'}</p>
- <div class="muts">${C.LINEAGES.map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`)}
+ <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`)}
 function doExtinct(){const g=C.extinct();kids=[];shopKey='';tab='e1';save();renderShop();hud();
  msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> DNA Echoes.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><button class="btn" data-a="tree">Open Echo tree</button>`)}
 $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
+ const fo=T(e).closest('[data-fos]');if(fo){if(C.buyFossil(fo.dataset.fos)){save();msg(fossilHTML());hud()}return}
+ const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
+ const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
  const a=T(e).dataset.a;if(!a)return;
  if(a=='close')close();
@@ -279,7 +350,14 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='era2')toEra(2);
  if(a=='era3')toEra(3);
  if(a=='era4')toEra(4);
+ {const em=/^era(\d+)$/.exec(a);if(em&&+em[1]>=6)toEra(+em[1])}
  if(a=='era5')toEra(5);
+ if(a=='massinfo')massInfo();
+ if(a=='mass'){if(T(e).dataset.sure)doMass();else{T(e).dataset.sure=1;T(e).textContent='Tap again: wipe Echoes too'}}
+ if(a=='bigbang'){if(T(e).dataset.sure)doBang();else{T(e).dataset.sure=1;T(e).textContent='Tap again: new universe'}}
+ if(a=='fossils')msg(fossilHTML());
+ if(a=='consts')msg(constHTML());
+ if(a=='con_trade'||a=='con_ally'){conDone(a.slice(4));return}
  if(a=='tree')msg(treeHTML());
  if(a=='dev')msg(devHTML());
  if(a.startsWith('d_'))devAct(a.slice(2));
@@ -297,15 +375,51 @@ function win3(){save();const s=S();msg(`<h2>Era 3 complete</h2><p>Your creature 
 function win4(){save();const s=S();msg(`<h2>Era 4 complete</h2><p>Your species lives in every corner of the world. Next, a tribe gathers around the first fire.</p>
  <div class="stats"><div>Era 4 time<b>${tm(s.play4)}</b></div><div>Disasters survived<b>${s.disasters}</b></div><div>Migrations<b>${s.resets[3]}</b></div><div>Echoes if extinct now<b style="color:#ffd166">+${C.echoGain()}</b></div></div>
  <button class="btn" data-a="era5">Evolve: Tribe era</button>`)}
-function win5(){save();const s=S();msg(`<h2>Era 5 complete</h2><p>Your tribe learned to grow food. Civilization is coming in a future update. For now, go extinct to collect your Echoes and evolve again, much faster.</p>
- <div class="stats"><div>Era 5 time<b>${tm(s.play5)}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>Rituals<b>${s.rituals}</b></div><div>Echoes if extinct now<b style="color:#ffd166">+${C.echoGain()}</b></div></div>
- <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Keep growing</button><button class="btn" data-a="extinct">Go extinct</button></div>`)}
+const WIN:any[]=[,,,,,
+ ['Your tribe learned to grow food. Villages become cities, and cities become an empire.','Rituals',s=>s.rituals],
+ ['Your world wonder stands. The age of machines begins.','Age',s=>(C.PATHS.find(p=>p.k==s.path)||{n:'-'}).n],
+ ['The first AI is awake, and it wants to see the stars.','Automation',s=>Object.keys(s.autoM).length+'/6'],
+ ['Your star is wrapped in a Dyson sphere. The galaxy is waiting.','Rocket launches',s=>s.launches],
+ ['The galaxy speaks with one voice. Only the mind itself is left to grow.','Contacts',s=>s.contacts],
+ ['You rewrote reality. A Big Bang will start a new universe, with laws you choose.','Big Bangs',s=>s.bigBangs]];
+function winN(n){save();const s=S(),w=WIN[n];const last=n==10;
+ msg(`<h2>Era ${n} complete</h2><p>${w[0]}</p>
+ <div class="stats"><div>Era ${n} time<b>${tm(s[C.PLAY[n-1]])}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>${w[1]}<b>${w[2](s)}</b></div><div>${last?'Constants from Big Bang':'Echoes if extinct now'}<b style="color:#ffd166">+${last?C.cptsGain():C.echoGain()}</b></div></div>
+ ${last?`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="bigbang">Big Bang</button></div>`:`<button class="btn" data-a="era${n+1}">Evolve: ${ERA_NAME[n]} era</button>`}`)}
+const win5=()=>winN(5);
+/* age path choice (era 6) */
+function pathPick(){msg(`<h2>Choose your age</h2><p>How will your civilization grow? This lasts for the rest of this run.</p>
+ <div class="muts">${C.PATHS.map(p=>`<div class="tnode"><div><b style="color:${p.col}">${p.n}</b><br><span>${p.d}</span></div><button class="btn sm" data-path="${p.k}">Choose</button></div>`).join('')}</div>`)}
+/* rocket animation (era 8) */
+function rocket(ok){const el=document.createElement('div');el.className='rocket'+(ok?'':' boom');el.innerHTML=`<svg viewBox="-10 -24 20 48" width="22" height="52"><path d="M0 -22 q8 8 7 24 h-14 q-1 -16 7 -24z" fill="#e8e0ff"/><path d="M-7 2 l-3 10 h4z M7 2 l3 10 h-4z" fill="#ff7a59"/><path d="M-4 14 h8 l-4 10z" fill="#ffd166"/></svg>`;stage.appendChild(el);setTimeout(()=>el.remove(),1800)}
+/* Mass extinction and Big Bang */
+function fossilHTML(){const s=S(),free=s.fossils-s.fossilSpent;return `<h2>Fossils</h2><p>You have <b style="color:#e0c08a">${free}</b> Fossils. They survive Extinctions and Mass extinctions.</p>
+ <div class="muts">${C.FOSSILS.map(f=>{const l=s.fshop[f.k]||0,max=f.k=='fEcho'?4:1;return `<div class="tnode"><div><b>${f.n}${max>1?` (${l}/${max})`:''}</b><br><span>${f.d}</span></div>${l>=max?'<em>Owned</em>':`<button class="btn sm" data-fos="${f.k}" ${free<f.c?'disabled':''}>${f.c} Fossil${f.c>1?'s':''}</button>`}</div>`}).join('')}</div>
+ <div style="margin-top:14px"><button class="btn" data-a="close">Back</button></div>`}
+function constHTML(){const s=S(),free=s.cpts-s.cSpent;return `<h2>Universe constants</h2><p>You have <b style="color:#e6dcff">${free}</b> points. Constants change the laws of every universe after this one.</p>
+ <div class="muts">${C.CONSTS.map(c=>{const l=s.consts[c.k]||0;return `<div class="tnode"><div><b>${c.n} (${l}${c.max<99?'/'+c.max:''})</b><br><span>${c.d}</span></div>${l>=c.max?'<em>Max</em>':`<button class="btn sm" data-con="${c.k}" ${free<c.c(l)?'disabled':''}>${c.c(l)} pt${c.c(l)>1?'s':''}</button>`}</div>`}).join('')}</div>
+ <div style="margin-top:14px"><button class="btn" data-a="close">Back</button></div>`}
+function massInfo(){const s=S();msg(`<h2>Mass extinction</h2><p>A far bigger reset than Extinction. It wipes your DNA Echoes and the Echo tree too, but leaves <b style="color:#e0c08a">Fossils</b> that last forever.</p>
+ <div class="explain"><div><b>Resets</b><span>Everything in this run, plus DNA Echoes and the Echo tree.</span></div><div><b>Keeps</b><span>Fossils, universe constants.</span></div>
+ <div><b>Gives</b><span>+${C.fossilGain()} Fossils. Spend them on luck, faster mutations, new lineages and starting in a later era.</span></div>
+ <div><b>How to get more</b><span>More Echoes on hand means more Fossils. Finishing eras 7, 8 and 9 multiplies them.</span></div></div>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not now</button><button class="btn" data-a="mass">Mass extinction</button></div>`)}
+function doMass(){const g=C.massExtinct();kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Mass extinction</h2><p>Almost all life is gone. In the rock, <b style="color:#e0c08a">${g}</b> Fossils remember it.</p><button class="btn" data-a="fossils">Open Fossils</button>`)}
+function doBang(){const g=C.bigBang();kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Big Bang</h2><p>A new universe is born. You have <b style="color:#e6dcff">+${g}</b> constant points to shape its laws.</p><button class="btn" data-a="consts">Set constants</button>`)}
+/* alien contact (era 9) */
+let conAt=Date.now()+rnd(60,90)*1000,conK=0;
+function conTick(){const s=S(),now=Date.now();if(s.era!=9||s.done9||modalOn()||now<conAt)return;conAt=now+rnd(100,150)*1000;conK=Math.floor(Math.random()*C.ALIENS.length);const can=s.inf>=C.allyCost();
+ msg(`<h2>Contact!</h2><p>A signal from <b style="color:#ff7ad9">${C.ALIENS[conK]}</b>. What do you offer them?</p>
+ <div class="muts"><div class="tnode"><div><b style="color:#6fe39a">Trade</b><br><span>Safe. Gain 45 seconds of Influence.</span></div><button class="btn sm" data-a="con_trade">Trade</button></div>
+ <div class="tnode"><div><b style="color:#ffd166">Alliance</b><br><span>Costs ${fmt(C.allyCost())} Influence. ${Math.round(C.allyOdds()*100)}%: a new ally, Influence x2 forever. Otherwise the gift is lost.</span></div><button class="btn sm" data-a="con_ally" ${can?'':'disabled'}>${can?'Ally':'Too poor'}</button></div></div>`)}
+function conDone(ch){const r=C.contact(ch);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
+ popAt(b.width/2-50,b.height/2,r.trade?'Trade! +'+fmt(r.v):r.ok?'New ally!':'They refused…',r.ok?'#6fe39a':'#ff4d6d',true);pulse=2;shopKey='';renderShop();hud();save();if(S().done9)setTimeout(()=>winN(9),1200)}
 $('menuBtn').addEventListener('click',()=>{const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);msg(`<h2>Your organism</h2>
  <div class="stats"><div>Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>Extinctions<b>${s.extinctions}</b></div><div>DNA Echoes<b>${s.echoes-s.echoSpent} free / ${s.echoes}</b></div></div>
- <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?'Your first Extinction unlocks: <b>???</b>':'Next Extinction unlocks: <b>???</b> (coming in a future update)'}</p>
+ <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?'Your first Extinction unlocks: <b>???</b>':s.massExt==0?'Reach the Industry era to unlock: <b>???</b>':s.bigBangs==0?'Finish the Cosmic mind era to unlock: <b>???</b>':`Big Bangs: <b>${s.bigBangs}</b>`}</p>
  <p style="text-align:left;margin-bottom:4px">Mutations this run (${s.muts.length})</p><div class="muts">${s.muts.map(m=>`<div><b style="color:${R[m.r].c}">${m.t}</b> · ${m.d}</div>`).join('')||'<div>None yet</div>'}</div>
- <p class="odds" id="ver">Prototype v0.8 · progress saves on this device</p>
- <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
+ <p class="odds" id="ver">Prototype v0.9 · progress saves on this device</p>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
 
 /* offline */
 {const s=S(),away=(Date.now()-s.last)/1000;if(s.total>0&&away>60){const v=C.offline(away);
@@ -314,10 +428,11 @@ renderShop();hud();
 if(S().migrated){delete S().migrated;save();msg(`<h2>New balance</h2><p>This version changes how fast the game plays, so your old save was reset. Mutations now come on a timer, and every era has its own prestige.</p><button class="btn" data-a="close">Start evolving</button>`)}
 else if(S().era==1&&S().cells>=C.GOAL&&!modalOn())setTimeout(win,600);
 else if(C.needLineage()&&!modalOn())setTimeout(lineagePick,400);
+else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
 
 /* prestige explainers */
 function presInfo(i){const s=S(),p=EP[i],g=C.ptsGain(i),u=UNIT[i];s.seenP[i]=1;
- const resets=[s.era>=2?'Nutrients and amoeba parts. Your cells stay at 1,024.':'Nutrients, amoeba parts and your cells.','Biomass and colony parts. Cell jobs stay as they are.','Energy and organs.','Population and species traits. Biomes stay populated.','Knowledge and tribe skills. Discoveries stay.'][i];
+ const resets=[s.era>=2?'Nutrients and amoeba parts. Your cells stay at 1,024.':'Nutrients, amoeba parts and your cells.','Biomass and colony parts. Cell jobs stay as they are.','Energy and organs.','Population and species traits. Biomes stay populated.','Knowledge and tribe skills. Discoveries stay.','Gold and buildings. The wonder and your age stay.','Data and machines. Automation and the AI project stay.','Starlight and space works. Dyson panels stay.','Influence and star works. Allies stay.','Entropy and mind parts. Reality stays rewritten.'][i];
  msg(`<h2>${p.n}</h2><p style="text-align:left">${p.d}</p>
  <div class="explain"><div><b>Resets</b><span>${resets}</span></div>
  <div><b>Keeps</b><span>Mutation cards, other eras, era goals you finished, DNA Echoes.</span></div>
@@ -336,17 +451,22 @@ function devHTML(){return `<h2>Developer</h2><p>Test helpers. Not in the real ga
  <button class="btn ghost sm" data-a="d_mut">Mutation ready</button><button class="btn ghost sm" data-a="d_cur">Currency x1000</button>
  <button class="btn ghost sm" data-a="d_goal">Finish era goal</button><button class="btn ghost sm" data-a="d_pts">+20 era points</button>
  <button class="btn ghost sm" data-a="d_echo">+10 Echoes</button><button class="btn ghost sm" data-a="d_gold">Golden cell now</button>
- <button class="btn ghost sm" data-a="d_dis">Disaster now</button><button class="btn ghost sm" data-a="d_rit">Ritual ready</button></div>
+ <button class="btn ghost sm" data-a="d_dis">Disaster now</button><button class="btn ghost sm" data-a="d_rit">Ritual ready</button>
+ <button class="btn ghost sm" data-a="d_con">Alien contact now</button><button class="btn ghost sm" data-a="d_fos">+10 Fossils</button><button class="btn ghost sm" data-a="d_cpt">+10 Constants</button></div>
  <p class="odds">Speed: x${dev.speed}</p><button class="btn" data-a="close">Back</button>`}
 function devAct(k){const s=S(),i=C.eraI();
  if(k.startsWith('speed'))dev.speed=+k.slice(5);
  if(k=='inc10'||k=='inc60'){const sec=k=='inc10'?600:3600;C.INC.forEach((f,j)=>{const v=f()*sec;if(v)C.gainE(j,v)})}
  if(k=='mut'){s.evo=s.evoNeed;s.evoReady=1}
  if(k=='cur'){const v=Math.max(1000,s[CUR[i]]*999);C.gainE(i,v)}
- if(k=='goal'){if(s.era==1){s.cells=C.GOAL;s.div=10;s.done=1;close();win();return}if(s.era==2){s.done2=1;close();win2();return}if(s.era==3){s.done3=1;close();win3();return}if(s.era==4){s.biome=5;s.done4=1;close();win4();return}for(const t of C.TECH)s.tech[t.k]=1;s.done5=1;close();win5();return}
+ if(k=='goal'){if(s.era==1){s.cells=C.GOAL;s.div=10;s.done=1;close();win();return}if(s.era==2){s.done2=1;close();win2();return}if(s.era==3){s.done3=1;close();win3();return}if(s.era==4){s.biome=5;s.done4=1;close();win4();return}if(s.era==5){for(const t of C.TECH)s.tech[t.k]=1;s.done5=1;close();win5();return}
+  if(s.era==6)s.wonder=5;if(s.era==7)s.ai=5;if(s.era==8)s.dyson=C.DYSON;if(s.era==9)s.allies=C.ALLY_GOAL;if(s.era==10)s.cosmic=5;s[C.DONE[s.era-1]]=1;close();winN(s.era);return}
  if(k=='pts')s.pts[i]+=20;
  if(k=='echo')s.echoes+=10;
  if(k=='gold')goldAt=0;
  if(k=='dis'){disAt=0;close();return}
  if(k=='rit')s.ritualAt=0;
+ if(k=='con'){conAt=0;close();return}
+ if(k=='fos')s.fossils+=10;
+ if(k=='cpt')s.cpts+=10;
  shopKey='';renderShop();hud();save();msg(devHTML())}

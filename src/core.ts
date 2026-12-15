@@ -1,35 +1,52 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
-import {G1,G2,G3,G4,G5,ERAS,ALL,R,type Gen} from './data';
-export {G1,G2,G3,G4,G5,ERAS,ALL,R};
+import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
+export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
 
 export const GOAL=1024;            // era 1: cells
 export const GOALS={g2:4e12,g3:1e14,divB:300,divM:9,bioB:3e7,bioM:40}; // era 2 Biomass goal, era 3 Energy goal, Divide cost curve
-export const NE=5; // playable eras
-export const CUR=['nut','bio','eng','pop','kno'],TOT=['total','bioTotal','engTotal','popTotal','knoTotal'],GLOB=['glob','glob2','glob3','glob4','glob5'],TAPK=['tapM','tapM2','tapM3','tapM4','tapM5'];
-export const ERA_NAME=['Amoeba','Colony','Creature','Species','Tribe'],ERA_COL=['#7cf2c4','#ff9bd2','#ffb86b','#8fd16a','#ffcf6b'],UNIT=['nutrients','biomass','energy','population','knowledge'];
-export const PLAY=['play','play2','play3','play4','play5'],DONE=['done','done2','done3','done4','done5'];
+export const NE=10; // playable eras
+export const CUR=['nut','bio','eng','pop','kno','gold','data','star','inf','ent'];
+export const TOT=['total','bioTotal','engTotal','popTotal','knoTotal','goldTotal','dataTotal','starTotal','infTotal','entTotal'];
+export const GLOB=['glob','glob2','glob3','glob4','glob5','glob6','glob7','glob8','glob9','glob10'],TAPK=['tapM','tapM2','tapM3','tapM4','tapM5','tapM6','tapM7','tapM8','tapM9','tapM10'];
+export const ERA_NAME=['Amoeba','Colony','Creature','Species','Tribe','Civilization','Industry','Space','Galactic','Cosmic mind'];
+export const ERA_COL=['#7cf2c4','#ff9bd2','#ffb86b','#8fd16a','#ffcf6b','#ffd34d','#7fd8ff','#b9a6ff','#ff7ad9','#e6dcff'];
+export const UNIT=['nutrients','biomass','energy','population','knowledge','gold','data','starlight','influence','entropy'];
+export const PLAY=['play','play2','play3','play4','play5','play6','play7','play8','play9','play10'],DONE=['done','done2','done3','done4','done5','done6','done7','done8','done9','done10'];
 /* era prestiges: name, point name, base, bonus per point */
 export const EP=[
  {n:'Sporulate',p:'Spores',base:1e8,per:.05,d:'Release spores and start the amoeba over. Spores boost Nutrients forever.'},
  {n:'Bloom',p:'Polyps',base:1e9,per:.05,d:'The colony scatters and regrows. Polyps boost Biomass forever.'},
  {n:'Molt',p:'Scales',base:1e10,per:.05,d:'Shed your body and grow a new one. Scales boost Energy forever.'},
  {n:'Migrate',p:'Instincts',base:1e11,per:.05,d:'Your species leaves its homes and starts over somewhere new. Instincts boost Population forever.'},
- {n:'Legend',p:'Myths',base:1e13,per:.05,d:'The tribe scatters, but its stories live on. Myths boost Knowledge forever.'}];
+ {n:'Legend',p:'Myths',base:1e13,per:.05,d:'The tribe scatters, but its stories live on. Myths boost Knowledge forever.'},
+ {n:'Revolution',p:'Legacies',base:1e13,per:.05,d:'The old empire falls and a new one rises. Legacies boost Gold forever.'},
+ {n:'Reboot',p:'Patents',base:1e13,per:.05,d:'Switch everything off and on again. Patents boost Data forever.'},
+ {n:'Supernova',p:'Stardust',base:1e13,per:.05,d:'Your home star explodes and seeds new ones. Stardust boosts Starlight forever.'},
+ {n:'Exodus',p:'Envoys',base:1e13,per:.05,d:'Leave the galaxy and come back wiser. Envoys boost Influence forever.'},
+ {n:'Collapse',p:'Singularities',base:1e13,per:.05,d:'Fold your mind into a point and unfold it again. Singularities boost Entropy forever.'}];
 export const LINEAGES=[
  {k:'pred',n:'Predator',col:'#ff6b5a',d:'Tap power x3, predators give x3 rewards, Energy x2'},
  {k:'hive',n:'Hive',col:'#ffd166',d:'Biomass x3, viruses never steal, cell jobs +20% stronger'},
- {k:'fung',n:'Fungal',col:'#b48cff',d:'All passive income x1.5, offline income 100%, golden cells twice as often'}];
-const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage'];
+ {k:'fung',n:'Fungal',col:'#b48cff',d:'All passive income x1.5, offline income 100%, golden cells twice as often'},
+ {k:'aqua',n:'Aquatic',col:'#4fc3ff',d:'Nutrients, Biomass and Energy x5. Needs the Fossil unlock',fos:'fAqua'},
+ {k:'plant',n:'Plant',col:'#7ddf64',d:'All passive income x3, taps half as strong. Needs the Fossil unlock',fos:'fPlant'},
+ {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
+export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
+const DEEP=['fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
+const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
-const z5=()=>[0,0,0,0,0];
-export const fresh=()=>({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
+const z5=()=>Array(NE).fill(0);
+export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
  evo:0,evoNeed:40,evoReady:0,deals:0,sinceEpic:0,muts:[] as any[],t0:Date.now(),last:Date.now(),taps:0,done:0,play:0,
  era:1,bio:0,bioTotal:0,tapM2:1,glob2:1,jobs:{f:5,m:3,d:2},autoBuy:1,shield:0,viruses:0,play2:0,done2:0,
  eng:0,engTotal:0,tapM3:1,glob3:1,play3:0,done3:0,preds:0,
  pop:0,popTotal:0,tapM4:1,glob4:1,play4:0,done4:0,biome:0,disasters:0,
  kno:0,knoTotal:0,tapM5:1,glob5:1,play5:0,done5:0,tech:{} as any,rituals:0,ritualAt:0,
  autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
- echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6});
+ echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
+ path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
+ fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
@@ -53,8 +70,13 @@ export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1);
 const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 
 /* multipliers */
-export const echoM=()=>(1+ECHO_PER*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
+export const echoM=()=>(1+echoPer()*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
+export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
+/* deep multipliers: Big Bang constants, automation, lineages */
+export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1);
+export const gM=()=>echoM()*deepM();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
+export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
 export const moveM=()=>S.era>=2?1+(S.jobs.m/4)*jobK():1; // x1.75 at 30% movers
 export const feedM=()=>(S.jobs.f/5)*jobK();
@@ -72,17 +94,21 @@ export const conn={
  engToPop:()=>1+Math.log10(1+eps())/8,    // Energy flow -> Population
  popToKno:()=>1+Math.log10(1+pps())/8,    // Population flow -> Knowledge
  techToNut:()=>techHas('fire')?3:1};      // Tribe Fire -> Nutrients   // Biomass flow -> Energy
-const nps0=()=>sum(G1)*S.glob*cellM()*moveM()*echoM()*ptsM(0)*conn.mouthToNut()*conn.reefToNut()*conn.techToNut();
+const nps0=()=>sum(G1)*S.glob*cellM()*moveM()*gM()*aquaM()*ptsM(0)*conn.mouthToNut()*conn.reefToNut()*conn.techToNut();
 export const nps=()=>nps0()*bst(0);
-export const bps=()=>S.era>=2?(S.cells/GOAL+sum(G2))*S.glob2*colM()*feedM()*echoM()*ptsM(1)*conn.stomToBio()*conn.nutToBio()*(lin('hive')?3:1)*bst(1):0;
-export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*conn.biomeToEng()*echoM()*ptsM(2)*(lin('pred')?2:1)*(techHas('hunt')?3:1)*bst(2):0;
-export const pps=()=>S.era>=4?(1+sum(G4))*S.glob4*conn.engToPop()*biomeM()*techPop()*echoM()*ptsM(3)*bst(3):0;
-export const kps=()=>S.era>=5?(1+sum(G5))*S.glob5*conn.popToKno()*techK()*echoM()*ptsM(4)*bst(4):0;
-export const INC=[nps,bps,eps,pps,kps];
+export const bps=()=>S.era>=2?(S.cells/GOAL+sum(G2))*S.glob2*colM()*feedM()*gM()*aquaM()*ptsM(1)*conn.stomToBio()*conn.nutToBio()*(lin('hive')?3:1)*bst(1):0;
+export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*conn.biomeToEng()*gM()*aquaM()*ptsM(2)*(lin('pred')?2:1)*(techHas('hunt')?3:1)*bst(2):0;
+export const pps=()=>S.era>=4?(1+sum(G4))*S.glob4*conn.engToPop()*biomeM()*techPop()*gM()*ptsM(3)*bst(3):0;
+export const kps=()=>S.era>=5?(1+sum(G5))*S.glob5*conn.popToKno()*techK()*gM()*ptsM(4)*bst(4):0;
+/* eras 6 to 10 share one formula: generators x this era's boosts x the flow of the era before */
+export const flow=i=>1+Math.log10(1+INC[i-1]())/8;
+const eraMul=(i:number):number=>(([null,null,null,null,null,civM,indM,spaceM,galM,cosM] as any)[i])();
+const lateInc=i=>()=>S.era>i?(1+sum(ERAS[i]))*S[GLOB[i]]*flow(i)*eraMul(i)*gM()*ptsM(i)*bst(i):0;
+export const INC=[nps,bps,eps,pps,kps,lateInc(5),lateInc(6),lateInc(7),lateInc(8),lateInc(9)];
 export const incNow=()=>INC[eraI()]();
-const linTap=()=>lin('pred')?3:1;
+const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1);
 /* tap upgrades (per era, paid in that era's currency) */
-export const TAPBASE=[25,250,2500,2500,2500];
+export const TAPBASE=[25,250,2500,2500,2500,2500,2500,2500,2500,2500];
 const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
 export const TU=[
  {k:'tapU',n:'Tap power',d:l=>`x${sx(1.5**l)} → x${sx(1.5**(l+1))}`,c:(i,l)=>TAPBASE[i]*4**l,max:999},
@@ -93,13 +119,13 @@ export const critChance=i=>.02*S.critC[i];
 export const critMul=i=>3+S.critX[i];
 const critAvg=i=>1+critChance(i)*(critMul(i)-1);
 export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.max||S[CUR[i]]<c)return false;S[CUR[i]]-=c;S[u.k][i]++;return true}
-export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1)];
+export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
 export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1);
 /* auto-taps belong to the era whose mutation gave them */
-export const autoN=()=>S.autoE[eraI()]+(S.auto||0);
+export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0);
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
 export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
-export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=[sum(G1),S.era>=2?S.cells/GOAL+sum(G2):0,S.era>=3?1+sum(G3):0,S.era>=4?1+sum(G4):0,S.era>=5?1+sum(G5):0][i];return base?tot/base:0};
+export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
 
 /* costs */
 export function costN(g,k){const b=g.c*1.15**lv(g);return b*(1.15**k-1)/.15}
@@ -113,9 +139,10 @@ export const BIOMES=[
  {n:'Forest',d:'Shade, fruit and hiding places'},
  {n:'Grasslands',d:'Open plains for huge herds'},
  {n:'Mountains',d:'The hardest land of all'}];
-export const biomeCost=()=>GOALS.bioB*GOALS.bioM**S.biome;
+export const projDisc=()=>.75**(S.consts.grav||0);
+export const biomeCost=()=>GOALS.bioB*GOALS.bioM**S.biome*projDisc();
 export const biomeM=()=>1.5**S.biome;
-export function settle(){if(S.biome>=5)return false;const c=biomeCost();if(S.pop<c)return false;S.pop-=c;S.biome++;if(S.biome>=5)S.done4=1;return true}
+export function settle(){if(S.biome>=5||S.era<4)return false;const c=biomeCost();if(S.pop<c)return false;S.pop-=c;S.biome++;if(S.biome>=5)S.done4=1;return true}
 /* era 4: natural disasters. A choice: play safe or gamble */
 export const DISASTERS=[
  {n:'Ice age',d:'The world is freezing over.'},
@@ -130,31 +157,32 @@ export function disaster(choice,rng=Math.random){S.disasters++;const i=eraI();
  const loss=S[CUR[i]]*.15;S[CUR[i]]-=loss;return{ok:false,v:loss}}
 /* era 5: tech tree, paid in Knowledge. Agriculture completes the era */
 export const TECH:any[]=[
- {k:'fire',n:'Fire',d:'Knowledge x2, Nutrients x3',c:1e4},
- {k:'tools',n:'Stone tools',d:'Taps x3 in Species and Tribe',c:1e6},
- {k:'lang',n:'Language',d:'Knowledge x3',c:1e8},
- {k:'herbs',n:'Herbal medicine',d:'Disasters: Adapt works 75% of the time. Population x2',c:1e10},
- {k:'drums',n:'Ritual drums',d:'Luck rituals recharge twice as fast',c:1e12},
- {k:'hunt',n:'Spears',d:'Population x3, Energy x3',c:1e14},
- {k:'stars',n:'Astronomy',d:'Knowledge x4',c:1e16},
- {k:'agri',n:'Agriculture',d:'Grow your own food. Completes the Tribe era',c:1e19}];
+ {k:'fire',n:'Fire',d:'Knowledge x2, Nutrients x3',c:10},
+ {k:'tools',n:'Stone tools',d:'Taps x3 in Species and Tribe',c:1e3},
+ {k:'lang',n:'Language',d:'Knowledge x3',c:1e5},
+ {k:'herbs',n:'Herbal medicine',d:'Disasters: Adapt works 75% of the time. Population x2',c:1e7},
+ {k:'drums',n:'Ritual drums',d:'Luck rituals recharge twice as fast',c:1e9},
+ {k:'hunt',n:'Spears',d:'Population x3, Energy x3',c:1e11},
+ {k:'stars',n:'Astronomy',d:'Knowledge x4',c:1e13},
+ {k:'agri',n:'Agriculture',d:'Grow your own food. Completes the Tribe era',c:1e16}];
 export const techHas=k=>!!S.tech&&!!S.tech[k];
 export const techUnlocked=j=>j==0||techHas(TECH[j-1].k);
 export const techK=()=>(techHas('fire')?2:1)*(techHas('lang')?3:1)*(techHas('stars')?4:1);
 const techPop=()=>(techHas('herbs')?2:1)*(techHas('hunt')?3:1);
-export function buyTech(k){const j=TECH.findIndex(t=>t.k==k);const t=TECH[j];if(!t||techHas(k)||!techUnlocked(j)||S.kno<t.c)return false;S.kno-=t.c;S.tech[k]=1;if(k=='agri')S.done5=1;return true}
+export function buyTech(k){const j=TECH.findIndex(t=>t.k==k);const t=TECH[j];if(!t||S.era<5||techHas(k)||!techUnlocked(j)||S.kno<t.c)return false;S.kno-=t.c;S.tech[k]=1;if(k=='agri')S.done5=1;return true}
 /* era 5: luck rituals. Free, on a cooldown, rolled like a card */
 export const ritualCD=()=>techHas('drums')?60:120;
+export const ritualOn=()=>S.era==5||(S.era>=6&&S.path=='faith');
 export const ritualLeft=()=>Math.max(0,S.ritualAt-clock.now()/1000);
 export const RITUALS=[
- {w:50,n:'Good omen',d:'Knowledge x2 for 60 seconds'},
- {w:30,n:'Vision',d:'3 minutes of Knowledge right now'},
+ {w:50,n:'Good omen',d:'Income x2 for 60 seconds'},
+ {w:30,n:'Vision',d:'3 minutes of income right now'},
  {w:15,n:'Spirit gift',d:'A mutation is ready'},
- {w:5,n:'Miracle',d:'Knowledge x5 for 60 seconds'}];
+ {w:5,n:'Miracle',d:'Income x5 for 60 seconds'}];
 export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals++;S.ritualAt=clock.now()/1000+ritualCD();
  let x=rng()*100,k=0;for(;k<RITUALS.length-1;k++){x-=RITUALS[k].w;if(x<0)break}
  if(k==0){boost.x=2;boost.until=clock.now()+60000}
- if(k==1)gainE(4,Math.max(kps()*180,tapNow()*60));
+ if(k==1)gainNow(Math.max(incNow()*180,tapNow()*60));
  if(k==2){S.evo=S.evoNeed;S.evoReady=1}
  if(k==3){boost.x=5;boost.until=clock.now()+60000}
  return{k,...RITUALS[k]}}
@@ -185,10 +213,92 @@ export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.res
  if(i==0){const keepCells=S.era>=2;S.cells=keepCells?Math.max(GOAL,S.cells>=GOAL?GOAL:S.cells):startCells();S.div=keepCells?10:0;if(keepCells)S.cells=GOAL}
  return g}
 
+/* ===== Era 6: Civilization. Choose an age path, build a world wonder ===== */
+export const LATE={w6B:1e8,w6M:20,a7B:1e8,a7M:80,l8B:1e7,l8M:30,y9B:1e7,y9M:40,c10B:1e8,c10M:45,modB:1e4,modM:40};
+export const PATHS=[
+ {k:'sci',n:'Science',col:'#7fd8ff',d:'Gold x2 and Data x3. Knowledge keeps paying off.'},
+ {k:'faith',n:'Faith',col:'#ffd34d',d:'Luck rituals work in every era from now on, and Epic and Mythic cards are twice as likely.'},
+ {k:'war',n:'War',col:'#ff6b5a',d:'Taps x5 from now on, and world wonder stages cost 40% less.'}];
+export const needPath=()=>S.era>=6&&!S.path;
+export function choosePath(k){if(S.path)return false;S.path=k;S.seenPath=1;return true}
+export const WONDER=['Foundation','City walls','Great statue','Golden dome','Sky spire'];
+export const wonderCost=()=>LATE.w6B*LATE.w6M**S.wonder*(S.path=='war'?.6:1)*projDisc();
+export function buildWonder(){if(S.wonder>=5||S.gold<wonderCost())return false;S.gold-=wonderCost();S.wonder++;if(S.wonder>=5)S.done6=1;return true}
+const civM=()=>1.5**S.wonder*(S.path=='sci'?2:1);
+/* ===== Era 7: Industry. Automation modules and the first AI ===== */
+export const MODS=[
+ {k:'tap',n:'Robot fingers',d:'Auto-taps 20 times a second in every era'},
+ {k:'gold',n:'Sensors',d:'Golden cells collect themselves'},
+ {k:'proj',n:'Auto-builders',d:'Biomes, wonder stages and AI stages build themselves'},
+ {k:'buy',n:'Smart factories',d:'Auto-buy spends 50% at a time instead of 10%'},
+ {k:'rit',n:'Ritual drones',d:'Luck rituals roll themselves in every era'},
+ {k:'mut',n:'Gene printer',d:'Mutations come 25% faster'}];
+export const modHas=k=>!!S.autoM[k];
+export const modCost=j=>LATE.modB*LATE.modM**j*projDisc();
+export function buyMod(k){const j=MODS.findIndex(m=>m.k==k);if(j<0||modHas(k)||S.era<7||S.data<modCost(j))return false;S.data-=modCost(j);S.autoM[k]=1;return true}
+export const AI=['Logic gates','Neural networks','Deep learning','Language models','The first AI'];
+export const aiCost=()=>LATE.a7B*LATE.a7M**S.ai*projDisc();
+export function buildAI(){if(S.ai>=5||S.data<aiCost())return false;S.data-=aiCost();S.ai++;if(S.ai>=5)S.done7=1;return true}
+const indM=()=>1.5**S.ai*2**Object.keys(S.autoM).length*(S.path=='sci'?3:1);
+/* ===== Era 8: Space. Rocket launches with success odds, Dyson sphere ===== */
+export const DYSON=6;
+export const launchCost=()=>LATE.l8B*LATE.l8M**S.dyson*projDisc();
+export const launchOdds=()=>Math.min(.95,.5+.12*S.launchFail+(lv(G8[0])>=25?.1:0)+(lv(G8[0])>=100?.1:0));
+export function launch(rng=Math.random){if(S.dyson>=DYSON||S.star<launchCost())return null;S.star-=launchCost();S.launches++;
+ if(rng()<launchOdds()){S.dyson++;S.launchFail=0;if(S.dyson>=DYSON)S.done8=1;return{ok:true}}
+ S.launchFail++;return{ok:false}}
+const spaceM=()=>1.6**S.dyson;
+/* ===== Era 9: Galactic. Alien contact: trade safely or gamble on an alliance ===== */
+export const ALLY_GOAL=5;
+export const ALIENS=['the Glorp','the Silent Choir','the Vrell swarm','the Lattice','the Old Ones','the Drift','the Kesh twins','the Mirror folk'];
+export const allyCost=()=>LATE.y9B*LATE.y9M**S.allies*projDisc();
+export const allyOdds=()=>Math.min(.95,.55+.15*S.allyFail);
+export function contact(choice,rng=Math.random){S.contacts++;
+ if(choice=='trade'||S.inf<allyCost()){const v=Math.max(incNow()*45,tapNow()*30);gainNow(v);return{ok:true,trade:true,v}}
+ S.inf-=allyCost();if(rng()<allyOdds()){S.allies++;S.allyFail=0;if(S.allies>=ALLY_GOAL)S.done9=1;return{ok:true}}
+ S.allyFail++;return{ok:false}}
+const galM=()=>2**S.allies;
+/* ===== Era 10: Cosmic mind. Rewrite reality, then Big Bang ===== */
+export const COSMIC=['Bend gravity','Slow down light','Fold time','Break cause and effect','Transcend'];
+export const cosmicCost=()=>LATE.c10B*LATE.c10M**S.cosmic*projDisc();
+export function buildCosmic(){if(S.cosmic>=5||S.ent<cosmicCost())return false;S.ent-=cosmicCost();S.cosmic++;if(S.cosmic>=5)S.done10=1;return true}
+const cosM=()=>1.5**S.cosmic;
+export const CONSTS=[
+ {k:'light',n:'Speed of light',d:'All income x2',max:99,c:l=>1+l},
+ {k:'grav',n:'Gravity',d:'Biomes, wonders, AI, rockets, alliances and reality 25% cheaper',max:3,c:l=>2+l*2},
+ {k:'mut',n:'Mutation rate',d:'Mutations come 20% faster',max:5,c:l=>2+l},
+ {k:'luck',n:'Planck luck',d:'Epic and Mythic cards 50% more likely',max:3,c:l=>3+l*2},
+ {k:'echo',n:'Memory of the void',d:'Each DNA Echo gives +5% more',max:5,c:l=>2+l},
+ {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
+export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
+export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
+export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts};
+ S=fresh();Object.assign(S,keep);startRun();return g}
+/* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
+export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
+export const FOSSILS=[
+ {k:'fLuck',n:'Ancient luck',d:'Epic and Mythic cards twice as likely',c:2},
+ {k:'fSpeed',n:'Fast genes',d:'Mutations come 25% faster',c:3},
+ {k:'fAqua',n:'Aquatic lineage',d:'Unlocks the Aquatic lineage',c:2},
+ {k:'fPlant',n:'Plant lineage',d:'Unlocks the Plant lineage',c:3},
+ {k:'fCryst',n:'Crystal lineage',d:'Unlocks the Crystal lineage',c:5},
+ {k:'fEcho',n:'Deep roots',d:'Each DNA Echo gives +5% more',c:4},
+ {k:'fSkip',n:'Living fossil',d:'Every run starts in the Colony era with 1,024 cells',c:6}];
+export function buyFossil(k){const f=FOSSILS.find(x=>x.k==k);if(!f)return false;const l=S.fshop[k]||0;const max=k=='fEcho'?4:1;if(l>=max||S.fossils-S.fossilSpent<f.c)return false;S.fossilSpent+=f.c;S.fshop[k]=l+1;return true}
+export function massExtinct(){const g=fossilGain();if(!g)return 0;const keep:any={};for(const k of DEEP)keep[k]=S[k];
+ Object.assign(keep,{lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,seenLineage:S.seenLineage,extinctions:S.extinctions,bestRun:S.bestRun});keep.fossils+=g;keep.massExt++;
+ S=fresh();Object.assign(S,keep);startRun();return g}
+/* where a new run starts */
+export function startRun(){S.runStart=Date.now();S.cells=startCells();
+ const skip=S.consts.start?3:S.fshop.fSkip?2:1;
+ if(skip>=2){S.cells=GOAL;S.div=10;S.done=1}
+ if(skip>=3){S.done2=1}
+ if(skip>1){S.era=skip;S.evoNeed=60}}
+
 /* Extinction */
 export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
-export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0);
+export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
 export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()):0;
 export const TREE=[
  {k:'head',n:'Head start',d:'Start every run with 4 cells',c:2},
@@ -204,28 +314,33 @@ export const TREE=[
 export function buyTree(k){const t=TREE.find(x=>x.k==k);if(!t||has(k)||S.echoes-S.echoSpent<t.c)return false;S.echoSpent+=t.c;S.tree[k]=1;if(k=='head'&&S.era==1&&S.cells<4)S.cells=4;return true}
 export function extinct(){const g=echoGain();const keep:any={};for(const k of META)keep[k]=S[k];
  const run=(Date.now()-S.runStart)/1000;keep.bestRun=keep.bestRun?Math.min(keep.bestRun,run):run;keep.echoes+=g;keep.extinctions++;keep.runStart=Date.now();keep.lineage='';
- S=fresh();Object.assign(S,keep);S.cells=startCells();return g}
-export const needLineage=()=>S.extinctions>=1&&!S.lineage;
+ S=fresh();Object.assign(S,keep);const rs=keep.runStart;startRun();S.runStart=rs;return g}
+export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>has('quick')?1.3:1;
+export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0));
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
 export const gk=()=>GLOB[eraI()],tk=()=>TAPK[eraI()];
-const incName=()=>['All income','Biomass','Energy','Population','Knowledge'][eraI()];
+const incName=()=>['All income','Biomass','Energy','Population','Knowledge','Gold','Data','Starlight','Influence','Entropy'][eraI()];
 function pickOwned(rng){const list=ERAS[eraI()];const o=list.filter(g=>lv(g)>0);return(o.length?o:[list[0]])[Math.floor(rng()*(o.length||1))]}
 export const POOL:any[]=[
  {r:0,mk:rng=>{const g=pickOwned(rng);return{t:`Stronger ${g.n}`,d:`${g.n} +50%`,v:1.15,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.5}}},
  {r:0,mk:()=>{const k=tk();return{t:'Sticky membrane',d:'Tap power +100%',v:1.05,f:()=>S[k]*=2}}},
  {r:0,mk:()=>{const k=gk();return{t:'Faster metabolism',d:incName()+' +20%',v:1.2,f:()=>S[k]*=1.2}}},
  {r:1,mk:rng=>{const g=pickOwned(rng);return{t:`Twin ${g.n}`,d:`${g.n} x2`,v:1.35,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*2}}},
- {r:1,mk:()=>{const k=tk();return{t:['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands'][eraI()],d:'Tap power x3',v:1.1,f:()=>S[k]*=3}}},
+ {r:1,mk:()=>{const k=tk();return{t:['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands','Iron tools','Robot arms','Laser drills','Tractor beams','Thought force'][eraI()],d:'Tap power x3',v:1.1,f:()=>S[k]*=3}}},
  {r:1,mk:()=>{const k=gk();return{t:'Efficient digestion',d:incName()+' +50%',v:1.5,f:()=>S[k]*=1.5}}},
  {r:1,mk:()=>({t:'Nutrient pump',d:'Amoeba nutrients x3',v:1.15,f:()=>S.glob*=3}),e:2},
  {r:1,mk:()=>({t:'Colony bloom',d:'Biomass x3',v:1.15,f:()=>S.glob2*=3}),e:3},
  {r:1,mk:()=>({t:'Strong heart',d:'Energy x3',v:1.15,f:()=>S.glob3*=3}),e:4},
  {r:1,mk:()=>({t:'Big herds',d:'Population x3',v:1.15,f:()=>S.glob4*=3}),e:5},
+ {r:1,mk:()=>({t:'Old wisdom',d:'Knowledge x3',v:1.15,f:()=>S.glob5*=3}),e:6},
+ {r:1,mk:()=>({t:'Trade routes',d:'Gold x3',v:1.15,f:()=>S.glob6*=3}),e:7},
+ {r:1,mk:()=>({t:'Big data',d:'Data x3',v:1.15,f:()=>S.glob7*=3}),e:8},
+ {r:1,mk:()=>({t:'Star map',d:'Starlight x3',v:1.15,f:()=>S.glob8*=3}),e:9},
+ {r:1,mk:()=>({t:'Universal language',d:'Influence x3',v:1.15,f:()=>S.glob9*=3}),e:10},
  {r:2,mk:()=>({t:'Thick fur',d:'Disasters: Adapt never loses',v:1.2,f:()=>S.fur=1}),e:4,maxE:4,once:'fur'},
  {r:2,mk:()=>({t:'Reflex twitch',d:'Auto-taps 3 times a second in this era',v:1.3,f:()=>S.autoE[eraI()]+=3})},
  {r:2,mk:()=>({t:'Golden sense',d:'Golden cells appear twice as often',v:1.2,f:()=>S.goldF*=2})},
@@ -235,10 +350,10 @@ export const POOL:any[]=[
  {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x2.5',v:2.5,f:()=>S[k]*=2.5}}},
  {r:3,mk:()=>({t:'Hyper reflex',d:'Auto-taps 10 times a second in this era',v:1.8,f:()=>S.autoE[eraI()]+=10})},
  {r:4,mk:()=>({t:'Triple fission',d:'Divide triples cells instead of doubling',v:3,f:()=>S.divX=Math.max(S.divX,3)}),once:'divX',maxE:1},
- {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
+ {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
 ];
 const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
-export const weights=()=>R.map((r,i)=>has('lucky')&&i>=3?r.w*2:r.w);
+export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(i==4&&lin('cryst')?3:1));
 function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights(),tot=w.reduce((a,b)=>a+b,0);let x=rng()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return 0}
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
@@ -246,7 +361,7 @@ export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
 export function pick(h){h.f();S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
 
 /* random events */
-export const goldF=()=>S.goldF*(has('golden')?2:1)*(lin('fung')?2:1);
+export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1));
 export function goldReward(rng=Math.random){const r=rng();
  if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
  if(r<.85){const v=Math.max(incNow()*60,tapNow()*40);gainNow(v);return{kind:'gain',v}}
@@ -261,7 +376,10 @@ export function predKill(){S.preds++;const r=(eps()*60+tapVs[2]()*20)*(lin('pred
 export function autoBuy(){
  if(has('autodiv')&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
- for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,.1);if(k>0)buy(g,k)}}
+ const fr=modHas('buy')?.5:.1;
+ for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,fr);if(k>0)buy(g,k)}
+ if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
+ if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
 export function tick(dt){
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt);

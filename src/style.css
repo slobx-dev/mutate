@@ -127,3 +127,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .tech em{font-style:normal;font-weight:700;color:#ffcf6b;font-size:13px;padding:0 8px}
 .tech.done{opacity:.7}
 .tech button.buy{min-width:90px;height:44px;font-size:14px;border:0}
+/* v0.9: many tabs, chips, rocket */
+.tabs{overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;min-width:74px;padding:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.rocket{position:absolute;left:50%;bottom:20%;margin-left:-11px;animation:fly 1.8s ease-in forwards;pointer-events:none}
+.rocket.boom{animation:boom 1.2s ease-out forwards}
+@keyframes fly{to{transform:translateY(-420px)}}
+@keyframes boom{60%{transform:translateY(-140px) scale(1);opacity:1}100%{transform:translateY(-160px) scale(2.5) rotate(40deg);opacity:0;filter:hue-rotate(-60deg) brightness(2)}}
