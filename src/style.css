@@ -82,3 +82,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #virus{position:absolute;width:64px;height:64px;display:none;animation:bob 1.2s ease-in-out infinite;touch-action:manipulation}
 #virus span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 .sub2{font-size:13px;color:var(--dim)}
+#pred{position:absolute;width:96px;height:64px;display:none;animation:bob 1.4s ease-in-out infinite;touch-action:manipulation}
+#pred span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;font-size:18px}
+.tnode{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.tnode span{color:var(--dim);font-size:13px}
+.tnode em{color:var(--cell);font-style:normal;font-weight:600}
+.btn.sm{height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
+.btn:disabled{opacity:.4}
