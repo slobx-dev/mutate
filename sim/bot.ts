@@ -1,0 +1,33 @@
+// Pacing bot: plays the real game rules (src/core.ts) like an engaged player.
+// Run: npx tsx sim/bot.ts [tapsPerSec] [catchRate] [seed]
+import * as C from '../src/core';
+const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
+const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
+let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+let t=0;C.clock.now=()=>t*1000;
+function bestBuy(list){let best=null,bc=Infinity;for(const g of list){const lvl=C.lv(g);const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=g.c*1.15**lvl;const gain=g.p*C.mile(lvl+1)*(lvl+1)-g.p*C.mile(lvl)*lvl;const r=c/Math.max(1e-9,gain);if(c<=C.S[g.cur]&&r<bc){bc=r;best=g}}return best}
+export function play(label,maxH=6){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:[0,0,0]};
+ for(t=0;t<maxH*3600;t++){const S=C.S;
+  for(let i=0;i<tps;i++)C.tap();
+  C.tick(1);if(t%2==0)C.autoBuy();
+  // era goals and transitions
+  if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
+  if(S.era==2&&C.goal2()){log.push(['Colony',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(3);eraStart=t;stats.cards=0}
+  if(S.era==3&&C.goal3()){log.push(['Creature',(t-eraStart)/60,stats.cards,[...S.pts]]);break}
+  // spending: divide first in era 1, then generators greedily
+  if(S.era==1)while(C.divide()){}
+  else if(C.S.nut>=C.divCost()*1)C.divide();
+  for(let n=0;n<200;n++){const g=bestBuy(C.ERAS[S.era-1]);if(!g)break;C.buy(g,1)}
+  // cards
+  if(S.evoReady){const h=C.deal(rng);h.sort((a,b)=>b.v-a.v);C.pick(h[0]);stats.cards++}
+  // events
+  if(t>=nextGold){nextGold=t+90/C.goldF();if(rng()<catchRate)C.goldReward(rng)}
+  if(S.era==2&&!S.done2&&t>=nextVir){nextVir=t+97;if(rng()<catchRate)C.virusKill();else C.virusEscape()}
+  if(S.era==3&&!S.done3&&t>=nextPred){nextPred=t+115;if(rng()<catchRate)C.predKill()}
+  // era prestige when it at least doubles that era's boost (checked every 10s)
+  if(t%10==0)for(let i=0;i<S.era;i++){const g=C.ptsGain(i);const cur=C.ptsM(i),nxt=1+C.EP[i].per*(S.pts[i]+g);if(g>=1&&nxt/cur>=2&&C.canPrestige(i)){C.prestige(i);stats.resets[i]++}}
+ }
+ log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));
+ console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain());}
+C.reset();play(`run1 tps${tps}`);
+if(process.argv[5]=='2'){const g=C.extinct();C.buyTree('head');C.buyTree('fast');C.S.lineage='pred';console.log('echoes',g);play('run2')}

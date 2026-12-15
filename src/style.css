@@ -89,3 +89,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .tnode em{color:var(--cell);font-style:normal;font-weight:600}
 .btn.sm{height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 .btn:disabled{opacity:.4}
+.item.pres{border-color:#9be37caa;background:linear-gradient(90deg,#1f4a2a,var(--panel))}
+.item.pres button.buy{background:#9be37c;color:#0f3010}
+.item.pres button.buy:disabled{background:linear-gradient(90deg,#3f7a3a var(--f,0%),#23402a var(--f,0%));color:#cfeec0}
+.conn{font-size:13px;color:var(--dim);padding:2px 6px 8px}
