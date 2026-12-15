@@ -38,10 +38,14 @@ let adReady=false,adLoading:Promise<any>|null=null;
 async function loadAd(){if(!NATIVE)return;if(adReady)return;if(adLoading)return adLoading;
  adLoading=AdMob.prepareRewardVideoAd({adId:AD_UNIT,isTesting:AD_TESTING}).then(()=>{adReady=true}).catch(()=>{adReady=false}).finally(()=>{adLoading=null});return adLoading}
 
+/* the "revocation link": lets players change their ad consent later (shown in the menu where required) */
+export let privacyNeeded=false;
+export async function privacyOptions(){if(!NATIVE)return;try{await AdMob.showPrivacyOptionsForm()}catch(e){}}
 export async function init(){loadSt();applyPerks();if(!NATIVE)return;
  try{await AdMob.initialize({});
   const ci=await AdMob.requestConsentInfo();
   if(ci.isConsentFormAvailable&&ci.status==AdmobConsentStatus.REQUIRED)await AdMob.showConsentForm();
+  privacyNeeded=String(ci.privacyOptionsRequirementStatus)=='REQUIRED';
   loadAd()}catch(e){}
  try{const {products}=await NativePurchases.getProducts({productIdentifiers:PRODUCTS.map(p=>p.id),productType:PURCHASE_TYPE.INAPP});
   for(const p of products)st.prices[p.identifier]=p.priceString;saveSt()}catch(e){}

@@ -351,6 +351,7 @@ $('mMsg').addEventListener('click',e=>{
  const a=T(e).dataset.a;if(!a)return;
  if(a=='close')close();
  if(a=='shop'){msg(shopHTML2());return}
+ if(a=='privacy'){$('mMsg').classList.remove('on');M.privacyOptions();return}
  if(a.startsWith('ad_')){adFor(a.slice(3));return}
  if(a=='warp'){const v=M.useWarp();if(v){burst('Time warp!');save();hud();renderShop();msg(shopHTML2())}return}
  if(a=='restore'){M.restore().then(n=>{applySkin();msg(`<h2>Restore purchases</h2><p>${n?`Restored ${n} item${n>1?'s':''}.`:'Nothing new to restore.'}</p><button class="btn" data-a="shop">Back to shop</button>`)});return}
@@ -427,7 +428,7 @@ $('menuBtn').addEventListener('click',()=>{const s=S();const ln=C.LINEAGES.find(
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?'Your first Extinction unlocks: <b>???</b>':s.massExt==0?'Reach the Industry era to unlock: <b>???</b>':s.bigBangs==0?'Finish the Cosmic mind era to unlock: <b>???</b>':`Big Bangs: <b>${s.bigBangs}</b>`}</p>
  <p style="text-align:left;margin-bottom:4px">Mutations this run (${s.muts.length})</p><div class="muts">${s.muts.map(m=>`<div><b style="color:${R[m.r].c}">${m.t}</b> · ${m.d}</div>`).join('')||'<div>None yet</div>'}</div>
  <p class="odds" id="ver">Prototype v0.10 · progress saves on this device</p>
- <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}${M.privacyNeeded?'<button class="btn ghost" data-a="privacy">Privacy settings</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
 
 /* offline */
 let offV:number[]=[];
