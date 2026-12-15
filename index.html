@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mutate prototype</title>
+<meta name="claude:search" content="A playable idle incremental clicker prototype where you tap a glowing amoeba to absorb nutrients, buy generators, divide your cells and pick random mutation cards. Dark underwater look with a wobbling green cell at the centre. Similar to evolution clicker and tycoon idle games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="res"><div class="big" id="nut">0</div><div class="sub"><span id="nps">0</span> <span id="unit">nutrients</span>/sec</div><div class="sub2" id="side"></div></div>
+    <div class="cells"><b id="cellc">1</b><span class="sub">cells</span></div>
+    <button class="icon" id="menuBtn" aria-label="Menu">&#9776;</button>
+  </header>
+  <div id="stage"><svg id="svg" viewBox="-200 -150 400 300" preserveAspectRatio="xMidYMid meet"></svg><div id="gold"></div><div id="virus"><svg viewBox="-32 -32 64 64" width="64" height="64"><g fill="#ff4d6d"></g></svg><span></span></div><div id="boost"></div></div>
+  <div id="evo">
+    <div><div class="bar"><i id="evobar"></i></div><div class="evolab" id="evolab">Evolution</div></div>
+    <button id="mut">Mutate</button>
+  </div>
+  <div id="shop"></div>
+</div>
+
+<div class="modal" id="mCards"><div class="box"><h2>Mutation</h2><p>Your organism is changing. Pick one.</p><div class="cards" id="cards"></div><div class="odds" id="odds"></div></div></div>
+<div class="modal" id="mMsg"><div class="box" id="msg"></div></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

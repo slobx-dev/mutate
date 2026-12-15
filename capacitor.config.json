@@ -1,0 +1,6 @@
+{
+  "appId": "com.mutate.idle",
+  "appName": "Mutate",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#04232a" }
+}

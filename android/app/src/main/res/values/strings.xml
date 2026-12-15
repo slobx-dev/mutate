@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mutate</string>
+    <string name="title_activity_main">Mutate</string>
+    <string name="package_name">com.mutate.idle</string>
+    <string name="custom_url_scheme">com.mutate.idle</string>
+</resources>
