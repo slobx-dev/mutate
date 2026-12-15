@@ -73,7 +73,10 @@ const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 export const echoM=()=>(1+echoPer()*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
 export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 /* deep multipliers: Big Bang constants, automation, lineages */
-export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1);
+/* shop perks, kept outside the save so no reset removes them (set by monet.ts) */
+export const perks={x2:0,lucky:0,adUntil:0};
+export const adBoostOn=()=>clock.now()<perks.adUntil;
+export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
 export const gM=()=>echoM()*deepM();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
@@ -353,7 +356,7 @@ export const POOL:any[]=[
  {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
 ];
 const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
-export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(i==4&&lin('cryst')?3:1));
+export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1));
 function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights(),tot=w.reduce((a,b)=>a+b,0);let x=rng()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return 0}
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});

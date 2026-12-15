@@ -3,8 +3,8 @@
 html,body{height:100%}
 body{margin:0;background:radial-gradient(120% 70% at 50% 25%,#0b5a5c 0%,var(--bg) 60%,#021619 100%);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;user-select:none}
 #app{max-width:560px;margin:0 auto;height:100%;display:grid;grid-template-rows:auto minmax(0,42%) auto minmax(0,1fr)}
-header{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
-header .res{flex:1}
+header{display:flex;align-items:center;gap:8px;padding:12px 16px 4px}
+header .res{flex:1;min-width:0}
 .big{font-size:34px;font-weight:700;line-height:1.05;color:var(--cell);text-shadow:0 0 18px #7cf2c455}
 .sub{font-size:14px;color:var(--dim)}
 .cells{text-align:right}
@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .ms{height:4px;border-radius:9px;background:#022;margin-top:5px;overflow:hidden}.ms i{display:block;height:100%;background:var(--gold)}
 .modal{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:16px;z-index:10}
 .modal.on{display:grid}
-.box{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px;max-width:520px;width:100%;text-align:center}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px;max-width:520px;width:100%;text-align:center;max-height:calc(100vh - 32px);overflow-y:auto}
 .box h2{margin:0 0 4px;font-size:28px;line-height:1.1}
 .box p{color:var(--dim);margin:6px 0 14px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
@@ -136,3 +136,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .rocket.boom{animation:boom 1.2s ease-out forwards}
 @keyframes fly{to{transform:translateY(-420px)}}
 @keyframes boom{60%{transform:translateY(-140px) scale(1);opacity:1}100%{transform:translateY(-160px) scale(2.5) rotate(40deg);opacity:0;filter:hue-rotate(-60deg) brightness(2)}}
+/* v0.10: shop and ads */
+#shopBtn{display:grid;place-items:center}
+#shopBtn.glow{box-shadow:0 0 0 2px #ffd166aa,0 0 14px #ffd16688}
+.shopsec{font-size:13px;color:var(--dim);text-align:left;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.adfake{height:220px;border-radius:14px;margin-top:8px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#1b4a4a,#1b4a4a 14px,#174040 14px,#174040 28px);font-size:20px}
+.adfake span{font-size:40px;font-weight:700;color:var(--gold)}
+.skinrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+.skinrow button{padding:8px 12px;border-radius:99px;background:#0c3a3a;color:var(--ink);font-weight:600;font-size:13px}
+.skinrow button.on{background:var(--cell);color:#03302a}
+.skinrow button:disabled{opacity:.35}
+.muts.nomax{max-height:none;overflow:visible}

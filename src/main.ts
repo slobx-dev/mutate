@@ -1,11 +1,13 @@
 import './style.css';
 import * as C from './core';
+import * as M from './monet';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
 let mode:any=1,tab='e3';
 try{C.load(JSON.parse(localStorage.getItem(KEY)))}catch(e){C.load(null)}
 const S=()=>C.S;
+M.init();
 
 const $=(id:string):any=>document.getElementById(id);
 const T=(e:Event):any=>e.target;
@@ -121,7 +123,7 @@ function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
  if(i==4){parts.push(`Population flow ${x2(c.popToKno())}`);if(C.techK()>1)parts.push(`Discoveries ${x2(C.techK())}`)}
  if(i>=5){parts.push(`${UNIT[i-1][0].toUpperCase()+UNIT[i-1].slice(1)} flow ${x2(C.flow(i))}`);
   const ex=[0,0,0,0,0,1.5**s.wonder,1.5**s.ai*2**Object.keys(s.autoM).length,1.6**s.dyson,2**s.allies,1.5**s.cosmic][i];if(ex>1.005)parts.push(`${['','','','','','Wonder','Progress','Dyson','Allies','Reality'][i]} ${x2(ex)}`);if(s.path=='sci'&&(i==5||i==6))parts.push(`Science ${x2(i==5?2:3)}`)}
- if(C.deepM()>1.005)parts.push(`Cosmos ${x2(C.deepM())}`);
+ if(C.deepM()>1.005)parts.push(`Bonuses ${x2(C.deepM())}`);
  if(s.pts[i])parts.push(`${EP[i].p} ${x2(C.ptsM(i))}`);
  if(C.echoM()>1.005)parts.push(`Echoes ${x2(C.echoM())}`);
  return parts.length?'Boosted by: '+parts.join(' · '):''}
@@ -272,7 +274,7 @@ function goldTick(){const g=$('gold'),now=Date.now();
  if(goldOn&&C.modHas('gold')&&now-goldOn>1200){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF();const r=C.goldReward();const b=stage.getBoundingClientRect();popAt(b.width/2,40,r.kind=='boost'?'Sensors: x3 income!':r.kind=='gain'?'Sensors: +'+fmt(r.v):'Sensors: free mutation!','#ffd166')}
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
- const bo=$('boost');if(C.boost.until>now){bo.style.display='block';bo.textContent=`x${C.boost.x} income · ${Math.ceil((C.boost.until-now)/1000)}s`}else bo.style.display='none'}
+ const bo=$('boost');if(C.boost.until>now){bo.style.display='block';bo.textContent=`x${C.boost.x} income · ${Math.ceil((C.boost.until-now)/1000)}s`}else if(C.adBoostOn()){bo.style.display='block';bo.textContent=`Ad boost x2 · ${tm((C.perks.adUntil-now)/1000)}`}else bo.style.display='none'}
 $('gold').addEventListener('pointerdown',e=>{e.stopPropagation();const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
  const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const r=C.goldReward();
  popAt(x,y,r.kind=='boost'?'x3 income!':r.kind=='gain'?'+'+fmt(r.v):'Free mutation!','#ffd166');hud()});
@@ -340,12 +342,18 @@ function doExtinct(){const g=C.extinct();kids=[];shopKey='';tab='e1';save();rend
 $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
+ const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
+ const sk=T(e).closest('[data-skin]');if(sk&&!sk.disabled){M.st.skin=sk.dataset.skin;M.saveSt();applySkin();msg(shopHTML2());return}
  const fo=T(e).closest('[data-fos]');if(fo){if(C.buyFossil(fo.dataset.fos)){save();msg(fossilHTML());hud()}return}
  const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
  const a=T(e).dataset.a;if(!a)return;
  if(a=='close')close();
+ if(a=='shop'){msg(shopHTML2());return}
+ if(a.startsWith('ad_')){adFor(a.slice(3));return}
+ if(a=='warp'){const v=M.useWarp();if(v){burst('Time warp!');save();hud();renderShop();msg(shopHTML2())}return}
+ if(a=='restore'){M.restore().then(n=>{applySkin();msg(`<h2>Restore purchases</h2><p>${n?`Restored ${n} item${n>1?'s':''}.`:'Nothing new to restore.'}</p><button class="btn" data-a="shop">Back to shop</button>`)});return}
  if(a=='dis_hide'||a=='dis_adapt'){disDone(a.slice(4));return}
  if(a=='era2')toEra(2);
  if(a=='era3')toEra(3);
@@ -418,17 +426,44 @@ $('menuBtn').addEventListener('click',()=>{const s=S();const ln=C.LINEAGES.find(
  <div class="stats"><div>Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>Extinctions<b>${s.extinctions}</b></div><div>DNA Echoes<b>${s.echoes-s.echoSpent} free / ${s.echoes}</b></div></div>
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?'Your first Extinction unlocks: <b>???</b>':s.massExt==0?'Reach the Industry era to unlock: <b>???</b>':s.bigBangs==0?'Finish the Cosmic mind era to unlock: <b>???</b>':`Big Bangs: <b>${s.bigBangs}</b>`}</p>
  <p style="text-align:left;margin-bottom:4px">Mutations this run (${s.muts.length})</p><div class="muts">${s.muts.map(m=>`<div><b style="color:${R[m.r].c}">${m.t}</b> · ${m.d}</div>`).join('')||'<div>None yet</div>'}</div>
- <p class="odds" id="ver">Prototype v0.9 · progress saves on this device</p>
+ <p class="odds" id="ver">Prototype v0.10 · progress saves on this device</p>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
 
 /* offline */
+let offV:number[]=[];
 {const s=S(),away=(Date.now()-s.last)/1000;if(s.total>0&&away>60){const v=C.offline(away);
- if(v.some(x=>x>0))msg(`<h2>Welcome back</h2><p>While you were away for ${tm(away)}, your ${ERA_NAME[C.eraI()].toLowerCase()} gathered</p>${v.map((x,k)=>x?`<div class="big" style="color:${ERA_COL[k]};margin:4px 0">+${fmt(x)} ${UNIT[k]}</div>`:'').join('')}<div style="height:14px"></div><button class="btn" data-a="close">Collect</button>`)}}
+ if(v.some(x=>x>0))msg(`<h2>Welcome back</h2><p>While you were away for ${tm(away)}, your ${ERA_NAME[C.eraI()].toLowerCase()} gathered</p>${v.map((x,k)=>x?`<div class="big" style="color:${ERA_COL[k]};margin:4px 0">+${fmt(x)} ${UNIT[k]}</div>`:'').join('')}<div style="height:14px"></div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'Double it (free)':'Watch ad: double it'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
 renderShop();hud();
 if(S().migrated){delete S().migrated;save();msg(`<h2>New balance</h2><p>This version changes how fast the game plays, so your old save was reset. Mutations now come on a timer, and every era has its own prestige.</p><button class="btn" data-a="close">Start evolving</button>`)}
 else if(S().era==1&&S().cells>=C.GOAL&&!modalOn())setTimeout(win,600);
 else if(C.needLineage()&&!modalOn())setTimeout(lineagePick,400);
 else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
+
+/* shop, rewarded ads and skins */
+function fakeAd():Promise<void>{return new Promise(res=>{const m=$('mAd');m.classList.add('on');let n=3;$('adleft').textContent=n;const iv=setInterval(()=>{n--;$('adleft').textContent=n;if(n<=0){clearInterval(iv);m.classList.remove('on');res()}},1000)})}
+async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.</p><button class="btn" data-a="close">OK</button>`);return}
+ const ok=await M.watchAd(fakeAd);if(!ok){msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
+ const s=S(),b=stage.getBoundingClientRect();
+ if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 4 hours!','#ffd166',true)}
+ if(kind=='mut'){s.evo=s.evoNeed;s.evoReady=1;popAt(b.width/2-50,b.height/2,'Mutation ready!','#c88bff',true)}
+ if(kind=='offline'){offV.forEach((x,i)=>{if(x)C.gainE(i,x)});popAt(b.width/2-40,b.height/2,'Doubled!','#ffd166',true);offV=[]}
+ $('mMsg').classList.remove('on');pulse=2;save();hud();renderShop()}
+function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter();
+ const free=(k,t,d)=>`<div class="tnode"><div><b>${t}</b><br><span>${d}</span></div><button class="btn sm gold" data-a="ad_${k}" ${left?'':'disabled'}>${sup?'Free':'Watch ad'}</button></div>`;
+ return `<h2>Shop</h2><p>${M.NATIVE?'':'<b style="color:#ffd166">Test mode:</b> nothing here costs real money in the browser. '}Everything is optional. The game can be finished without paying.</p>
+ <div class="shopsec">Free rewards · ${left}/${M.ADS_PER_DAY} left today</div><div class="muts nomax">
+ ${free('boost','Income x2 for 4 hours',C.adBoostOn()?`Running: ${tm((C.perks.adUntil-Date.now())/1000)} left (stacks up to 8 hours)`:'All income in every era')}
+ ${free('mut','Mutation now','Fill the Evolution bar right away')}</div>
+ <div class="shopsec">Time warps · you have ${st.warps}</div><div class="muts nomax"><div class="tnode"><div><b>Use a time warp</b><br><span>Get ${M.WARP_H} hours of income right now</span></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>Use</button></div></div>
+ <div class="shopsec">Items</div><div class="muts nomax">${M.PRODUCTS.map(p=>{const own=!p.cons&&st.owned[p.id];return `<div class="tnode"><div><b>${p.n}</b><br><span>${p.d}</span></div>${own?'<em>Owned</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`}).join('')}</div>
+ <div class="shopsec">Skins</div><div class="skinrow"><button data-skin="" class="${!st.skin?'on':''}">Normal</button>${Object.keys(M.SKINS).map(k=>`<button data-skin="${k}" class="${st.skin==k?'on':''}" ${M.ownsSkin(k)?'':'disabled'}>${M.SKINS[k].n}</button>`).join('')}</div>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">${M.NATIVE?'<button class="btn ghost" data-a="restore">Restore purchases</button>':''}<button class="btn" data-a="close">Back</button></div>`}
+$('shopBtn').addEventListener('click',()=>msg(shopHTML2()));
+function applySkin(){const f=M.st.skin&&M.ownsSkin(M.st.skin)?M.SKINS[M.st.skin].f:'';for(const id of ['body','halo','clus','crit','kids','face'])$(id).style.filter=f}
+applySkin();
+async function doBuy(id){const r=await M.buy(id);if(r=='ok'){const p=M.PRODUCTS.find(x=>x.id==id);burst(p.n+'!');save();hud();shopKey='';renderShop();msg(shopHTML2())}
+ else if(r!='cancel')msg(`<h2>Purchase not finished</h2><p>${r}</p><button class="btn" data-a="shop">Back to shop</button>`)}
+setInterval(()=>$('shopBtn').classList.toggle('glow',M.adsLeft()>0&&!C.adBoostOn()),3000);
 
 /* prestige explainers */
 function presInfo(i){const s=S(),p=EP[i],g=C.ptsGain(i),u=UNIT[i];s.seenP[i]=1;
