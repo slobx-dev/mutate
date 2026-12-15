@@ -35,9 +35,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .item h3{margin:0;font-size:17px;font-weight:600}
 .item p{margin:0;font-size:13px;color:var(--dim)}
 .item .lv{color:var(--cell);font-weight:600}
-.item button.buy{min-width:96px;height:48px;border-radius:12px;background:var(--cell);color:#03302a;font-weight:600;font-size:15px;line-height:1.1;padding:0 8px}
-.item button.buy:disabled{background:linear-gradient(90deg,#2a8a74 var(--f,0%),#1b4a4a var(--f,0%));color:#bfe9df}
-.item button.buy small{display:block;font-size:11px;font-weight:500;opacity:.85}
+.item button.buy,.tech button.buy{min-width:96px;height:48px;border-radius:12px;background:var(--cell);color:#03302a;font-weight:600;font-size:15px;line-height:1.1;padding:0 8px}
+.item button.buy:disabled,.tech button.buy:disabled{background:linear-gradient(90deg,#2a8a74 var(--f,0%),#1b4a4a var(--f,0%));color:#bfe9df}
+.item button.buy small,.tech button.buy small{display:block;font-size:11px;font-weight:500;opacity:.85}
 .item.divide{border-color:#ff7a59aa;background:linear-gradient(90deg,#4a2a24,var(--panel))}
 .item.divide button.buy{background:var(--acc);color:#2a0c00}
 .item.divide button.buy:disabled{background:linear-gradient(90deg,#a8553e var(--f,0%),#4a3430 var(--f,0%));color:#ffd9cc}
@@ -63,8 +63,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .muts div{padding:6px 0;border-bottom:1px solid var(--line)}
 .odds{font-size:12px;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.card{transform:none}}
-.tabs{display:flex;gap:6px;padding:8px 4px 0}
-.tabs button{flex:1;height:40px;border-radius:12px 12px 0 0;background:#06343a;color:var(--dim);font-weight:600}
+.tabs{display:flex;gap:4px;padding:8px 4px 0}
+.tabs button{flex:1;min-width:0;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;height:40px;border-radius:12px 12px 0 0;background:#06343a;color:var(--dim);font-weight:600}
 .tabs button.on{background:var(--panel);color:var(--ink)}
 .jobs{padding:10px;margin-bottom:8px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .jobs h3{margin:0 0 6px;font-size:17px}
@@ -114,3 +114,16 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .explain span{color:var(--ink)}
 .devgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 #ver{cursor:pointer}
+/* v0.8: biomes, discoveries, ritual */
+.biomes{display:flex;flex-wrap:wrap;gap:6px}
+.biomes h3{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.biome{border-radius:99px;padding:5px 10px;background:#0c3a3a;font-size:12px;font-weight:600;white-space:nowrap;opacity:.5}
+.biome.done{background:#2f6b2a;opacity:1}
+.biome.next{border:1px solid #8fd16a;opacity:1}
+.tech{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #ffffff14}
+.tech>div{flex:1;min-width:0}
+.tech b{font-size:14px}
+.tech p{font-size:12px;color:#bfe9df;margin:2px 0 0}
+.tech em{font-style:normal;font-weight:700;color:#ffcf6b;font-size:13px;padding:0 8px}
+.tech.done{opacity:.7}
+.tech button.buy{min-width:90px;height:44px;font-size:14px;border:0}

@@ -1,12 +1,12 @@
 // Pacing bot: plays the real game rules (src/core.ts) like an engaged player.
 // Run: npx tsx sim/bot.ts [tapsPerSec] [catchRate] [seed]
 import * as C from '../src/core';
-const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
+const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.B4){const b=env.B4.split(',').map(Number);C.GOALS.bioB=b[0];C.GOALS.bioM=b[1]}if(env.TF)C.TECH.forEach(t=>t.c*=+env.TF);if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
 const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
 let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 let t=0;C.clock.now=()=>t*1000;
 function bestBuy(list){let best=null,bc=Infinity;for(const g of list){const lvl=C.lv(g);const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=g.c*1.15**lvl;const gain=g.p*C.mile(lvl+1)*(lvl+1)-g.p*C.mile(lvl)*lvl;const r=c/Math.max(1e-9,gain);if(c<=C.S[g.cur]&&r<bc){bc=r;best=g}}return best}
-export function play(label,maxH=6){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:[0,0,0]};
+export function play(label,maxH=6){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:[0,0,0,0,0]};let nextDis=120;
  for(t=0;t<maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
   for(let j=0;j<3;j++){const u=C.TU[j],i=S.era-1;if(u.c(i,S[u.k][i])<S[C.CUR[i]]*.05)C.buyTap(j)}
@@ -14,7 +14,13 @@ export function play(label,maxH=6){const S0=C.S;const log:any[]=[];let nextGold=
   // era goals and transitions
   if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
   if(S.era==2&&C.goal2()){log.push(['Colony',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(3);eraStart=t;stats.cards=0}
-  if(S.era==3&&C.goal3()){log.push(['Creature',(t-eraStart)/60,stats.cards,[...S.pts]]);break}
+  if(S.era==3&&C.goal3()){log.push(['Creature',(t-eraStart)/60,stats.cards,[...S.pts]]);if(env.STOP3)break;C.toEra(4);eraStart=t;stats.cards=0}
+  if(S.era==4){while(C.settle()){}if(S.done4){log.push(['Species',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(5);eraStart=t;stats.cards=0}}
+  if(S.era==5){for(const tc of C.TECH)C.buyTech(tc.k);if(C.ritualLeft()==0)C.ritual(rng);if(S.done5){log.push(['Tribe',(t-eraStart)/60,stats.cards,[...S.pts]]);break}}
+  if(env.LOG&&S.era==4&&t%20==0)console.log('D',S.evoNeed,S.evo.toFixed(0),C.autoN(),S.tapM4,C.tapPow(3),C.autoN(),C.fmt(C.pps()),C.ERAS[3].map(g=>C.lv(g)+'x'+(S.gm[g.id]||1)).join(' '),C.fmt(S.pop));
+  if(env.LOG&&S.era==5&&t-eraStart<40&&t%4==0)console.log('E',t-eraStart,C.fmt(S.kno),C.fmt(C.kps()),C.fmt(C.tapNow()),C.autoN(),C.ERAS[4].map(g=>C.lv(g)).join(' '),C.conn.popToKno().toFixed(2),C.techK());
+  if(env.LOG&&S.era>=3&&t%60==0)console.log(t/60|0,S.era,C.fmt(C.incNow()),C.fmt(C.tapNow()*tps),"bio",S.biome,"conn",C.conn.engToPop().toFixed(2),C.fmt(S.glob3),C.fmt(S.glob4),C.fmt(S.glob5),C.fmt(C.ptsM(S.era-1)),C.ERAS[S.era-1].map(g=>C.lv(g)).join(' '));
+  if(S.era==4&&t>=nextDis){nextDis=t+150;if(rng()<catchRate)C.disaster('hide',rng)}
   // spending: divide first in era 1, then generators greedily
   if(S.era==1)while(C.divide()){}
   else if(C.S.nut>=C.divCost()*1)C.divide();
