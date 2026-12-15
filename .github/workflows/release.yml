@@ -1,0 +1,51 @@
+name: Play Store build
+# Run by hand (Actions tab, "Play Store build", Run workflow).
+# Makes a signed .aab with real ads, attached to the "store" release.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Version shown in the store (for example 1.0.0)
+        required: true
+        default: "1.0.0"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_RELEASE: "1"
+      - run: npx cap sync android
+      - name: Restore upload key
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          test -n "$KS" || { echo "Secret RELEASE_KEYSTORE_B64 is missing"; exit 1; }
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Build signed bundle
+        working-directory: android
+        env:
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: ./gradlew bundleRelease --no-daemon
+      - name: Publish to the "store" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab mutate-${{ inputs.version_name }}.aab
+          gh release delete store --yes --cleanup-tag || true
+          gh release create store mutate-*.aab --prerelease --title "Play Store bundle ${{ inputs.version_name }}" --notes "Signed upload bundle, versionCode ${{ github.run_number }}"

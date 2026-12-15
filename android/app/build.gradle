@@ -7,8 +7,9 @@ android {
         applicationId "com.mutate.idle"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes these for store builds (versionCode must grow with every upload).
+        versionCode((System.getenv("VERSION_CODE") ?: "1") as int)
+        versionName(System.getenv("VERSION_NAME") ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -25,6 +26,15 @@ android {
             keyAlias 'mutatetest'
             keyPassword 'android'
         }
+        // Private upload key for Google Play. Only CI has it (GitHub secrets).
+        if (System.getenv("RELEASE_KEYSTORE")) {
+            release {
+                storeFile file(System.getenv("RELEASE_KEYSTORE"))
+                storePassword System.getenv("RELEASE_KEY_PASSWORD")
+                keyAlias 'mutate'
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
@@ -32,6 +42,7 @@ android {
         }
         release {
             minifyEnabled false
+            if (System.getenv("RELEASE_KEYSTORE")) signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
