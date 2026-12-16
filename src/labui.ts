@@ -1,6 +1,7 @@
 // Lab drawer and room screens. Rules live in lab.ts.
 import * as C from './core';
 import * as L from './lab';
+import * as F from './fx';
 const {fmt}=C;
 const S=()=>C.S;
 const lab=()=>C.S.lab;
@@ -44,7 +45,7 @@ const rIco=(r,s=34)=>`<svg width="${s}" height="${s}" viewBox="-17 -17 34 34">${
 
 /* drawer */
 let open='';let sel=-1;let rKey='';let pp:any=null;
-function chips(){const l=lab();return `<span class="lchip">${CUL} <b id="lc_cul">${fmt(l.cul)}</b></span>${l.mic?`<span class="lchip">${DNA} <b id="lc_dna">${fmt(l.dna)}</b></span>`:''}`}
+function chips(){const l=lab();return `<span class="lchip">${CUL} <b data-v="cul">${fmt(l.cul)}</b></span>${l.mic?`<span class="lchip">${DNA} <b data-v="dna">${fmt(l.dna)}</b></span>`:''}`}
 function status(k){const l=lab();if(k=='petri'){const n=l.board.filter(x=>x).length;return `${n}/${l.board.length} · ${fmt(L.cps())}/s · ${x2(L.labM())} income`}
  if(k=='micro'){const n=L.SYM.filter(s=>L.recruited(s.k)).length;return `${n}/${L.SYM.length} symbionts`}return ''}
 function drawerHTML(){return `<div class="dpanel"><div class="dhead"><h2>${H.ic('lab')} Lab</h2><button class="xbtn" data-l="close" aria-label="Close">${H.ic('x')}</button></div>
@@ -59,8 +60,18 @@ function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)o
 function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>Culture</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
  <div class="pdrip"><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div>
  <div class="pgrid" id="pgrid"></div>
- <p class="phint">Tap a strain, then a matching one to merge. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
-function gridHTML(){return lab().board.map((v,i)=>`<button class="slot ${v?'':'empty'} ${i==sel?'sel':''}" data-slot="${i}">${strainSVG(v)}${v?`<em>${v}</em>`:''}</button>`).join('')}
+ <p class="phint">Drag a strain onto a matching one to merge, or tap both. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
+function gridHTML(){shown=lab().board.map(()=>-1);return lab().board.map((_,i)=>`<button class="slot" data-slot="${i}"><span class="st"></span></button>`).join('')}
+let shown:number[]=[],mergedAt=-1;
+/* update only the slots that changed, so strains keep wobbling smoothly */
+function updGrid(){const B=lab().board,g=$('pgrid');if(!g)return;if(g.children.length!==B.length){g.innerHTML=gridHTML()}
+ for(let i=0;i<B.length;i++){const el=g.children[i] as HTMLElement,v=B[i];el.classList.toggle('sel',i==sel);
+  if(shown[i]===v)continue;const was=shown[i];shown[i]=v;el.classList.toggle('empty',!v);
+  el.querySelector('.st')!.innerHTML=v?strainSVG(v)+`<em>${v}</em>`:'';
+  if(was<0||!v)continue;
+  if(i==mergedAt||(was>0&&v>was)){F.play(el,'merged');const b=el.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,b.width*1.6);F.sparks(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,10,50)}
+  else if(!was)F.play(el,'drip')}
+ mergedAt=-1}
 function microHTML(){return `<p class="phint" style="margin-top:0">Recruit symbionts with ${DNA} DNA from merges, then grow them with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
 const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stroke-width="4" fill="none" stroke-linecap="round"/>',
  film:'<rect x="-13" y="-8" width="26" height="16" rx="5" fill="#7cf2c4" opacity=".7"/><circle cx="-5" r="3" fill="#0d3b44"/><circle cx="5" cy="2" r="2.5" fill="#0d3b44"/>',
@@ -74,20 +85,21 @@ function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;
  if(key!==rKey){rKey=key;$('room').innerHTML=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2></div><div class="dchips">${chips()}</div><div class="rbody">${open=='petri'?petriHTML():microHTML()}</div>`;gKey=''}
  updRoom()}
 let gKey='';
-function updRoom(){const l=lab();if($('lc_cul'))$('lc_cul').textContent=fmt(l.cul);if($('lc_dna'))$('lc_dna').textContent=fmt(l.dna);
- if(open=='petri'){const k=l.board.join()+'|'+sel;if(k!==gKey){gKey=k;$('pgrid').innerHTML=gridHTML()}
+function chipUpd(l){document.querySelectorAll('[data-v="cul"]').forEach(e=>e.textContent=fmt(l.cul));document.querySelectorAll('[data-v="dna"]').forEach(e=>e.textContent=fmt(l.dna))}
+function updRoom(){const l=lab();chipUpd(l);
+ if(open=='petri'){updGrid();
   $('p_cps').textContent='+'+fmt(L.cps())+'/s';
   $('p_best').innerHTML=l.best?`${strainSVG(l.best,30)} <b>${L.strainName(l.best)}</b> <i>Lv ${l.best}</i>`:'';
   $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.015*L.symLv('mito'))}`:''}`;
   const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
-  $('p_bar').style.width=(f?100:Math.min(100,l.dt/L.LAB.drip*100))+'%';$('p_bar').classList.toggle('full',f)}
+  $('p_bar').classList.toggle('full',f)}
  if(open=='micro')for(const s of L.SYM){const b=$('sb_'+s.k);if(!b)continue;const rec=L.recruited(s.k),lv=L.symLv(s.k),max=lv>=s.max;
   $('sl_'+s.k).textContent=rec&&lv?'Lv '+lv:'';
   $('sd_'+s.k).textContent=!rec?s.d(1):s.d(lv)+(max?' · max':'');
   if(!rec){b.innerHTML=`Recruit<small>${fmt(s.rec)} DNA</small>`;b.disabled=l.dna<s.rec;fill(b,s.rec,l.dna)}
   else if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}
   else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
-function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();if($('lc_cul'))$('lc_cul').textContent=fmt(l.cul);if($('lc_dna'))$('lc_dna').textContent=fmt(l.dna);
+function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();chipUpd(l);
  for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.textContent=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):false)}}
 
 /* the tab on the right edge of the stage */
@@ -107,10 +119,29 @@ export function init(h){H=h;
  for(const id of ['drawer','room']){const d=document.createElement('div');d.id=id;document.body.appendChild(d)}
  $('drawer').addEventListener('click',e=>{const t:any=e.target;if(t.id=='drawer'||t.closest('[data-l="close"]')){closeDrawer();return}const r=t.closest('[data-room]');if(r&&!r.disabled)openRoom(r.dataset.room)});
  $('room').addEventListener('click',e=>{const t:any=e.target;if(t.closest('[data-l="back"]')){closeRoom();return}
-  const sl=t.closest("[data-slot]");if(sl){const i=+sl.dataset.slot,B=lab().board;
-   if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else{const was=B[i];const r=L.merge(sel,i);if(r){sel=-1;if(was)pp=[i,r];H.save();H.renderShop()}else sel=B[i]?i:-1}
-   updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}return}
-  const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym;if(L.recruited(k)?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom()}}});
+  const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
+ /* Petri Dish: tap one strain then another, or drag one onto another */
+ let drag:any=null;
+ const slotAt=(x,y)=>(document.elementFromPoint(x,y) as any)?.closest?.('#pgrid [data-slot]');
+ function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){if(was){mergedAt=b;pp=[b,r]}H.save();H.renderShop()}return r}
+ function tapSlot(i){const B=lab().board;if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
+ $('room').addEventListener('pointerdown',(e:PointerEvent)=>{const sl=(e.target as any).closest('#pgrid [data-slot]');if(!sl)return;const i=+sl.dataset.slot;
+  drag={i,x:e.clientX,y:e.clientY,on:false,v:lab().board[i],el:sl,g:null,over:null}});
+ addEventListener('pointermove',(e:PointerEvent)=>{if(!drag)return;
+  if(!drag.on){if(!drag.v||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;sel=-1;drag.el.classList.add('lift');
+   const g=document.createElement('div');g.className='ghost';g.innerHTML=strainSVG(drag.v,64);document.body.appendChild(g);drag.g=g}
+  drag.g.style.transform=`translate(${e.clientX-32}px,${e.clientY-32}px)`;
+  const t=slotAt(e.clientX,e.clientY);if(drag.over&&drag.over!==t)drag.over.classList.remove('over','bad');drag.over=t&&t!==drag.el?t:null;
+  if(drag.over){const tv=lab().board[+drag.over.dataset.slot];drag.over.classList.add(!tv||tv==drag.v?'over':'bad')}});
+ addEventListener('pointerup',(e:PointerEvent)=>{if(!drag)return;const d=drag;drag=null;
+  if(!d.on){const t=slotAt(e.clientX,e.clientY);if(t&&+t.dataset.slot==d.i)tapSlot(d.i)}
+  else{d.g.remove();d.el.classList.remove('lift');if(d.over)d.over.classList.remove('over','bad');const t=slotAt(e.clientX,e.clientY);
+   if(t&&+t.dataset.slot!=d.i&&lab().board[d.i]==d.v)doMerge(d.i,+t.dataset.slot)}
+  updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}});
+ addEventListener('pointercancel',()=>{if(!drag)return;drag.g?.remove();drag.el.classList.remove('lift');drag.over?.classList.remove('over','bad');drag=null});
+ /* smooth drip bar: the game ticks 10 times a second, so draw in between */
+ let lastDt=-1,t0=0;const frame=()=>{requestAnimationFrame(frame);if(open!='petri')return;const bar=$('p_bar');if(!bar)return;const l=lab();const now=performance.now();
+  if(l.dt!==lastDt){lastDt=l.dt;t0=now}const v=L.full()?L.LAB.drip:Math.min(L.LAB.drip,l.dt+(now-t0)/1000*L.dripRate());bar.style.width=(v/L.LAB.drip*100).toFixed(2)+'%'};requestAnimationFrame(frame);
  /* swipe left from the right edge of the stage opens the drawer */
  let sx=-1,sy0=0;const st=$('stage');
  st.addEventListener('touchstart',(e:TouchEvent)=>{const b=st.getBoundingClientRect(),x=e.touches[0].clientX;sx=lab().on&&x>b.right-32?x:-1;sy0=e.touches[0].clientY},{passive:true});
