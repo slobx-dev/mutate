@@ -33,16 +33,28 @@ export function labUnlocks(){const l=L();let n=0;if(LAB.off)return 0;
  return n}
 
 /* Petri Dish */
-export const slots=()=>LAB.slots0+symLv('film');
+/* dish upgrades: paid with Culture, right inside the Petri Dish, open from the start */
+export const DUP=[
+ {k:'stir',n:'Stirring rod',d:l=>`Each tap on the dish: ${stirSec(l)}s closer to the next strain`,c:25,g:2,max:15},
+ {k:'warm',n:'Warm incubator',d:l=>`New strains ${'+'+Math.round(15*l)}% faster`,c:40,g:2.2,max:20},
+ {k:'agar',n:'Rich agar',d:l=>`Culture +${25*l}%`,c:60,g:1.9,max:999},
+ {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:500,g:6,max:4}];
+export const upLv=k=>(L().up&&L().up[k])||0;
+export const upCost=u=>u.c*u.g**upLv(u.k);
+export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();return true}
+const stirSec=l=>1+.5*l;
+/* tapping the dish speeds up the drip */
+export function stir(){const l=L();if(!l.on||full())return 0;const s=stirSec(upLv('stir'));l.dt=Math.min(LAB.drip,l.dt+s*dripRate());return s}
+export const slots=()=>LAB.slots0+symLv('film')+upLv('dish');
 export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.length<slots())b.push(0);while(l.gold.length<b.length)l.gold.push(0)}
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
 export const codexN=()=>Math.min(L().best,STRAIN.length);
-export const culM=()=>(1+.2*symLv('tard'))*(1+LAB.codexP*codexN());
+export const culM=()=>(1+.2*symLv('tard'))*(1+.25*upLv('agar'))*(1+LAB.codexP*codexN());
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
-export const dripRate=()=>(1+.1*(S.era-1))*(1+.1*symLv('gut')); // your era speeds up the drip
+export const dripRate=()=>(1+.1*(S.era-1))*(1+.1*symLv('gut'))*(1+.15*upLv('warm')); // your era speeds up the drip
 export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
 export const full=()=>L().board.every(x=>x>0);
 export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};

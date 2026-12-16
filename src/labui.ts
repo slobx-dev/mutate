@@ -61,7 +61,8 @@ function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="
  <button class="codexbtn" data-l="codex">${H.ic('star','#ffd166')} Strain codex <b id="p_codex"></b><span>Culture +2% per strain found</span></button>
  <div class="pdrip"><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div>
  <div class="pgrid" id="pgrid"></div>
- <p class="phint">Drag a strain onto a matching one to merge, or tap both. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
+ <div class="dups"><h3>${H.ic('up','#9ef0ff')} Dish upgrades <small>paid with ${CUL} Culture</small></h3>${L.DUP.map(u=>`<div class="item"><div><h3>${u.n} <span class="lv" id="ul_${u.k}"></span></h3><p id="ud_${u.k}"></p></div><button class="buy" id="ub_${u.k}" data-dup="${u.k}"></button></div>`).join('')}</div>
+ <p class="phint">Tap an empty spot to stir: the next strain comes sooner. Drag a strain onto a matching one to merge, or tap both. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
 function gridHTML(){shown=lab().board.map(()=>-1);return lab().board.map((_,i)=>`<button class="slot" data-slot="${i}"><span class="st"></span></button>`).join('')}
 let shown:number[]=[],mergedAt=-1;
 /* update only the slots that changed, so strains keep wobbling smoothly */
@@ -94,7 +95,9 @@ function updRoom(){const l=lab();chipUpd(l);
   $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.015*L.symLv('mito'))}`:''}`;
   $('p_codex').textContent=`${L.codexN()}/${L.STRAIN.length}`;
   const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
-  $('p_bar').classList.toggle('full',f)}
+  $('p_bar').classList.toggle('full',f);
+  for(const u of L.DUP){const b=$('ub_'+u.k);if(!b)continue;const lv=L.upLv(u.k),max=lv>=u.max;$('ul_'+u.k).textContent=lv?'Lv '+lv:'';$('ud_'+u.k).textContent=lv||u.k=='stir'?u.d(lv):'Level 1: '+u.d(1);
+   if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else{const c=L.upCost(u);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
  if(open=='micro')for(const s of L.SYM){const b=$('sb_'+s.k);if(!b)continue;const rec=L.recruited(s.k),lv=L.symLv(s.k),max=lv>=s.max;
   $('sl_'+s.k).textContent=rec&&lv?'Lv '+lv:'';
   $('sd_'+s.k).textContent=!rec?s.d(1):s.d(lv)+(max?' · max':'');
@@ -112,7 +115,7 @@ function tabTick(){const t=$('labTab');const on=!!lab().on;t.style.display=on?'f
 /* first-time popups when a room unlocks */
 function unlockTick(){const l=lab(),s=S();if(H.modalOn()||open||$('drawer').classList.contains('on'))return;
  if(l.on&&!(l.seen&1)){l.seen|=1;H.save();H.msg(`<h2>New: the Lab</h2><p>Your spores landed in a Petri dish. Microbe strains drip in over time. Merge two of a kind into a stronger one.</p>
-  <div class="explain"><div><b>${CUL} Culture</b><span>Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')} Bonus</b><span>Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')} Permanent</b><span>The Lab stays through every prestige.</span></div></div>
+  <div class="explain"><div><b>${CUL}</b><span><strong>Culture.</strong> Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')}</b><span><strong>Bonus.</strong> Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')}</b><span><strong>Permanent.</strong> The Lab stays through every prestige.</span></div></div>
   <button class="btn" data-a="lab_petri">Open Petri Dish</button>`);return}
  if(l.mic&&!(l.seen&2)&&l.seen&1){l.seen|=2;H.save();H.msg(`<h2>New: Microbiome</h2><p>Your colony brought friends. Recruit symbionts with DNA from merges, and grow them with Culture. They speed up the dish and boost your eras.</p><button class="btn" data-a="lab_micro">Open Microbiome</button>`)}}
 
@@ -124,13 +127,15 @@ export function init(h){H=h;
  $('drawer').addEventListener('click',e=>{const t:any=e.target;if(t.id=='drawer'||t.closest('[data-l="close"]')){closeDrawer();return}const r=t.closest('[data-room]');if(r&&!r.disabled)openRoom(r.dataset.room)});
  $('room').addEventListener('click',e=>{const t:any=e.target;if(t.closest('[data-l="back"]')){closeRoom();return}
   if(t.closest('[data-l="codex"]')){H.msg(codexHTML());return}
+  const du=t.closest('[data-dup]');if(du&&!du.disabled){if(L.buyUp(du.dataset.dup)){H.save();H.renderShop();const card=du.closest('.item');F.play(card,'flash');F.sparksAt(du,'#9ef0ff',10);updRoom()}return}
   const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
  /* Petri Dish: tap one strain then another, or drag one onto another */
  let drag:any=null;
+ function doStir(i){const s=L.stir();const el=document.querySelector(`#pgrid [data-slot="${i}"]`) as any;if(!el)return;const b=el.getBoundingClientRect();if(!s){F.play(el,'nope');return}F.ring(b.left+b.width/2,b.top+b.height/2,'#9ef0ff',b.width*1.2);const p=document.createElement('div');p.className='mpop stir';p.textContent=`-${s}s`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
  const slotAt=(x,y)=>(document.elementFromPoint(x,y) as any)?.closest?.('#pgrid [data-slot]');
  function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot]}H.save();H.renderShop()}return r}
  let jp:any=null;
- function tapSlot(i){const B=lab().board;if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
+ function tapSlot(i){const B=lab().board;if(sel<0&&!B[i]){doStir(i);return}if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
  $('room').addEventListener('pointerdown',(e:PointerEvent)=>{const sl=(e.target as any).closest('#pgrid [data-slot]');if(!sl)return;const i=+sl.dataset.slot;
   drag={i,x:e.clientX,y:e.clientY,on:false,v:lab().board[i],el:sl,g:null,over:null}});
  addEventListener('pointermove',(e:PointerEvent)=>{if(!drag)return;

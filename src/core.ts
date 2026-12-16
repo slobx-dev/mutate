@@ -48,7 +48,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
-export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0});
+export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any});
 function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
@@ -122,10 +122,14 @@ const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1);
 export const TAPBASE=[25,250,2500,2500,2500,2500,2500,2500,2500,2500];
 const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
 export const TU=[
- {k:'tapU',n:'Tap power',d:l=>`x${sx(1.5**l)} → x${sx(1.5**(l+1))}`,c:(i,l)=>TAPBASE[i]*4**l,max:999},
+ {k:'tapU',n:'Tap time',d:l=>`${tapSecL(l)}s → ${tapSecL(l+1)}s`,c:(i,l)=>TAPBASE[i]*4**l,max:30},
  {k:'critC',n:'Crit chance',d:l=>`Crit ${l*2}% → ${(l+1)*2}%`,c:(i,l)=>TAPBASE[i]*2*3**l,max:25},
  {k:'critX',n:'Crit power',d:l=>`Crits x${3+l} → x${4+l}`,c:(i,l)=>TAPBASE[i]*3*5**l,max:999}];
 export const tapPow=i=>1.5**S.tapU[i];
+/* every manual tap also pays this many seconds of the era's idle income, so tapping stays useful all game */
+export const TAPSEC={b:.1,per:.05};
+const tapSecL=l=>+(TAPSEC.b+TAPSEC.per*l).toFixed(2);
+export const tapSec=i=>tapSecL(S.tapU[i]);
 export const critChance=i=>.02*S.critC[i];
 export const critMul=i=>3+S.critX[i];
 const critAvg=i=>1+critChance(i)*(critMul(i)-1);
@@ -202,7 +206,8 @@ export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals+
 export function evoAdd(sec){if(!S.evoReady){S.evo+=sec;if(S.evo>=S.evoNeed){S.evo=S.evoNeed;S.evoReady=1}}}
 export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
-export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapBase()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
+export const tapManual=()=>tapBase()+incNow()*tapSec(eraI());
+export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapManual()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -414,5 +419,21 @@ export const ACH=[
  A('gstr','Golden find','Find a golden strain',()=>S.lab.golds||0,1),A('pres','Fresh start','Do 10 era prestiges',()=>S.resets.reduce((a,b)=>a+b,0),10)];
 export const ACH_PER=.01;
 export const achN=()=>Object.keys(S.ach.done).length;
-export const achM=()=>1+ACH_PER*achN();
+export const achM=()=>(1+ACH_PER*achN())*starM();
 export function checkAch(){const got:any[]=[];for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
+
+/* ===== Era steps: 4 per era. Each step pays 2 minutes of that era's income; all 4 give a star (+3% all income, forever) ===== */
+export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
+export const STEPS=(i:number)=>[
+ {k:'b',n:`Buy every ${PARTN[i]} once`,ok:()=>ERAS[i].every(g=>lv(g)>0),pct:()=>ERAS[i].filter(g=>lv(g)>0).length/ERAS[i].length},
+ {k:'l',n:`Get one ${PARTN[i]} to level 25`,ok:()=>ERAS[i].some(g=>lv(g)>=25),pct:()=>Math.max(...ERAS[i].map(g=>lv(g)))/25},
+ {k:'p',n:`${EP[i].n} once`,ok:()=>S.resets[i]>=1,pct:()=>Math.min(1,S.run[i]/EP[i].base)},
+ {k:'g',n:'Finish the era goal',ok:()=>!!S[DONE[i]],pct:()=>0}];
+export const STAR_PER=.02;
+export const stepDone=(i,k)=>!!(S.ach.steps&&S.ach.steps[i+k]);
+export const starOf=i=>STEPS(i).every(st=>stepDone(i,st.k));
+export const stars=()=>{let n=0;for(let i=0;i<NE;i++)if(starOf(i))n++;return n};
+export const starM=()=>1+STAR_PER*stars();
+export function checkSteps(){const got:any[]=[];if(!S.ach.steps)S.ach.steps={};
+ for(let i=0;i<S.era;i++)for(const st of STEPS(i)){if(stepDone(i,st.k)||!st.ok())continue;S.ach.steps[i+st.k]=1;const v=INC[i]()*120;if(v>0)gainE(i,v);got.push({i,st,v,star:starOf(i)})}
+ return got}

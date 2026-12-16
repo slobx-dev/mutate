@@ -333,3 +333,53 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .slot.gold::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(from 0deg,#ffd16600,#ffd166aa,#ffd16600 30%);animation:spin 2.5s linear infinite;pointer-events:none;mask:radial-gradient(circle,#0000 62%,#000 64%)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mpop.jp{color:#ffd166;font-size:16px;animation-duration:1.4s;z-index:3}
+/* v0.16: goal bar, era steps, breakdown, connection map, tours */
+#goalbar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:8px;max-width:92%;padding:7px 14px;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 35%,#04262b) var(--p,0%),#04262bdd var(--p,0%));border:1px solid color-mix(in srgb,var(--c) 70%,transparent);color:var(--ink);font-size:14px;font-weight:700;box-shadow:0 4px 14px #0008;white-space:nowrap}
+#goalbar span{overflow:hidden;text-overflow:ellipsis}
+#goalbar i{flex:none;width:0;height:0;border:5px solid transparent;border-left:7px solid var(--c);margin-right:-6px}
+#goalbar svg.i{position:static;width:18px;height:18px}
+#goalbar.newgoal{animation:newgoal .5s cubic-bezier(.3,1.5,.6,1)}
+@keyframes newgoal{from{transform:translateX(-50%) scale(.7);opacity:0}}
+.conn{cursor:pointer}
+.steps{padding:8px 10px;margin:0 0 8px;border-radius:14px;background:linear-gradient(90deg,#3a3418,var(--panel));border:1px solid #ffd16655}
+.steps .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.steps .sh b{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:16px;white-space:nowrap}
+.steps .sh span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps .srow{display:grid;grid-template-columns:18px 1fr 70px;gap:6px;align-items:center;font-size:13px;padding:3px 0}
+.steps .srow i{width:14px;height:14px;border-radius:50%;border:2px solid #ffd16688}
+.steps .srow.done i{border:0}.steps .srow.done span{color:var(--dim);text-decoration:line-through}
+.steps .srow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps .srow em{display:block;height:5px;border-radius:9px;background:#022;overflow:hidden}.steps .srow u{display:block;height:100%;background:#ffd166;text-decoration:none}
+.bd{text-align:left;display:grid;gap:6px;margin:6px 0 14px}
+.bdr{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#063a3f;border-radius:10px;padding:8px 12px}
+.bdr span{font-size:15px}.bdr small{display:block;font-size:12px;color:var(--dim)}
+.bdr b{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:18px;color:var(--cell);white-space:nowrap}
+.bdr.base{border:1px solid var(--line)}.bdr.tot{background:#0b4a50;border:1px solid var(--cell)}
+.cmap{display:flex;flex-direction:column;align-items:stretch;max-height:46vh;overflow:auto;margin:6px 0 10px;text-align:left}
+.mnode{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:#063a3f;border:2px solid var(--c)}
+.mnode.off{border-color:#14636a;opacity:.5}
+.mnode .mi{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#04262b;font-size:20px;color:#2c8f96;flex:none}
+.mnode .mi svg{width:22px;height:22px}
+.mnode b{display:block;font-family:'Lilita One',Nunito,sans-serif;font-weight:400}.mnode small{font-size:12px;color:var(--dim)}
+.mnode em{margin-left:auto;font-style:normal;font-size:12px;color:#9be37c;white-space:nowrap}
+.marrow{display:flex;align-items:center;gap:10px;height:30px;padding-left:24px}
+.marrow i{width:3px;height:100%;background:#14636a;position:relative}
+.marrow.on i{background:linear-gradient(var(--c),#7cf2c4);background-size:100% 200%;animation:flow 1.2s linear infinite}
+@keyframes flow{from{background-position:0 0}to{background-position:0 -200%}}
+.marrow span{font-size:12px;color:var(--cell);font-weight:700}
+.mside{text-align:left;background:#063a3f;border-radius:12px;padding:8px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.mside b{font-size:14px}
+#tour{position:fixed;inset:0;z-index:25;display:none}#tour.on{display:block}
+.tspot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px #000b,0 0 0 3px #ffd166,0 0 24px #ffd166;transition:all .3s ease;pointer-events:none}
+.tbub{position:fixed;left:50%;transform:translateX(-50%);width:min(340px,90vw);background:var(--bg2);border:1px solid #ffd166;border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px #000a;animation:boxin .25s cubic-bezier(.3,1.4,.6,1)}
+.tbub p{margin:0 0 8px;font-size:15px}
+.tbub div{display:flex;justify-content:space-between;align-items:center}.tbub span{color:var(--dim);font-size:13px}
+.toast{pointer-events:none}
+/* v0.17: dish upgrades, stirring */
+.dups{margin-top:14px}
+.dups>h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:6px}.dups>h3 small{font-family:Nunito,sans-serif;font-size:12px;color:var(--dim);margin-left:auto}
+.dups .item{grid-template-columns:1fr auto}
+.mpop.stir{color:#9ef0ff;font-size:16px}
+.slot.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.slot.empty:active{background:#0b3a41}
