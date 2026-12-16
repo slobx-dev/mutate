@@ -1,11 +1,11 @@
 // The Lab: side systems that live outside the eras and survive prestiges.
 // Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
 // No DOM here. Used by the app (labui.ts) and the pacing bot.
-import {S} from './core';
+import {S,PACE} from './core';
 import * as X from './lab2';
 export {freshLab} from './core';
 
-export const LAB={drip:20,slots0:12,prod:.1,prodG:2.5,bestB:1.03,dnaPerMerge:1,off:0,goldP:.01,goldX:3,jackpot:300,codexP:.02};
+export const LAB={drip:60,slots0:12,prod:.1,prodG:2.5,bestB:1.03,dnaPerMerge:1,off:0,goldP:.01,goldX:3,jackpot:300,codexP:.02};
 const L=()=>S.lab;
 
 /* names for strain levels (shown on the board and as "best strain") */
@@ -44,7 +44,7 @@ export const DUP=[
 export const upLv=k=>(L().up&&L().up[k])||0;
 export const upCost=u=>u.c*u.g**upLv(u.k);
 export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();return true}
-const stirSec=l=>1+.5*l;
+const stirSec=l=>(1+.5*l)*PACE.k;
 /* tapping the dish speeds up the drip */
 export function stir(){const l=L();if(!l.on||full())return 0;const s=stirSec(upLv('stir'));l.dt=Math.min(LAB.drip,l.dt+s*dripRate());return s}
 export const slots=()=>LAB.slots0+symLv('film')+upLv('dish');
@@ -52,7 +52,7 @@ export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.le
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
 export const codexN=()=>Math.min(L().best,STRAIN.length);
-export const culM=()=>(1+.2*symLv('tard'))*(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul();
+export const culM=()=>(1+.2*symLv('tard'))*(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul()/PACE.k;
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;

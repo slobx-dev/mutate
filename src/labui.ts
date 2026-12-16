@@ -90,7 +90,7 @@ function updRoom(){const l=lab();chipUpd(l);
   $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.015*L.symLv('mito'))}`:''}`;
   $('p_codex').textContent=`${L.codexN()}/${L.STRAIN.length}`;
   const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
-  $('p_bar').classList.toggle('full',f);$('p_stir').disabled=f;$('p_stirs').textContent=`-${1+.5*L.upLv('stir')}s`;
+  $('p_bar').classList.toggle('full',f);$('p_stir').disabled=f;$('p_stirs').textContent=`-${(1+.5*L.upLv('stir'))*C.PACE.k}s`;
   for(const u of L.DUP){const b=$('ub_'+u.k);if(!b)continue;const lv=L.upLv(u.k),max=lv>=u.max;$('ul_'+u.k).textContent=lv?'Lv '+lv:'';$('ud_'+u.k).textContent=lv||u.k=='stir'?u.d(lv):'Level 1: '+u.d(1);
    if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else{const c=L.upCost(u);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
  if(open!='petri'&&open!='micro')L2.upd(open);

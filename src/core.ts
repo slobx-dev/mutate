@@ -63,6 +63,10 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
  for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0)}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
+/* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
+export const PACE={k:4,e:[1.5,3,5,5,5,5,5,5,5,5]};
+/* the pace of your current era: era 1 stays quick, later eras are slower */
+export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1];
 export const clock={now:()=>Date.now()};
 
 /* helpers */
@@ -93,7 +97,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 export const perks={x2:0,lucky:0,adUntil:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
-export const gM=()=>echoM()*deepM()*labM()*achM();
+export const gM=()=>echoM()*deepM()*labM()*achM()/pace();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
@@ -143,7 +147,7 @@ export const critMul=i=>3+S.critX[i]+X.geneCrit();
 const critAvg=i=>1+critChance(i)*(critMul(i)-1);
 export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.max||S[CUR[i]]<c)return false;S[CUR[i]]-=c;S[u.k][i]++;return true}
 export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
-export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1);
+export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1)/pace();
 /* auto-taps belong to the era whose mutation gave them */
 export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto();
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
@@ -214,9 +218,9 @@ export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals+
 export function evoAdd(sec){if(!S.evoReady){S.evo+=sec;if(S.evo>=S.evoNeed){S.evo=S.evoNeed;S.evoReady=1}}}
 export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
-export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)+INC[i]()*tapSec(i))*X.geneTap();
+export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd((crit?.5:.25)/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -343,7 +347,7 @@ export function extinct(){const g=echoGain();const keep:any={};for(const k of ME
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo();
+export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -407,7 +411,7 @@ export function autoBuy(){
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
 export function tick(dt){
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*X.serAuto()*dt);
- evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt);
+ evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt/pace());
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}

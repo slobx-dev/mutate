@@ -2,7 +2,7 @@
 // Genome: timing game (sequence genes with DNA). Amber Dig: dig grid with number hints (find fossil bones).
 // Mutagen Chamber: keep a pressure gauge in the right zone. Panspermia: aim and launch seed pods to planets.
 // No DOM here. Used by the app (labui.ts), core.ts (the boosts) and the pacing bot.
-import {S} from './core';
+import {S,PACE} from './core';
 
 const L=()=>S.lab;
 const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
@@ -29,7 +29,7 @@ export const GENES=[
 export const GEN={t0:60,tg:1.5,tmax:4*3600,hit:.05,skipMax:.5,streakMax:5,zone:.18,speed:.55};
 export const genLv=k=>(L().gen.lv[k])||0;
 export const geneCost=g=>Math.ceil(g.c*g.g**genLv(g.k));
-export const geneTime=g=>Math.min(GEN.tmax,GEN.t0*GEN.tg**genLv(g.k));
+export const geneTime=g=>Math.min(GEN.tmax,GEN.t0*GEN.tg**genLv(g.k))*PACE.k;
 export function startGene(k){const G=L().gen,g=GENES.find(x=>x.k==k);if(!g||!G.on||G.job||genLv(k)>=g.max)return false;const c=geneCost(g);if(L().dna<c)return false;
  L().dna-=c;G.job=k;G.t=0;G.need=geneTime(g);G.streak=0;G.skip=0;newTarget();return true}
 /* the sequencer: a cursor sweeps 0..1 and back; a tap inside the lit window skips time */
@@ -64,7 +64,7 @@ export const TOOLS=[
  {k:'pick',n:'Sharp pick',d:l=>`A new pick every ${Math.round(pickSecL(l))}s`,c:20,g:2,max:10},
  {k:'sonar',n:'Sonar',d:l=>l?`Each layer starts with ${l} bone${l==1?'':'s'} shown`:'Shows a bone when a layer starts',c:80,g:4,max:2},
  {k:'brush',n:'Soft brush',d:l=>`Amber shards give ${pct(.5*l)}`,c:30,g:2.1,max:10}];
-const pickMaxL=l=>8+2*l;const pickSecL=l=>90*.88**l;
+const pickMaxL=l=>8+2*l;const pickSecL=l=>90*.88**l*PACE.k;
 export const toolLv=k=>L().amb.tools[k]||0;
 export const toolCost=t=>Math.ceil(t.c*t.g**toolLv(t.k));
 export const pickMax=()=>pickMaxL(toolLv('bag'));
@@ -110,7 +110,7 @@ export function buySerum(k){const M=L().mut,s=SERUM.find(x=>x.k==k);if(!s||!M.on
 /* zone: 0 cold x0.5, 1 steady x1, 2 hot x2, 3 critical x3 (may spill the tank) */
 export const zone=p=>p<MUT.zones[0]?0:p<MUT.zones[1]?1:p<MUT.zones[2]?2:3;
 export const ZX=[.5,1,2,3];
-export const mgRate=()=>MUT.rate*(1+.25*serLv('yield'))*panMut();
+export const mgRate=()=>MUT.rate*(1+.25*serLv('yield'))*panMut()/PACE.k;
 export function vent(){const M=L().mut;if(!M.on)return false;M.p=Math.max(0,M.p-MUT.vent);M.vents=(M.vents||0)+1;return true}
 export let spilled=0;
 function mutTick(dt,rng){const M=L().mut;if(!M.on)return;
@@ -145,7 +145,7 @@ export function aimNew(rng=Math.random){L().pan.tg=.15+rng()*.7}
 export const aimQ=(a=aim())=>{const d=Math.abs(a-(L().pan.tg??.5));return d<=PAN.perfect?2:d<=PAN.good?1:0};
 export const AIMQ=[{n:'Wide',x:1.5,seeds:1},{n:'Good',x:1,seeds:1},{n:'Perfect',x:.5,seeds:2}];
 export function launchPod(k){const P=L().pan,pl=PLANETS.find(x=>x.k==k);if(!pl||!P.on||podsOut()>=PAN.pods||plLv(k)>=pl.max)return null;const c=podCost();if(L().cul<c)return null;
- const q=aimQ();L().cul-=c;P.sent=(P.sent||0)+1;const t=pl.t*AIMQ[q].x;P.pods.push({k,t,T:t,s:AIMQ[q].seeds});aimNew();return{q,t}}
+ const q=aimQ();L().cul-=c;P.sent=(P.sent||0)+1;const t=pl.t*PACE.k*AIMQ[q].x;P.pods.push({k,t,T:t,s:AIMQ[q].seeds});aimNew();return{q,t}}
 export let landed:any[]=[];
 function panTick(dt){const P=L().pan;if(!P.on)return;P.ph=((P.ph||0)+dt*PAN.swing)%2;
  for(const p of P.pods)p.t-=dt;const done=P.pods.filter(p=>p.t<=0);if(!done.length)return;P.pods=P.pods.filter(p=>p.t>0);

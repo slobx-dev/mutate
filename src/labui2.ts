@@ -102,7 +102,7 @@ export function upd(k){const l=lab();
   const w=$('p2_win');w.style.left=((P.tg-X.PAN.good)*100).toFixed(1)+'%';w.style.width=(X.PAN.good*200)+'%';w.style.setProperty('--pf',(X.PAN.perfect/X.PAN.good*50).toFixed(1)+'%');
   $('p2_pods').innerHTML=[...Array(X.PAN.pods)].map((_,j)=>{const p=P.pods[j];if(!p)return `<div class="pod empty">${svg('<path d="M0 -10 Q7 0 0 10 Q-7 0 0 -10Z" fill="none" stroke="#b9a6ff" stroke-dasharray="2 2"/>',26)}<span>Pod bay free</span></div>`;const pl=X.PLANETS.find(x=>x.k==p.k)!;
    return `<div class="pod">${svg(planet(pl.col,pl.k),26)}<div><b>${pl.n} <i>+${p.s}</i></b><div class="bar"><i style="width:${(100-p.t/p.T*100).toFixed(1)}%"></i></div></div><span>${tm(p.t)}</span></div>`}).join('');
-  for(const p of X.PLANETS){const b=$('pl_'+p.k+'b');if(!b)continue;const lv=X.plLv(p.k),max=lv>=p.max;$('pl_'+p.k+'l').textContent=lv?'Lv '+lv:'';$('pl_'+p.k+'d').textContent=(lv?p.d(lv):'Seed it: '+p.d(1))+` · ${tm(p.t)} flight`;
+  for(const p of X.PLANETS){const b=$('pl_'+p.k+'b');if(!b)continue;const lv=X.plLv(p.k),max=lv>=p.max;$('pl_'+p.k+'l').textContent=lv?'Lv '+lv:'';$('pl_'+p.k+'d').textContent=(lv?p.d(lv):'Seed it: '+p.d(1))+` · ${tm(p.t*C.PACE.k)} flight`;
    if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else if(full){b.innerHTML=`Bays full<small>${fmt(c)}</small>`;b.disabled=true;fill(b,1,0)}else{b.innerHTML=`Launch<small>${fmt(c)} Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}}
 
 /* ---------- smooth moving parts (cursor, needle) ---------- */
