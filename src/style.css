@@ -148,3 +148,33 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .skinrow button.on{background:var(--cell);color:#03302a}
 .skinrow button:disabled{opacity:.35}
 .muts.nomax{max-height:none;overflow:visible}
+/* first-time guide */
+#guide{position:absolute;left:50%;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;width:max-content;max-width:88%;background:var(--gold);color:#3a2a00;font-weight:600;font-size:15px;line-height:1.25;text-align:center;padding:8px 14px;border-radius:12px;box-shadow:0 4px 18px #0008;animation:gbob 1.4s ease-in-out infinite}
+#guide.top{top:10px}#guide.bot{bottom:10px}
+#guide::after{content:'';position:absolute;left:50%;margin-left:-8px;border:8px solid transparent}
+#guide.top::after{top:100%;border-top-color:var(--gold)}#guide.bot::after{top:100%;border-top-color:var(--gold)}
+@keyframes gbob{50%{margin-top:4px}}
+.hl{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)!important;animation:hlp 1s ease-in-out infinite}
+@keyframes hlp{50%{box-shadow:0 0 0 5px var(--gold),0 0 26px var(--gold)}}
+/* daily rewards */
+.daily{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 16px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.day b{font-size:13px}.day span{color:var(--dim)}.day em{font-style:normal;color:var(--gold);font-weight:600}
+.day.got{opacity:.45}.day.now{border:2px solid var(--gold);background:#3a3410}
+.day:last-child{grid-column:span 2;background:#2a1f45}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+/* icons, close button, compact rows */
+svg.i{width:1.05em;height:1.05em;vertical-align:-.15em;pointer-events:none;flex:none}
+.box{position:relative}
+.xbtn{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:12px;background:var(--panel);color:var(--ink);display:grid;place-items:center;font-size:20px;z-index:2}
+.box h2{padding:0 40px}
+.srow{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;text-align:left}
+.srow .sic{width:36px;height:36px;border-radius:10px;background:#063a3f;display:grid;place-items:center;font-size:18px;color:var(--gold)}
+.srow b{display:block;font-size:15px}.srow span:not(.sic){color:var(--dim);font-size:12px;display:block;line-height:1.2}
+.srow em{color:var(--cell);font-style:normal;font-weight:600}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mgrid .btn{justify-content:center;gap:6px;display:flex;align-items:center}
+.day .dic{font-size:20px;color:var(--gold)}
+.evolab svg.i{color:var(--acc)}
+.explain div{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center}
+.explain b{font-size:18px}
