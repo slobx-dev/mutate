@@ -24,7 +24,7 @@ export const PRODUCTS:Product[]=[
 export const SKINS:any={gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)'},neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)'},void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)'}};
 
 const KEY='mutate_store';
-export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{}};
+export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0};
 function loadSt(){try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}}
 export function saveSt(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 export function applyPerks(){C.perks.x2=st.owned.mutate_supporter?1:0;C.perks.lucky=st.owned.mutate_lucky?1:0;C.perks.adUntil=st.adUntil||0}
@@ -66,7 +66,20 @@ export async function watchAd(fake:()=>Promise<void>):Promise<boolean>{
  if(ok){if(st.adDay!=today()){st.adDay=today();st.adCount=0}st.adCount++;saveSt()}
  return ok}
 
-export function adBoost(){const now=Date.now();st.adUntil=Math.min(now+AD_BOOST_MAX_H*3600e3,Math.max(now,st.adUntil||0)+AD_BOOST_H*3600e3);saveSt();applyPerks()}
+export function adBoost(h=AD_BOOST_H,maxH=AD_BOOST_MAX_H){const now=Date.now();st.adUntil=Math.min(now+maxH*3600e3,Math.max(now,st.adUntil||0)+h*3600e3);saveSt();applyPerks()}
+
+/* Daily login rewards: a 7-day streak in the player's local time. Missing a day starts over at day 1.
+   Kept in the store state, so it survives prestiges and resets. */
+export const DAILY=[{k:'boost',h:.5,n:'x2 income',s:'30 min'},{k:'inc',h:1/3,n:'Instant income',s:'20 min'},{k:'boost',h:1,n:'x2 income',s:'1 hour'},
+ {k:'inc',h:1,n:'Instant income',s:'1 hour'},{k:'boost',h:2,n:'x2 income',s:'2 hours'},{k:'inc',h:2,n:'Instant income',s:'2 hours'},{k:'warp',h:WARP_H,n:'Time warp',s:WARP_H+' hours'}];
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+/* the streak day that can be claimed now (1-7), or 0 if today's reward was already taken */
+export function dailyNext():number{if(st.dDay==dayKey())return 0;const y=new Date();y.setDate(y.getDate()-1);return st.dDay==dayKey(y)?(st.dStreak%7)+1:1}
+export function claimDaily(){const n=dailyNext();if(!n)return null;const r=DAILY[n-1];let v:number[]=[];
+ if(r.k=='boost')adBoost(r.h,12);
+ if(r.k=='inc'){v=C.INC.map(f=>f()*r.h*3600);v.forEach((x,i)=>{if(x)C.gainE(i,x)})}
+ if(r.k=='warp')st.warps++;
+ st.dDay=dayKey();st.dStreak=n;saveSt();return {n,r,v}}
 export function useWarp(){if(st.warps<1)return null;st.warps--;saveSt();const s=WARP_H*3600;const v=C.INC.map(f=>f()*s);v.forEach((x,i)=>{if(x)C.gainE(i,x)});return v}
 
 function grant(id){const p=PRODUCTS.find(x=>x.id==id);if(!p)return;

@@ -4,6 +4,12 @@ import * as M from './monet';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
+export const VER='0.11.0';
+/* crash log: the last few script errors, sent along with "Send feedback" */
+const ERRK='mutate_errs';
+function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
+addEventListener('error',(e:any)=>logErr((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno));
+addEventListener('unhandledrejection',(e:any)=>logErr('promise: '+(e.reason?.message||e.reason)));
 let mode:any=1,tab='e3';
 try{C.load(JSON.parse(localStorage.getItem(KEY)))}catch(e){C.load(null)}
 const S=()=>C.S;
@@ -274,7 +280,7 @@ function goldTick(){const g=$('gold'),now=Date.now();
  if(goldOn&&C.modHas('gold')&&now-goldOn>1200){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF();const r=C.goldReward();const b=stage.getBoundingClientRect();popAt(b.width/2,40,r.kind=='boost'?'Sensors: x3 income!':r.kind=='gain'?'Sensors: +'+fmt(r.v):'Sensors: free mutation!','#ffd166')}
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
- const bo=$('boost');if(C.boost.until>now){bo.style.display='block';bo.textContent=`x${C.boost.x} income · ${Math.ceil((C.boost.until-now)/1000)}s`}else if(C.adBoostOn()){bo.style.display='block';bo.textContent=`Ad boost x2 · ${tm((C.perks.adUntil-now)/1000)}`}else bo.style.display='none'}
+ const bo=$('boost');if(C.boost.until>now){bo.style.display='block';bo.textContent=`x${C.boost.x} income · ${Math.ceil((C.boost.until-now)/1000)}s`}else if(C.adBoostOn()){bo.style.display='block';bo.textContent=`Boost x2 · ${tm((C.perks.adUntil-now)/1000)}`}else bo.style.display='none'}
 $('gold').addEventListener('pointerdown',e=>{e.stopPropagation();const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
  const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const r=C.goldReward();
  popAt(x,y,r.kind=='boost'?'x3 income!':r.kind=='gain'?'+'+fmt(r.v):'Free mutation!','#ffd166');hud()});
@@ -353,6 +359,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='shop'){msg(shopHTML2());return}
  if(a=='privacy'){$('mMsg').classList.remove('on');M.privacyOptions();return}
  if(a.startsWith('ad_')){adFor(a.slice(3));return}
+ if(a=='daily'){claimDaily();return}
  if(a=='warp'){const v=M.useWarp();if(v){burst('Time warp!');save();hud();renderShop();msg(shopHTML2())}return}
  if(a=='restore'){M.restore().then(n=>{applySkin();msg(`<h2>Restore purchases</h2><p>${n?`Restored ${n} item${n>1?'s':''}.`:'Nothing new to restore.'}</p><button class="btn" data-a="shop">Back to shop</button>`)});return}
  if(a=='dis_hide'||a=='dis_adapt'){disDone(a.slice(4));return}
@@ -371,7 +378,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='dev')msg(devHTML());
  if(a.startsWith('d_'))devAct(a.slice(2));
  if(a=='extinct'){if(T(e).dataset.sure)doExtinct();else{T(e).dataset.sure=1;T(e).textContent='Tap again to go extinct'}}
- if(a=='reset'){if(T(e).dataset.sure){try{localStorage.removeItem(KEY)}catch(x){}C.reset();kids=[];shopKey='';$('mMsg').classList.remove('on');renderShop();hud()}else{T(e).dataset.sure=1;T(e).textContent='Tap again to wipe everything'}}});
+ if(a=='reset'){if(T(e).dataset.sure){try{localStorage.removeItem(KEY);localStorage.setItem(GK,'0')}catch(x){}guide=0;C.reset();kids=[];shopKey='';$('mMsg').classList.remove('on');renderShop();hud()}else{T(e).dataset.sure=1;T(e).textContent='Tap again to wipe everything'}}});
 function win(){save();const s=S();msg(`<h2>Era 1 complete</h2><p>Your amoeba became a colony of ${fmt(s.cells)} cells.</p>
  <div class="stats"><div>Time played<b>${tm(s.play)}</b></div><div>Sporulations<b>${s.resets[0]}</b></div><div>Mutations<b>${s.muts.length}</b></div><div>Nutrients earned<b>${fmt(s.total)}</b></div></div>
  <button class="btn" data-a="era2">Evolve: Colony era</button>`)}
@@ -427,8 +434,14 @@ $('menuBtn').addEventListener('click',()=>{const s=S();const ln=C.LINEAGES.find(
  <div class="stats"><div>Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>Extinctions<b>${s.extinctions}</b></div><div>DNA Echoes<b>${s.echoes-s.echoSpent} free / ${s.echoes}</b></div></div>
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?'Your first Extinction unlocks: <b>???</b>':s.massExt==0?'Reach the Industry era to unlock: <b>???</b>':s.bigBangs==0?'Finish the Cosmic mind era to unlock: <b>???</b>':`Big Bangs: <b>${s.bigBangs}</b>`}</p>
  <p style="text-align:left;margin-bottom:4px">Mutations this run (${s.muts.length})</p><div class="muts">${s.muts.map(m=>`<div><b style="color:${R[m.r].c}">${m.t}</b> · ${m.d}</div>`).join('')||'<div>None yet</div>'}</div>
- <p class="odds" id="ver">Prototype v0.10 · progress saves on this device</p>
- <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}${M.privacyNeeded?'<button class="btn ghost" data-a="privacy">Privacy settings</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
+ <p class="odds" id="ver">Version ${VER} · progress saves on this device</p>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${s.echoes||s.done3?'<button class="btn ghost" data-a="tree">Echo tree</button>':''}${s.done3?`<button class="btn ghost" data-a="extinct">Go extinct (+${C.echoGain()})</button>`:''}${s.era>=7?`<button class="btn ghost" data-a="massinfo">Mass extinction (+${C.fossilGain()})</button>`:''}${s.fossils?'<button class="btn ghost" data-a="fossils">Fossils</button>':''}${s.cpts?'<button class="btn ghost" data-a="consts">Constants</button>':''}${s.done10?'<button class="btn ghost" data-a="bigbang">Big Bang</button>':''}<a class="btn ghost" href="${feedbackLink()}">Send feedback</a>${M.privacyNeeded?'<button class="btn ghost" data-a="privacy">Privacy settings</button>':''}${dev.on?'<button class="btn ghost" data-a="dev">Developer</button>':''}<button class="btn ghost" data-a="reset">Restart</button><button class="btn" data-a="close">Back</button></div>`)});
+
+/* feedback: opens the player's mail app with game details and recent errors filled in */
+const FEEDBACK_TO='slobx.dev@gmail.com';
+function feedbackLink(){const s=S();let errs:string[]=[];try{errs=JSON.parse(localStorage.getItem(ERRK)||'[]')}catch(e){}
+ const body=`What happened, or what would you change?\n\n\n\n---\nMutate ${VER} · ${M.NATIVE?'app':'browser'} · era ${s.era} · run ${tm(C.runTime())} · ${navigator.userAgent}\nRecent errors: ${errs.length?'\n'+errs.join('\n'):'none'}`;
+ return `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent('Mutate feedback ('+VER+')')}&body=${encodeURIComponent(body)}`}
 
 /* offline */
 let offV:number[]=[];
@@ -506,3 +519,31 @@ function devAct(k){const s=S(),i=C.eraI();
  if(k=='fos')s.fossils+=10;
  if(k=='cpt')s.cpts+=10;
  shopKey='';renderShop();hud();save();msg(devHTML())}
+
+/* first-time guide: short pointers for a brand new player, one at a time */
+const GK='mutate_guide';
+let guide=0,gT=0;
+try{const g=localStorage.getItem(GK);guide=g==null?(S().total>0?99:0):+g;if(g==null)localStorage.setItem(GK,String(guide))}catch(e){}
+const lvSum=()=>Object.values(S().lv as any).reduce((a:number,b:any)=>a+(+b||0),0) as number;
+const GUIDE:any[]=[
+ {t:'Tap the amoeba to absorb nutrients',at:'top',ok:s=>s.taps>=5},
+ {t:'Buy your first upgrade below',at:'bot',ok:()=>lvSum()>0,hl:()=>$('b_'+G1[0].id)},
+ {t:'Upgrades earn nutrients for you, even when you stop tapping. Buy a few more',at:'bot',ok:()=>lvSum()>=5},
+ {t:'Divide doubles your cells. More cells, more income',at:'bot',ok:s=>s.div>0,hl:()=>$('b_div')},
+ {t:'When the bar fills, tap Mutate and pick a card',at:'bot',ok:s=>s.lifeMuts>0||s.muts.length>0,hl:()=>$('mut')},
+ {t:'Goal: 1,024 cells. You keep earning while the app is closed',at:'top',ok:()=>Date.now()-gT>9000}];
+const gEl=document.createElement('div');gEl.id='guide';stage.appendChild(gEl);
+function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+ const s=S();if(guide>=GUIDE.length){gEl.style.display='none';return}
+ while(guide<GUIDE.length&&GUIDE[guide].ok(s)){guide++;gT=Date.now();try{localStorage.setItem(GK,String(guide))}catch(e){}}
+ const g=GUIDE[guide];if(!g||modalOn()||s.era!=1){gEl.style.display='none';return}
+ gEl.textContent=g.t;gEl.className=g.at;gEl.style.display='block';const h=g.hl&&g.hl();if(h)h.classList.add('hl')}
+setInterval(guideTick,300);
+
+/* daily rewards: a 7-day login streak */
+function dailyHTML(n){return `<h2>Daily reward</h2><p>Day ${n} of 7. Come back every day for bigger rewards. Missing a day starts over at day 1.</p>
+ <div class="daily">${M.DAILY.map((r,k)=>`<div class="day ${k+1<n?'got':k+1==n?'now':''}"><b>Day ${k+1}</b><span>${r.n}</span><em>${r.s}</em></div>`).join('')}</div>
+ <button class="btn gold" data-a="daily">Claim</button>`}
+function claimDaily(){const r=M.claimDaily();$('mMsg').classList.remove('on');if(!r)return;const b=stage.getBoundingClientRect();
+ popAt(b.width/2-60,b.height/2,r.r.k=='warp'?'+1 Time warp! (in the shop)':r.r.k=='boost'?`Income x2 for ${r.r.s}!`:`+${r.r.s} of income!`,'#ffd166',true);pulse=2;save();hud();renderShop()}
+setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n))},2000);

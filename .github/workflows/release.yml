@@ -47,5 +47,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/bundle/release/app-release.aab mutate-${{ inputs.version_name }}.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt mapping-${{ inputs.version_name }}.txt
           gh release delete store --yes --cleanup-tag || true
-          gh release create store mutate-*.aab --prerelease --title "Play Store bundle ${{ inputs.version_name }}" --notes "Signed upload bundle, versionCode ${{ github.run_number }}"
+          gh release create store mutate-*.aab mapping-*.txt --prerelease --title "Play Store bundle ${{ inputs.version_name }}" --notes "Signed upload bundle, versionCode ${{ github.run_number }}. mapping.txt is the deobfuscation file for Play Console crash reports."

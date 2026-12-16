@@ -40,10 +40,13 @@ android {
         debug {
             signingConfig signingConfigs.test
         }
+        // Shrunk build (R8 removes unused code and resources). Used for the Play Store bundle,
+        // and for the test APK too (signed with the test key) so testers play exactly what ships.
         release {
-            minifyEnabled false
-            if (System.getenv("RELEASE_KEYSTORE")) signingConfig signingConfigs.release
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
+            signingConfig System.getenv("RELEASE_KEYSTORE") ? signingConfigs.release : signingConfigs.test
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

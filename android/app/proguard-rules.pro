@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Mutate: keep the Capacitor plugins we call from JavaScript (looked up by name at runtime).
+-keep class com.getcapacitor.community.admob.** { *; }
+-keep class ee.forgr.nativepurchases.** { *; }
+-keep class com.mutate.idle.** { *; }
+# Readable crash stacks in Play Console (Android vitals).
+-keepattributes SourceFile,LineNumberTable
+-dontwarn com.google.errorprone.annotations.**
