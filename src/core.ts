@@ -1,5 +1,6 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
 import {labM,labTick,clearDish,labUnlocks} from './lab';
+import * as X from './lab2';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
 
@@ -48,7 +49,11 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
-export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any});
+export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any,
+ gen:{on:0,lv:{} as any,job:'',t:0,need:0,ph:0,tg:.5,streak:0,cool:0},
+ amb:{on:0,picks:0,pt:0,grid:[] as number[],rev:[] as number[],sp:'',bones:0,layer:0,amber:0,amberTot:0,spec:{} as any,tools:{} as any,hint:[] as number[]},
+ mut:{on:0,p:20,tank:0,mg:0,mgTot:0,ser:{} as any,bt:0},
+ pan:{on:0,pods:[] as any[],pl:{} as any,sent:0,ph:0,tg:.5}});
 function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
@@ -70,6 +75,9 @@ export const mileX=l=>{const n=nextMile(l);return n==25||n==50?2:n==100?3:n==200
 export const has=k=>!!S.tree[k];
 export const lin=k=>S.lineage==k;
 export const eraI=()=>S.era-1;
+/* the era tab you are looking at: tapping the stage there earns that era's currency */
+export const view={i:-1};
+export const viewI=()=>view.i>=0&&view.i<S.era?view.i:S.era-1;
 /* generator synergy: the generator before it in its era (the last one feeds the first) at level 100 gives x1.25, at 250 x1.5 */
 const PREV:any={};for(const l of ERAS)l.forEach((g,i)=>PREV[g.id]=l[(i+l.length-1)%l.length]);
 export const synM=g=>{const p=PREV[g.id],l=p?lv(p):0;return l>=250?1.5:l>=100?1.25:1};
@@ -105,7 +113,7 @@ export const conn={
  engToPop:()=>1+Math.log10(1+eps())/8,    // Energy flow -> Population
  popToKno:()=>1+Math.log10(1+pps())/8,    // Population flow -> Knowledge
  techToNut:()=>techHas('fire')?3:1};      // Tribe Fire -> Nutrients   // Biomass flow -> Energy
-const nps0=()=>sum(G1)*S.glob*cellM()*moveM()*gM()*aquaM()*ptsM(0)*conn.mouthToNut()*conn.reefToNut()*conn.techToNut();
+const nps0=()=>(sum(G1)+(S.era>=2?G1[0].p:0))*S.glob*cellM()*moveM()*gM()*aquaM()*ptsM(0)*conn.mouthToNut()*conn.reefToNut()*conn.techToNut();
 export const nps=()=>nps0()*bst(0);
 export const bps=()=>S.era>=2?(S.cells/GOAL+sum(G2))*S.glob2*colM()*feedM()*gM()*aquaM()*ptsM(1)*conn.stomToBio()*conn.nutToBio()*(lin('hive')?3:1)*bst(1):0;
 export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*conn.biomeToEng()*gM()*aquaM()*ptsM(2)*(lin('pred')?2:1)*(techHas('hunt')?3:1)*bst(2):0;
@@ -130,14 +138,14 @@ export const tapPow=i=>1.5**S.tapU[i];
 export const TAPSEC={b:.1,per:.05};
 const tapSecL=l=>+(TAPSEC.b+TAPSEC.per*l).toFixed(2);
 export const tapSec=i=>tapSecL(S.tapU[i]);
-export const critChance=i=>.02*S.critC[i];
-export const critMul=i=>3+S.critX[i];
+export const critChance=i=>.02*S.critC[i]+X.ambCrit();
+export const critMul=i=>3+S.critX[i]+X.geneCrit();
 const critAvg=i=>1+critChance(i)*(critMul(i)-1);
 export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.max||S[CUR[i]]<c)return false;S[CUR[i]]-=c;S[u.k][i]++;return true}
 export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
 export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1);
 /* auto-taps belong to the era whose mutation gave them */
-export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0);
+export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto();
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
 export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
@@ -155,7 +163,7 @@ export const BIOMES=[
  {n:'Grasslands',d:'Open plains for huge herds'},
  {n:'Mountains',d:'The hardest land of all'}];
 export const projDisc=()=>.75**(S.consts.grav||0);
-export const biomeCost=()=>GOALS.bioB*GOALS.bioM**S.biome*projDisc();
+export const biomeCost=()=>GOALS.bioB*GOALS.bioM**S.biome*projDisc()*X.ambBiome();
 export const biomeM=()=>1.5**S.biome;
 export function settle(){if(S.biome>=5||S.era<4)return false;const c=biomeCost();if(S.pop<c)return false;S.pop-=c;S.biome++;if(S.biome>=5)S.done4=1;return true}
 /* era 4: natural disasters. A choice: play safe or gamble */
@@ -167,7 +175,7 @@ export const DISASTERS=[
  {n:'Great flood',d:'The water keeps rising.'}];
 export const adaptOdds=()=>techHas('herbs')?.75:.6;
 export function disaster(choice,rng=Math.random){S.disasters++;const i=eraI();
- if(choice=='hide'){const v=incNow()*30;gainNow(v);return{ok:true,v}}
+ if(choice=='hide'){const v=incNow()*30*X.ambHide();gainNow(v);return{ok:true,v}}
  if(S.fur||rng()<adaptOdds()){boost.x=3;boost.until=clock.now()+60000;return{ok:true,v:0}}
  const loss=S[CUR[i]]*.15;S[CUR[i]]-=loss;return{ok:false,v:loss}}
 /* era 5: tech tree, paid in Knowledge. Agriculture completes the era */
@@ -206,8 +214,9 @@ export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals+
 export function evoAdd(sec){if(!S.evoReady){S.evo+=sec;if(S.evo>=S.evoNeed){S.evo=S.evoNeed;S.evoReady=1}}}
 export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
-export const tapManual=()=>tapBase()+incNow()*tapSec(eraI());
-export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapManual()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
+export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)+INC[i]()*tapSec(i))*X.geneTap();
+export const tapManual=()=>tapManualI(eraI());
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -222,7 +231,7 @@ export function moveJob(j,s){const J=S.jobs;if(s>0){const o=['f','m','d'].filter
 export const unlockedFor=(list,i)=>i===0||lv(list[i-1])>0||S[TOT[CUR.indexOf(list[i].cur)]]>=list[i].c*.5;
 /* era prestige */
 export const PEXP={e:1/3};
-export const ptsGain=i=>Math.max(0,Math.floor((S.run[i]/EP[i].base)**PEXP.e));
+export const ptsGain=i=>Math.max(0,Math.floor((S.run[i]/EP[i].base)**PEXP.e*X.genePts()));
 export const canPrestige=i=>S.era>i&&ptsGain(i)>=1;
 export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.resets[i]++;S.run[i]=0;S[CUR[i]]=0;
  for(const gg of ERAS[i])S.lv[gg.id]=0;
@@ -315,7 +324,7 @@ export function startRun(){S.runStart=Date.now();S.cells=startCells();
 export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
-export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()):0;
+export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()):0;
 export const TREE=[
  {k:'head',n:'Head start',d:'Start every run with 4 cells',c:2},
  {k:'skin',n:'Thick skin',d:'Viruses never steal Biomass',c:2},
@@ -334,7 +343,7 @@ export function extinct(){const g=echoGain();const keep:any={};for(const k of ME
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0));
+export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -369,7 +378,7 @@ export const POOL:any[]=[
  {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
 ];
 const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
-export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1));
+export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1)*X.ambLuck()*X.serLuck());
 function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights(),tot=w.reduce((a,b)=>a+b,0);let x=rng()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return 0}
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
@@ -380,7 +389,7 @@ export function pick(h){h.f();if(h.r>=4)S.ach.myth++;S.muts.push({t:h.t,d:h.d,r:
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1));
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
- if(r<.85){const v=Math.max(incNow()*60,tapNow()*40);gainNow(v);return{kind:'gain',v}}
+ if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold();gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>.15*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
 export function virusKill(){S.viruses++;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}
@@ -397,12 +406,12 @@ export function autoBuy(){
  if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
 export function tick(dt){
- for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*dt);
+ for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*X.serAuto()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt);
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
-export function offline(sec){const rate=has('memory')||lin('fung')?1:.5,s=Math.min(sec,(has('memory')?12:8)*3600);
+export function offline(sec){const rate=Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,((has('memory')?12:8)+X.panOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */

@@ -56,7 +56,7 @@ export function breakdown(i){const s=S(),tot=C.INC[i]();const b=base(i);
  add(`${EP[i].p}`,C.ptsM(i),`From ${EP[i].n}. Reset this era for more`);
  if(i==0)add('Cells',C.cellM(),'More cells, more Nutrients. Divide!');
  add('DNA Echoes',C.echoM(),'Unspent Echoes from Extinction');
- add('Lab',L.labM(),'Best strain and Mitochondria');
+ add('Lab',L.labM(),'Best strain, Mitochondria and Gas giant');
  add('Achievements & stars',C.achM(),'Each achievement +1%, each era star +2%');
  add('Shop, lineage, constants',C.deepM()*(C.lin('aqua')&&i<3?5:1),'Boosts from the shop, your lineage and the Big Bang');
  if(i==s.era-1)add('Golden boost',C.boost.x,'Golden cell, for a short time');

@@ -2,6 +2,7 @@
 // Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
 // No DOM here. Used by the app (labui.ts) and the pacing bot.
 import {S} from './core';
+import * as X from './lab2';
 export {freshLab} from './core';
 
 export const LAB={drip:20,slots0:12,prod:.1,prodG:2.5,bestB:1.03,dnaPerMerge:1,off:0,goldP:.01,goldX:3,jackpot:300,codexP:.02};
@@ -38,7 +39,8 @@ export const DUP=[
  {k:'stir',n:'Stirring rod',d:l=>`Each tap on the dish: ${stirSec(l)}s closer to the next strain`,c:25,g:2,max:15},
  {k:'warm',n:'Warm incubator',d:l=>`New strains ${'+'+Math.round(15*l)}% faster`,c:40,g:2.2,max:20},
  {k:'agar',n:'Rich agar',d:l=>`Culture +${25*l}%`,c:60,g:1.9,max:999},
- {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:500,g:6,max:4}];
+ {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:500,g:6,max:4},
+ {k:'auto',n:'Magnetic stirrer',d:l=>l?`Stirs the dish by itself every ${+(10/l).toFixed(1)}s`:'Stirs the dish by itself',c:300,g:3,max:5}];
 export const upLv=k=>(L().up&&L().up[k])||0;
 export const upCost=u=>u.c*u.g**upLv(u.k);
 export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();return true}
@@ -50,7 +52,7 @@ export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.le
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
 export const codexN=()=>Math.min(L().best,STRAIN.length);
-export const culM=()=>(1+.2*symLv('tard'))*(1+.25*upLv('agar'))*(1+LAB.codexP*codexN());
+export const culM=()=>(1+.2*symLv('tard'))*(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul();
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
@@ -58,7 +60,7 @@ export const dripRate=()=>(1+.1*(S.era-1))*(1+.1*symLv('gut'))*(1+.15*upLv('warm
 export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
 export const full=()=>L().board.every(x=>x>0);
 export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};
-function drop(rng){const b=L().board,e:number[]=[];b.forEach((x,i)=>{if(!x)e.push(i)});if(!e.length)return-1;const i=e[Math.floor(rng()*e.length)];b[i]=rng()<.04*symLv('plas')?2:1;fixBoard();L().gold[i]=rng()<LAB.goldP?1:0;if(L().gold[i])L().golds=(L().golds||0)+1;if(b[i]>L().best)L().best=b[i];return i}
+function drop(rng){const b=L().board,e:number[]=[];b.forEach((x,i)=>{if(!x)e.push(i)});if(!e.length)return-1;const i=e[Math.floor(rng()*e.length)];b[i]=rng()<.04*symLv('plas')?2:1;fixBoard();L().gold[i]=rng()<LAB.goldP*X.ambGold()?1:0;if(L().gold[i])L().golds=(L().golds||0)+1;if(b[i]>L().best)L().best=b[i];return i}
 /* merge strain at a into b (same level), or move it to an empty slot */
 /* a golden strain merged with a plain one cashes in: 5 minutes of Culture at once. Two golden ones stay golden */
 export let lastJackpot=0;
@@ -66,17 +68,19 @@ export function merge(a,b){const l=L(),B=l.board,G=l.gold||(l.gold=[]);if(a==b||
  if(!B[b]){B[b]=B[a];B[a]=0;G[b]=G[a]||0;G[a]=0;return true}
  if(B[a]!=B[b])return false;const ga=G[a]||0,gb=G[b]||0;lastJackpot=0;
  if(ga!=gb){const j=cps()*LAB.jackpot;l.cul+=j;l.culTot+=j;lastJackpot=j}
- const n=B[a]+1;B[b]=n;B[a]=0;G[b]=ga&&gb?1:0;G[a]=0;l.merges++;if(n>l.best)l.best=n;const d=LAB.dnaPerMerge*(n-1);l.dna+=d;l.dnaTot+=d;return n}
+ const n=B[a]+1;B[b]=n;B[a]=0;G[b]=ga&&gb?1:0;G[a]=0;l.merges++;if(n>l.best)l.best=n;const d=LAB.dnaPerMerge*(n-1)*X.panDna();l.dna+=d;l.dnaTot+=d;return n}
 /* lowest pair first */
 export function autoMerge(){const B=L().board;let lo=99,a=-1,b=-1;for(let i=0;i<B.length;i++){if(!B[i]||B[i]>=lo)continue;const j=B.indexOf(B[i],i+1);if(j>=0){lo=B[i];a=i;b=j}}return a>=0?merge(a,b):false}
 
 /* what the Lab gives back to the eras */
 export const bestM=()=>L().best>1?LAB.bestB**(L().best-1):1;
-export const labM=()=>L().on?bestM()*(1+.015*symLv('mito')):1;
+export const labM=()=>L().on?bestM()*(1+.015*symLv('mito'))*X.panAll():1;
 
 export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard();
  l.dt+=dt*dripRate();while(l.dt>=LAB.drip){if(drop(rng)<0){l.dt=LAB.drip;break}l.dt-=LAB.drip}
  const c=cps()*dt;l.cul+=c;l.culTot+=c;
+ X.lab2Tick(dt,rng);
+ const au=upLv('auto');if(au){l.as=(l.as||0)+dt;const p=10/au;while(l.as>=p){l.as-=p;stir()}}
  const sl=symLv('slime');if(sl&&recruited('slime')){l.sl+=dt;const p=60/sl;while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}}
 /* offline: the dish keeps dripping and growing, up to 12 hours */
 export function labOffline(sec){const l=L();if(!l.on)return 0;const c0=l.culTot,s=Math.min(sec,12*3600),st=5;for(let t=0;t<s;t+=st)labTick(Math.min(st,s-t));return l.culTot-c0}
