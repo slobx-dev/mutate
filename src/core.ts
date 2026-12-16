@@ -1,4 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
+import {labM,labTick,clearDish,labUnlocks} from './lab';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
 
@@ -32,7 +33,7 @@ export const LINEAGES=[
  {k:'plant',n:'Plant',col:'#7ddf64',d:'All passive income x3, taps half as strong. Needs the Fossil unlock',fos:'fPlant'},
  {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
-const DEEP=['fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
+const DEEP=['lab','ach','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
 const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -45,12 +46,15 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
- fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+ lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+/* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
+export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0});
 function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
+ S.lab=Object.assign(freshLab(),S.lab||{});S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});
  for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0)}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
@@ -66,7 +70,11 @@ export const mileX=l=>{const n=nextMile(l);return n==25||n==50?2:n==100?3:n==200
 export const has=k=>!!S.tree[k];
 export const lin=k=>S.lineage==k;
 export const eraI=()=>S.era-1;
-export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1);
+/* generator synergy: the generator before it in its era (the last one feeds the first) at level 100 gives x1.25, at 250 x1.5 */
+const PREV:any={};for(const l of ERAS)l.forEach((g,i)=>PREV[g.id]=l[(i+l.length-1)%l.length]);
+export const synM=g=>{const p=PREV[g.id],l=p?lv(p):0;return l>=250?1.5:l>=100?1.25:1};
+export const synPrev=g=>PREV[g.id];
+export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1)*synM(g);
 const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 
 /* multipliers */
@@ -77,7 +85,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 export const perks={x2:0,lucky:0,adUntil:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
-export const gM=()=>echoM()*deepM();
+export const gM=()=>echoM()*deepM()*labM()*achM();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
@@ -201,7 +209,7 @@ export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return
 export function divide(){const c=divCost();if(S.nut<c)return false;S.nut-=c;S.div++;S.cells=Math.min(S.cells*S.divX,1e12);if(S.era==1&&S.cells>=GOAL&&!S.done)S.done=1;return true}
 export function goal2(){if(S.done2||S.bio<GOALS.g2)return false;S.bio-=GOALS.g2;S.done2=1;return true}
 export function goal3(){if(S.done3||S.eng<GOALS.g3)return false;S.eng-=GOALS.g3;S.done3=1;return true}
-export function toEra(n){if(n==4)S.engAt4=S.engTotal;S.era=n;S.evo=0;S.evoReady=0;S.evoNeed=60}
+export function toEra(n){if(n>S.ach.maxEra)S.ach.maxEra=n;if(n==4)S.engAt4=S.engTotal;S.era=n;S.evo=0;S.evoReady=0;S.evoNeed=60}
 export const startCells=()=>has('head')?4:1;
 export function moveJob(j,s){const J=S.jobs;if(s>0){const o=['f','m','d'].filter(x=>x!=j).sort((a,b)=>J[b]-J[a])[0];if(J[o]>0){J[o]--;J[j]++}}
  else if(J[j]>0){const o=j=='f'?'m':'f';J[j]--;J[o]++}}
@@ -275,8 +283,8 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts};
- S=fresh();Object.assign(S,keep);startRun();return g}
+export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach};
+ S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
 export const FOSSILS=[
@@ -290,7 +298,7 @@ export const FOSSILS=[
 export function buyFossil(k){const f=FOSSILS.find(x=>x.k==k);if(!f)return false;const l=S.fshop[k]||0;const max=k=='fEcho'?4:1;if(l>=max||S.fossils-S.fossilSpent<f.c)return false;S.fossilSpent+=f.c;S.fshop[k]=l+1;return true}
 export function massExtinct(){const g=fossilGain();if(!g)return 0;const keep:any={};for(const k of DEEP)keep[k]=S[k];
  Object.assign(keep,{lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,seenLineage:S.seenLineage,extinctions:S.extinctions,bestRun:S.bestRun});keep.fossils+=g;keep.massExt++;
- S=fresh();Object.assign(S,keep);startRun();return g}
+ S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* where a new run starts */
 export function startRun(){S.runStart=Date.now();S.cells=startCells();
  const skip=S.consts.start?3:S.fshop.fSkip?2:1;
@@ -361,11 +369,11 @@ function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights()
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
  if(hand.some(h=>h.r>=3))S.sinceEpic=0;else S.sinceEpic++;return hand}
-export function pick(h){h.f();S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
+export function pick(h){h.f();if(h.r>=4)S.ach.myth++;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
 
 /* random events */
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1));
-export function goldReward(rng=Math.random){const r=rng();
+export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
  if(r<.85){const v=Math.max(incNow()*60,tapNow()*40);gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
@@ -387,6 +395,24 @@ export function tick(dt){
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt);
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
+ labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
 export function offline(sec){const rate=has('memory')||lin('fung')?1:.5,s=Math.min(sec,(has('memory')?12:8)*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
+
+/* ===== Achievements: each one gives +2% to all income, forever ===== */
+const A=(k,n,d,v,goal)=>({k,n,d,v,goal});
+export const ACH=[
+ A('tap1','First touch','Tap 100 times',()=>S.lifeTaps,100),A('tap2','Busy fingers','Tap 1,000 times',()=>S.lifeTaps,1e3),A('tap3','Tap storm','Tap 10,000 times',()=>S.lifeTaps,1e4),A('tap4','Unstoppable','Tap 100,000 times',()=>S.lifeTaps,1e5),
+ A('mut1','Shapeshifter','Pick 10 mutations',()=>S.lifeMuts,10),A('mut2','Living experiment','Pick 50 mutations',()=>S.lifeMuts,50),A('mut3','Endless change','Pick 200 mutations',()=>S.lifeMuts,200),
+ A('myth','Mythic','Pick a Mythic mutation',()=>S.ach.myth,1),
+ A('gold1','Gold digger','Catch 10 golden cells',()=>S.ach.gold,10),A('gold2','Midas cell','Catch 100 golden cells',()=>S.ach.gold,100),
+ A('era3','Spine','Reach the Creature era',()=>S.ach.maxEra,3),A('era5','Fire keeper','Reach the Tribe era',()=>S.ach.maxEra,5),A('era7','Machine age','Reach the Industry era',()=>S.ach.maxEra,7),A('era10','Cosmic','Reach the Cosmic mind era',()=>S.ach.maxEra,10),
+ A('ext1','Start over','Go extinct once',()=>S.extinctions,1),A('ext2','Phoenix','Go extinct 5 times',()=>S.extinctions,5),
+ A('mrg1','Lab hands','Merge 25 strains',()=>S.lab.merges,25),A('mrg2','Lab expert','Merge 250 strains',()=>S.lab.merges,250),A('mrg3','Lab legend','Merge 2,500 strains',()=>S.lab.merges,2500),
+ A('str1','Chain reaction','Grow a level 6 strain',()=>S.lab.best,6),A('str2','Crowned','Grow a level 11 strain',()=>S.lab.best,11),A('str3','Titanic','Grow a level 15 strain',()=>S.lab.best,15),
+ A('gstr','Golden find','Find a golden strain',()=>S.lab.golds||0,1),A('pres','Fresh start','Do 10 era prestiges',()=>S.resets.reduce((a,b)=>a+b,0),10)];
+export const ACH_PER=.01;
+export const achN=()=>Object.keys(S.ach.done).length;
+export const achM=()=>1+ACH_PER*achN();
+export function checkAch(){const got:any[]=[];for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
