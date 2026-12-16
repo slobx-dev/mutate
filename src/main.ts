@@ -10,7 +10,7 @@ import {labOffline} from './lab';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.14.0';
+export const VER='0.15.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -40,6 +40,7 @@ const IP:any={x:'<path d="M-6 -6 L6 6 M6 -6 L-6 6"/>',play:'<path d="M-4 -7 L7 0
  gift:'<rect x="-8" y="-3" width="16" height="11" rx="1"/><path d="M0 -3 V8 M-8 1 H8 M0 -3 C-6 -10 -8 -3 0 -3 C6 -10 8 -3 0 -3"/>',shield:'<path d="M0 -9 L7 -6 V0 C7 5 3 8 0 9 C-3 8 -7 5 -7 0 V-6Z"/>',
  star:'<path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.4 L5.6 8 L0 4.4 L-5.6 8 L-4 1.4 L-9 -2.8 L-2.6 -3Z" fill="currentColor"/>',bag:'<path d="M-7 -3 H7 L6 8 H-6Z M-3 -3 V-5 a3 3 0 0 1 6 0 V-3"/>',
  bones:'<path d="M-6 6 L6 -6"/><circle cx="-7" cy="5" r="2"/><circle cx="-5" cy="7" r="2"/><circle cx="7" cy="-5" r="2"/><circle cx="5" cy="-7" r="2"/>',bang:'<circle r="3" fill="currentColor"/><path d="M0 -9 V-6 M0 6 V9 M-9 0 H-6 M6 0 H9 M-6 -6 L-4 -4 M4 4 L6 6 M6 -6 L4 -4 M-4 4 L-6 6"/>',
+ trophy:'<path d="M-6 -8 H6 V-3 a6 6 0 0 1 -12 0Z M-6 -6 H-9 V-4 a3 3 0 0 0 3 3 M6 -6 H9 V-4 a3 3 0 0 1 -3 3 M0 3 V6 M-4 8 H4"/>',
  globe:'<circle r="8"/><path d="M-8 0 H8 M0 -8 C-4 -3 -4 3 0 8 C4 3 4 -3 0 -8"/>',lab:'<path d="M-3 -8 H3 M-2 -8 V-2 L-7 7 H7 L2 -2 V-8"/>'};
 /* one icon per resource (era), drawn in the era colour */
 const RES=['<path d="M0 -9 C5 -3 7 0 7 3 a7 7 0 0 1 -14 0 C-7 0 -5 -3 0 -9Z" fill="currentColor" stroke="none"/>',
@@ -176,7 +177,7 @@ function renderShop(){const s=S();
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
   b.innerHTML=`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`;b.disabled=have<c;fill(b,c,have);
   $('l_'+g.id).textContent=l?'Lv '+l:'';
-  if(l)$('p_'+g.id).textContent=`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}`;
+  if(l){const sy=C.synM(g);$('p_'+g.id).textContent=`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`}
   const nm=nextMile(l),pm=l>=200?Math.floor(l/100)*100:[0,25,50,100].filter(x=>x<=l).pop();$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
  const db=$('b_div');if(db){const dc=C.divCost();if(s.era==1&&s.cells>=C.GOAL){db.textContent='Evolve';db.disabled=false;fill(db,1,1)}else{db.innerHTML=`x${s.divX}<br>${fmt(dc)}${need(dc,s.nut)}`;db.disabled=s.nut<dc;fill(db,dc,s.nut)}}
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
@@ -390,8 +391,11 @@ $('mMsg').addEventListener('click',e=>{
  const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
- const a=T(e).dataset.a;if(!a)return;
+ const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
+ if(a=='menu'){msg(menuHTML());return}
+ if(a=='muts'){msg(mutsHTML());return}
+ if(a=='ach'){msg(achHTML());return}
  if(a=='lab_petri'||a=='lab_micro'){$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
  if(a=='shop'){msg(shopHTML2());return}
  if(a=='privacy'){$('mMsg').classList.remove('on');M.privacyOptions();return}
@@ -465,13 +469,25 @@ function conTick(){const s=S(),now=Date.now();if(s.era!=9||s.done9||modalOn()||n
  <div class="tnode"><div><b style="color:#ffd166">Alliance</b><br><span>Costs ${fmt(C.allyCost())} Influence. ${Math.round(C.allyOdds()*100)}%: a new ally, Influence x2 forever. Otherwise the gift is lost.</span></div><button class="btn sm" data-a="con_ally" ${can?'':'disabled'}>${can?'Ally':'Too poor'}</button></div></div>`,true)}
 function conDone(ch){const r=C.contact(ch);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
  popAt(b.width/2-50,b.height/2,r.trade?'Trade! +'+fmt(r.v):r.ok?'New ally!':'They refused…',r.ok?'#6fe39a':'#ff4d6d',true);pulse=2;shopKey='';renderShop();hud();save();if(S().done9)setTimeout(()=>winN(9),1200)}
-$('menuBtn').addEventListener('click',()=>{const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);msg(`<h2>Your organism</h2>
+function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);return `<h2>Your organism</h2>
  <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${ic('tree')} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: finish Cosmic mind`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>`}</p>
- <p style="text-align:left;margin-bottom:4px">${ic('dna')} Mutations (${s.muts.length})</p><div class="muts">${s.muts.map(m=>`<div><b style="color:${R[m.r].c}">${m.t}</b> · ${m.d}</div>`).join('')||'<div>None yet</div>'}</div>
+ <div class="mrows"><button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button></div>
  <p class="odds" id="ver">Version ${VER} · progress saves on this device</p>
- <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`)});
+ <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
+$('menuBtn').addEventListener('click',()=>msg(menuHTML()));
 
+function mutsHTML(){const s=S();const n=R.map((_,i)=>s.muts.filter(m=>m.r==i).length);
+ return `<h2>${ic('dna')} Mutations</h2><p>${s.muts.length} this run · ${s.lifeMuts} all time</p><div class="rchips">${R.map((r,i)=>n[i]?`<span style="--c:${r.c}">${r.n} ${n[i]}</span>`:'').join('')}</div>
+ <div class="muts mlist">${s.muts.slice().reverse().map(m=>`<div style="--c:${R[m.r].c}"><b>${m.t}</b><span>${m.d}</span></div>`).join('')||'<div>None yet</div>'}</div><button class="btn ghost" data-a="menu">Back</button>`}
+function achHTML(){const n=C.achN();return `<h2>${ic('trophy','#ffd166')} Achievements</h2><p>${n}/${C.ACH.length} · each one: all income +${Math.round(C.ACH_PER*100)}% · now ${x2(C.achM())}</p>
+ <div class="muts achl">${C.ACH.map(a=>{const d=!!S().ach.done[a.k],v=Math.min(a.goal,a.v()||0);return `<div class="${d?'got':''}"><span class="tro">${ic(d?'trophy':'lock',d?'#ffd166':'')}</span><div><b>${a.n}</b><span>${a.d}</span>${d?'':`<i><em style="width:${(v/a.goal*100).toFixed(0)}%"></em></i>`}</div><small>${d?'+1%':fmt(v)+'/'+fmt(a.goal)}</small></div>`}).join('')}</div><button class="btn ghost" data-a="menu">Back</button>`}
+/* achievement toasts */
+let toastQ:any[]=[],toastOn=false;
+function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
+function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
+ setTimeout(()=>{const b=t.getBoundingClientRect();F.sparks(b.left+24,b.top+b.height/2,'#ffd166',12,60)},250);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>{t.remove();nextToast()},3000)}
+setInterval(()=>{const got=C.checkAch();if(!got.length)return;save();if(got.length>2){toast(`${ic('trophy','#ffd166')}<div><b>${got.length} achievements!</b><span>All income +${got.length}% · see the menu</span></div>`);return}for(const a of got)toast(`${ic('trophy','#ffd166')}<div><b>${a.n}</b><span>${a.d} · all income +1%</span></div>`)},1000);
 /* feedback: opens the player's mail app with game details and recent errors filled in */
 const FEEDBACK_TO='slobx.dev@gmail.com';
 function feedbackLink(){const s=S();let errs:string[]=[];try{errs=JSON.parse(localStorage.getItem(ERRK)||'[]')}catch(e){}

@@ -58,6 +58,7 @@ export function closeDrawer(){const d=$('drawer');d.classList.remove('in');setTi
 export function openRoom(k){open=k;sel=-1;rKey='';closeDrawer();$('room').classList.add('on');renderRoom()}
 function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)openDrawer()}
 function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>Culture</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
+ <button class="codexbtn" data-l="codex">${H.ic('star','#ffd166')} Strain codex <b id="p_codex"></b><span>Culture +2% per strain found</span></button>
  <div class="pdrip"><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div>
  <div class="pgrid" id="pgrid"></div>
  <p class="phint">Drag a strain onto a matching one to merge, or tap both. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
@@ -66,11 +67,11 @@ let shown:number[]=[],mergedAt=-1;
 /* update only the slots that changed, so strains keep wobbling smoothly */
 function updGrid(){const B=lab().board,g=$('pgrid');if(!g)return;if(g.children.length!==B.length){g.innerHTML=gridHTML()}
  for(let i=0;i<B.length;i++){const el=g.children[i] as HTMLElement,v=B[i];el.classList.toggle('sel',i==sel);
-  if(shown[i]===v)continue;const was=shown[i];shown[i]=v;el.classList.toggle('empty',!v);
+  const gd=L.isGold(i),key=v*2+(gd?1:0);if(shown[i]===key)continue;const wasK=shown[i],was=wasK<0?-1:wasK>>1;shown[i]=key;el.classList.toggle('empty',!v);el.classList.toggle('gold',gd&&!!v);
   el.querySelector('.st')!.innerHTML=v?strainSVG(v)+`<em>${v}</em>`:'';
   if(was<0||!v)continue;
   if(i==mergedAt||(was>0&&v>was)){F.play(el,'merged');const b=el.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,b.width*1.6);F.sparks(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,10,50)}
-  else if(!was)F.play(el,'drip')}
+  else if(!was){F.play(el,'drip');if(gd)F.sparksAt(el,'#ffd166',14,50)}}
  mergedAt=-1}
 function microHTML(){return `<p class="phint" style="margin-top:0">Recruit symbionts with ${DNA} DNA from merges, then grow them with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
 const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -91,6 +92,7 @@ function updRoom(){const l=lab();chipUpd(l);
   $('p_cps').textContent='+'+fmt(L.cps())+'/s';
   $('p_best').innerHTML=l.best?`${strainSVG(l.best,30)} <b>${L.strainName(l.best)}</b> <i>Lv ${l.best}</i>`:'';
   $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.015*L.symLv('mito'))}`:''}`;
+  $('p_codex').textContent=`${L.codexN()}/${L.STRAIN.length}`;
   const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
   $('p_bar').classList.toggle('full',f)}
  if(open=='micro')for(const s of L.SYM){const b=$('sb_'+s.k);if(!b)continue;const rec=L.recruited(s.k),lv=L.symLv(s.k),max=lv>=s.max;
@@ -102,6 +104,8 @@ function updRoom(){const l=lab();chipUpd(l);
 function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();chipUpd(l);
  for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.textContent=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):false)}}
 
+function codexHTML(){const n=L.codexN();return `<h2>Strain codex</h2><p>${n}/${L.STRAIN.length} found · Culture ${x2(1+L.LAB.codexP*n)}</p><div class="codex">${L.STRAIN.map((nm,k)=>k<n?`<div>${strainSVG(k+1,40)}<b>${nm}</b><small>Lv ${k+1} · ${fmt(L.strainCps(k+1))}/s</small></div>`:`<div class="unk"><span>?</span><b>???</b><small>Lv ${k+1}</small></div>`).join('')}</div>
+ <p class="odds">Golden strains (1 in 100) make x3 Culture. Merge one with a plain strain to cash in 5 minutes of Culture at once.</p><button class="btn" data-a="close">Back to the dish</button>`}
 /* the tab on the right edge of the stage */
 function tabTick(){const t=$('labTab');const on=!!lab().on;t.style.display=on?'flex':'none';t.classList.toggle('alert',on&&L.labAlert())}
 
@@ -119,17 +123,19 @@ export function init(h){H=h;
  for(const id of ['drawer','room']){const d=document.createElement('div');d.id=id;document.body.appendChild(d)}
  $('drawer').addEventListener('click',e=>{const t:any=e.target;if(t.id=='drawer'||t.closest('[data-l="close"]')){closeDrawer();return}const r=t.closest('[data-room]');if(r&&!r.disabled)openRoom(r.dataset.room)});
  $('room').addEventListener('click',e=>{const t:any=e.target;if(t.closest('[data-l="back"]')){closeRoom();return}
+  if(t.closest('[data-l="codex"]')){H.msg(codexHTML());return}
   const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
  /* Petri Dish: tap one strain then another, or drag one onto another */
  let drag:any=null;
  const slotAt=(x,y)=>(document.elementFromPoint(x,y) as any)?.closest?.('#pgrid [data-slot]');
- function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){if(was){mergedAt=b;pp=[b,r]}H.save();H.renderShop()}return r}
+ function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot]}H.save();H.renderShop()}return r}
+ let jp:any=null;
  function tapSlot(i){const B=lab().board;if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
  $('room').addEventListener('pointerdown',(e:PointerEvent)=>{const sl=(e.target as any).closest('#pgrid [data-slot]');if(!sl)return;const i=+sl.dataset.slot;
   drag={i,x:e.clientX,y:e.clientY,on:false,v:lab().board[i],el:sl,g:null,over:null}});
  addEventListener('pointermove',(e:PointerEvent)=>{if(!drag)return;
   if(!drag.on){if(!drag.v||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.on=true;sel=-1;drag.el.classList.add('lift');
-   const g=document.createElement('div');g.className='ghost';g.innerHTML=strainSVG(drag.v,64);document.body.appendChild(g);drag.g=g}
+   const g=document.createElement('div');g.className='dragghost';g.innerHTML=strainSVG(drag.v,64);document.body.appendChild(g);drag.g=g}
   drag.g.style.transform=`translate(${e.clientX-32}px,${e.clientY-32}px)`;
   const t=slotAt(e.clientX,e.clientY);if(drag.over&&drag.over!==t)drag.over.classList.remove('over','bad');drag.over=t&&t!==drag.el?t:null;
   if(drag.over){const tv=lab().board[+drag.over.dataset.slot];drag.over.classList.add(!tv||tv==drag.v?'over':'bad')}});
@@ -137,7 +143,7 @@ export function init(h){H=h;
   if(!d.on){const t=slotAt(e.clientX,e.clientY);if(t&&+t.dataset.slot==d.i)tapSlot(d.i)}
   else{d.g.remove();d.el.classList.remove('lift');if(d.over)d.over.classList.remove('over','bad');const t=slotAt(e.clientX,e.clientY);
    if(t&&+t.dataset.slot!=d.i&&lab().board[d.i]==d.v)doMerge(d.i,+t.dataset.slot)}
-  updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}});
+  updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}if(jp){jackpot(jp[0],jp[1]);jp=null}});
  addEventListener('pointercancel',()=>{if(!drag)return;drag.g?.remove();drag.el.classList.remove('lift');drag.over?.classList.remove('over','bad');drag=null});
  /* smooth drip bar: the game ticks 10 times a second, so draw in between */
  let lastDt=-1,t0=0;const frame=()=>{requestAnimationFrame(frame);if(open!='petri')return;const bar=$('p_bar');if(!bar)return;const l=lab();const now=performance.now();
@@ -147,6 +153,7 @@ export function init(h){H=h;
  st.addEventListener('touchstart',(e:TouchEvent)=>{const b=st.getBoundingClientRect(),x=e.touches[0].clientX;sx=lab().on&&x>b.right-32?x:-1;sy0=e.touches[0].clientY},{passive:true});
  st.addEventListener('touchmove',(e:TouchEvent)=>{if(sx<0)return;const dx=e.touches[0].clientX-sx;if(dx<-40&&Math.abs(e.touches[0].clientY-sy0)<60){sx=-1;openDrawer()}},{passive:true});
  setInterval(()=>{tabTick();if(open)updRoom();else updDrawer();unlockTick()},250)}
+function jackpot(i,v){const el=document.querySelector(`[data-slot="${i}"]`) as any;if(!el)return;F.sparksAt(el,'#ffd166',26,110);const p=document.createElement('div');p.className='mpop jp';p.innerHTML=`Golden! +${fmt(v)} ${CUL}`;el.appendChild(p);setTimeout(()=>p.remove(),1400)}
 function popSlot(i,lv){const el=document.querySelector(`[data-slot="${i}"]`) as any;if(!el)return;const p=document.createElement('div');p.className='mpop';p.innerHTML=`+${lv-1} ${DNA}`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
 export const isOpen=()=>!!open||$('drawer')?.classList.contains('on');
 export const lmul=()=>L.labM();
