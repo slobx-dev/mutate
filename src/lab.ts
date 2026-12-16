@@ -47,7 +47,8 @@ export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false
 const stirSec=l=>(1+.5*l)*PACE.k;
 /* tapping the dish speeds up the drip */
 export function stir(){const l=L();if(!l.on||full())return 0;const s=stirSec(upLv('stir'));l.dt=Math.min(LAB.drip,l.dt+s*dripRate());l.stirs=(l.stirs||0)+1;return s}
-export const slots=()=>LAB.slots0+symLv('film')+upLv('dish');
+/* past 12 the dish shows 5 per row, so the count rounds up to fill the last row */
+export const slots=()=>{const n=LAB.slots0+symLv('film')+upLv('dish');return n>12?Math.ceil(n/5)*5:n};
 export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.length<slots())b.push(0);while(l.gold.length<b.length)l.gold.push(0)}
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
