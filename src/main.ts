@@ -11,7 +11,7 @@ import {labOffline} from './lab';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.16.0';
+export const VER='0.17.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -200,7 +200,7 @@ function renderShop(){const s=S();
  for(let i=0;i<10;i++)HP.stepsFill(i);
  for(let i=0;i<10;i++){const c=$('conn_'+i);if(c){const t=connText(i);if(c.dataset.t!==t){c.dataset.t=t;c.innerHTML=t}}}
  if($('tb_0')){const i=C.eraI();for(let j=0;j<3;j++){const u=C.TU[j],l=s[u.k][i],c=u.c(i,l),b=$('tb_'+j);$('td_'+j).textContent=l>=u.max?'Maxed':u.d(l);$('tc_'+j).textContent=l>=u.max?'':fmt(c);b.disabled=l>=u.max||s[CUR[i]]<c;fill(b,c,s[CUR[i]])}
-  $('tapinfo').textContent=`· ${x2(C.tapPow(i))} · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
+  $('tapinfo').textContent=`· a tap = ${C.tapSec(i)}s of income · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
  for(let i=0;i<10;i++){const pb=$('b_pres'+i);if(pb)pb.closest('.item').classList.toggle('good',goodTime(i))}
  if($('jp_f')){for(const j of['f','m','d'])$('jp_'+j).textContent=s.jobs[j]*10+'%';
   $('jd_f').textContent=`Biomass x${C.feedM().toFixed(1)}`;$('jd_m').textContent=`Nutrients x${C.moveM().toFixed(2)}`;$('jd_d').textContent=`Viruses steal ${Math.round(C.virusLoss()*100)}%`}

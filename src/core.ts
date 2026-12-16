@@ -48,7 +48,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
-export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0});
+export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any});
 function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
@@ -122,10 +122,14 @@ const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1);
 export const TAPBASE=[25,250,2500,2500,2500,2500,2500,2500,2500,2500];
 const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
 export const TU=[
- {k:'tapU',n:'Tap power',d:l=>`x${sx(1.5**l)} → x${sx(1.5**(l+1))}`,c:(i,l)=>TAPBASE[i]*4**l,max:999},
+ {k:'tapU',n:'Tap time',d:l=>`${tapSecL(l)}s → ${tapSecL(l+1)}s`,c:(i,l)=>TAPBASE[i]*4**l,max:30},
  {k:'critC',n:'Crit chance',d:l=>`Crit ${l*2}% → ${(l+1)*2}%`,c:(i,l)=>TAPBASE[i]*2*3**l,max:25},
  {k:'critX',n:'Crit power',d:l=>`Crits x${3+l} → x${4+l}`,c:(i,l)=>TAPBASE[i]*3*5**l,max:999}];
 export const tapPow=i=>1.5**S.tapU[i];
+/* every manual tap also pays this many seconds of the era's idle income, so tapping stays useful all game */
+export const TAPSEC={b:.1,per:.05};
+const tapSecL=l=>+(TAPSEC.b+TAPSEC.per*l).toFixed(2);
+export const tapSec=i=>tapSecL(S.tapU[i]);
 export const critChance=i=>.02*S.critC[i];
 export const critMul=i=>3+S.critX[i];
 const critAvg=i=>1+critChance(i)*(critMul(i)-1);
@@ -202,7 +206,8 @@ export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals+
 export function evoAdd(sec){if(!S.evoReady){S.evo+=sec;if(S.evo>=S.evoNeed){S.evo=S.evoNeed;S.evoReady=1}}}
 export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
-export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapBase()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
+export const tapManual=()=>tapBase()+incNow()*tapSec(eraI());
+export function tap(rng=Math.random){const i=eraI(),crit=rng()<critChance(i);const v=tapManual()*(crit?critMul(i):1);gainNow(v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd(crit?.5:.25);return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}

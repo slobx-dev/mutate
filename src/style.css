@@ -375,3 +375,11 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .tbub p{margin:0 0 8px;font-size:15px}
 .tbub div{display:flex;justify-content:space-between;align-items:center}.tbub span{color:var(--dim);font-size:13px}
 .toast{pointer-events:none}
+/* v0.17: dish upgrades, stirring */
+.dups{margin-top:14px}
+.dups>h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:6px}.dups>h3 small{font-family:Nunito,sans-serif;font-size:12px;color:var(--dim);margin-left:auto}
+.dups .item{grid-template-columns:1fr auto}
+.mpop.stir{color:#9ef0ff;font-size:16px}
+.slot.nope{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.slot.empty:active{background:#0b3a41}
