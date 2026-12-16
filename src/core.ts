@@ -1,4 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
+import {labM,labTick,clearDish,labUnlocks} from './lab';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
 
@@ -32,7 +33,7 @@ export const LINEAGES=[
  {k:'plant',n:'Plant',col:'#7ddf64',d:'All passive income x3, taps half as strong. Needs the Fossil unlock',fos:'fPlant'},
  {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
-const DEEP=['fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
+const DEEP=['lab','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
 const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -45,12 +46,15 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
- fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+ lab:freshLab(),fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+/* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
+export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0});
 function late(o){for(let i=5;i<NE;i++){o[CUR[i]]=0;o[TOT[i]]=0;o[GLOB[i]]=1;o[TAPK[i]]=1;o[PLAY[i]]=0;o[DONE[i]]=0}return o}
 export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
+ S.lab=Object.assign(freshLab(),S.lab||{});
  for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0)}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
@@ -77,7 +81,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 export const perks={x2:0,lucky:0,adUntil:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
-export const gM=()=>echoM()*deepM();
+export const gM=()=>echoM()*deepM()*labM();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
@@ -275,8 +279,8 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts};
- S=fresh();Object.assign(S,keep);startRun();return g}
+export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab};
+ S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
 export const FOSSILS=[
@@ -290,7 +294,7 @@ export const FOSSILS=[
 export function buyFossil(k){const f=FOSSILS.find(x=>x.k==k);if(!f)return false;const l=S.fshop[k]||0;const max=k=='fEcho'?4:1;if(l>=max||S.fossils-S.fossilSpent<f.c)return false;S.fossilSpent+=f.c;S.fshop[k]=l+1;return true}
 export function massExtinct(){const g=fossilGain();if(!g)return 0;const keep:any={};for(const k of DEEP)keep[k]=S[k];
  Object.assign(keep,{lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,seenLineage:S.seenLineage,extinctions:S.extinctions,bestRun:S.bestRun});keep.fossils+=g;keep.massExt++;
- S=fresh();Object.assign(S,keep);startRun();return g}
+ S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* where a new run starts */
 export function startRun(){S.runStart=Date.now();S.cells=startCells();
  const skip=S.consts.start?3:S.fshop.fSkip?2:1;
@@ -387,6 +391,7 @@ export function tick(dt){
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt);
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
+ labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
 export function offline(sec){const rate=has('memory')||lin('fung')?1:.5,s=Math.min(sec,(has('memory')?12:8)*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}

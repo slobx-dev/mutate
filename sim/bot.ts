@@ -1,6 +1,10 @@
 // Pacing bot: plays the real game rules (src/core.ts) like an engaged player.
 // Run: npx tsx sim/bot.ts [tapsPerSec] [catchRate] [seed]
 import * as C from '../src/core';
+import * as Lb from '../src/lab';
+if(process.env.NOLAB)Lb.LAB.off=1;if(process.env.LABK){for(const kv of process.env.LABK.split(',')){const [k,v]=kv.split('=');(Lb.LAB as any)[k]=+v}}
+const LABEVERY=+(process.env.LABEVERY||120);
+function playLab(){if(!C.S.lab.on)return;while(Lb.autoMerge()){}for(const s of Lb.SYM)Lb.recruit(s.k);for(let n=0;n<50;n++){let best=null,bc=Infinity;for(const s of Lb.SYM){if(!Lb.recruited(s.k)||Lb.symLv(s.k)>=s.max)continue;const c=Lb.symCost(s);if(c<bc){bc=c;best=s}}if(!best||!Lb.levelSym(best.k))break}}
 const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.B4){const b=env.B4.split(',').map(Number);C.GOALS.bioB=b[0];C.GOALS.bioM=b[1]}if(env.LATE){for(const kv of env.LATE.split(',')){const [k,v]=kv.split('=');(C.LATE as any)[k]=+v}}if(env.TF)C.TECH.forEach(t=>t.c*=+env.TF);if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
 const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
 let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
@@ -10,7 +14,7 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
  for(t=0;t<maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
   for(let j=0;j<3;j++){const u=C.TU[j],i=S.era-1;if(u.c(i,S[u.k][i])<S[C.CUR[i]]*.05)C.buyTap(j)}
-  C.tick(1);if(t%2==0)C.autoBuy();
+  C.tick(1);if(t%2==0)C.autoBuy();if(t%LABEVERY==0)playLab();
   // era goals and transitions
   if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
   if(S.era==2&&C.goal2()){log.push(['Colony',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(3);eraStart=t;stats.cards=0}
@@ -42,6 +46,6 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
   if(t%10==0)for(let i=0;i<S.era;i++){const g=C.ptsGain(i);const cur=C.ptsM(i),nxt=1+C.EP[i].per*(S.pts[i]+g);if(g>=1&&nxt/cur>=2&&C.canPrestige(i)){C.prestige(i);stats.resets[i]++}}
  }
  log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));
- console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain());}
+ console.log(label,'lab best',C.S.lab.best,'mito',Lb.symLv('mito'),'labM',Lb.labM().toFixed(2),'dna',Math.round(C.S.lab.dna),'sym',JSON.stringify(C.S.lab.sym));console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain());}
 C.reset();play(`run1 tps${tps}`);
 if(process.argv[5]=='2'){const g=C.extinct();C.buyTree('head');C.buyTree('fast');C.S.lineage='pred';console.log('echoes',g);play('run2')}

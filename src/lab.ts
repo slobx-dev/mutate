@@ -1,0 +1,66 @@
+// The Lab: side systems that live outside the eras and survive prestiges.
+// Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
+// No DOM here. Used by the app (labui.ts) and the pacing bot.
+import {S} from './core';
+export {freshLab} from './core';
+
+export const LAB={drip:20,slots0:12,prod:.1,prodG:2.5,bestB:1.03,dnaPerMerge:1,off:0};
+const L=()=>S.lab;
+
+/* names for strain levels (shown on the board and as "best strain") */
+export const STRAIN=['Speck','Coccus','Rod','Comma','Spiral','Chain','Cluster','Star','Ring','Bloom','Crown','Prism','Halo','Nova','Titan','Elder','Primal','Mythic','Eternal','Origin'];
+export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||'Origin';
+
+/* symbionts: recruited once with DNA, then levelled with Culture */
+export const SYM=[
+ {k:'gut',n:'Gut flora',d:l=>`New strains ${pct(.1*l)} faster`,rec:0,c:20,g:2.1,max:25},
+ {k:'film',n:'Biofilm',d:l=>`+${l} dish slot${l==1?'':'s'}`,rec:5,c:100,g:4,max:8},
+ {k:'tard',n:'Tardigrade',d:l=>`Culture ${pct(.2*l)}`,rec:15,c:40,g:1.6,max:999},
+ {k:'plas',n:'Plasmid',d:l=>`${Math.round(4*l)}% of strains arrive one level higher`,rec:30,c:60,g:2.2,max:20},
+ {k:'mito',n:'Mitochondria',d:l=>`All era income ${pct(.015*l)}`,rec:60,c:80,g:1.9,max:999},
+ {k:'slime',n:'Slime mold',d:l=>l?`Merges a pair by itself every ${Math.round(60/l)}s`:'Merges pairs by itself',rec:120,c:300,g:3,max:10}];
+const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
+export const symLv=k=>L().sym[k]||0;
+export const recruited=k=>!!L().rec[k]||k=='gut';
+export const symCost=s=>s.c*s.g**symLv(s.k);
+export function recruit(k){const s=SYM.find(x=>x.k==k);if(!s||recruited(k)||!L().mic||L().dna<s.rec)return false;L().dna-=s.rec;L().rec[k]=1;L().sym[k]=Math.max(1,L().sym[k]||0);if(k=='film')fixBoard();return true}
+export function levelSym(k){const s=SYM.find(x=>x.k==k);if(!s||!recruited(k)||!L().mic)return false;const l=symLv(k),c=symCost(s);if(l>=s.max||L().cul<c)return false;L().cul-=c;L().sym[k]=l+1;if(k=='film')fixBoard();return true}
+
+/* unlocks: Petri after the first Sporulate, Microbiome once you reach the Colony era */
+export function labUnlocks(){const l=L();let n=0;if(LAB.off)return 0;
+ if(!l.on&&(S.resets[0]>=1||S.extinctions>0||S.massExt>0||S.bigBangs>0)){l.on=1;n=1;fixBoard();l.board[0]=1}
+ if(l.on&&!l.mic&&(S.era>=2||S.extinctions>0)){l.mic=1;l.sym.gut=Math.max(1,l.sym.gut||0);n=2}
+ return n}
+
+/* Petri Dish */
+export const slots=()=>LAB.slots0+symLv('film');
+export function fixBoard(){const b=L().board;while(b.length<slots())b.push(0)}
+export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
+export const culM=()=>1+.2*symLv('tard');
+export const cps=()=>L().on?L().board.reduce((a,l)=>a+strainCps(l),0)*culM():0;
+export const dripRate=()=>(1+.1*(S.era-1))*(1+.1*symLv('gut')); // your era speeds up the drip
+export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
+export const full=()=>L().board.every(x=>x>0);
+export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};
+function drop(rng){const b=L().board,e:number[]=[];b.forEach((x,i)=>{if(!x)e.push(i)});if(!e.length)return-1;const i=e[Math.floor(rng()*e.length)];b[i]=rng()<.04*symLv('plas')?2:1;if(b[i]>L().best)L().best=b[i];return i}
+/* merge strain at a into b (same level), or move it to an empty slot */
+export function merge(a,b){const B=L().board;if(a==b||!B[a])return false;
+ if(!B[b]){B[b]=B[a];B[a]=0;return true}
+ if(B[a]!=B[b])return false;const n=B[a]+1;B[b]=n;B[a]=0;L().merges++;if(n>L().best)L().best=n;const d=LAB.dnaPerMerge*(n-1);L().dna+=d;L().dnaTot+=d;return n}
+/* lowest pair first */
+export function autoMerge(){const B=L().board;let lo=99,a=-1,b=-1;for(let i=0;i<B.length;i++){if(!B[i]||B[i]>=lo)continue;const j=B.indexOf(B[i],i+1);if(j>=0){lo=B[i];a=i;b=j}}return a>=0?merge(a,b):false}
+
+/* what the Lab gives back to the eras */
+export const bestM=()=>L().best>1?LAB.bestB**(L().best-1):1;
+export const labM=()=>L().on?bestM()*(1+.015*symLv('mito')):1;
+
+export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard();
+ l.dt+=dt*dripRate();while(l.dt>=LAB.drip){if(drop(rng)<0){l.dt=LAB.drip;break}l.dt-=LAB.drip}
+ const c=cps()*dt;l.cul+=c;l.culTot+=c;
+ const sl=symLv('slime');if(sl&&recruited('slime')){l.sl+=dt;const p=60/sl;while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}}
+/* offline: the dish keeps dripping and growing, up to 12 hours */
+export function labOffline(sec){const l=L();if(!l.on)return 0;const c0=l.culTot,s=Math.min(sec,12*3600),st=5;for(let t=0;t<s;t+=st)labTick(Math.min(st,s-t));return l.culTot-c0}
+/* Mass extinction and Big Bang clear the dish (symbionts, Culture, DNA and best strain stay) */
+export function clearDish(){const l=L();l.board=[];fixBoard();if(l.on)l.board[0]=1;l.dt=0;l.sl=0}
+/* something worth a look: the dish is full, or a symbiont can be recruited */
+export const labAlert=()=>{const l=L();if(!l.on)return false;if(full())return true;return !!(l.mic&&SYM.some(s=>!recruited(s.k)&&l.dna>=s.rec))};

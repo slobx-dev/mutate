@@ -1,0 +1,121 @@
+// Lab drawer and room screens. Rules live in lab.ts.
+import * as C from './core';
+import * as L from './lab';
+const {fmt}=C;
+const S=()=>C.S;
+const lab=()=>C.S.lab;
+let H:any; // helpers from main.ts: ic, msg, save, hud, renderShop, burst
+const $=(id:string):any=>document.getElementById(id);
+const x2=v=>'x'+(v>=100?fmt(v):v.toFixed(2));
+const tm=s=>s>=60?`${Math.floor(s/60)}m ${Math.floor(s%60)}s`:`${Math.ceil(s)}s`;
+const fill=(b,c,have)=>b.style.setProperty('--f',Math.min(100,have/c*100).toFixed(1)+'%');
+
+/* icons: Culture (a petri dish) and DNA */
+export const CUL=`<svg class="i" viewBox="-12 -12 24 24" style="color:#9ef0ff" fill="none" stroke="currentColor" stroke-width="2"><ellipse rx="10" ry="6"/><circle cx="-3" cy="-1" r="2" fill="currentColor" stroke="none"/><circle cx="3" cy="1" r="1.6" fill="currentColor" stroke="none"/><circle cx="1" cy="-3" r="1.2" fill="currentColor" stroke="none"/></svg>`;
+export const DNA=`<svg class="i" viewBox="-12 -12 24 24" style="color:#ff9bd2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M-5 -9 C5 -4 -5 4 5 9 M5 -9 C-5 -4 5 4 -5 9 M-3 -5 h6 M-3 5 h6"/></svg>`;
+
+/* one look per strain level: the shape cycles, the colour shifts */
+const hue=l=>(170+l*41)%360;
+export function strainSVG(l,sz=44){if(!l)return '';const c=`hsl(${hue(l)} 80% 68%)`,d=`hsl(${hue(l)} 60% 38%)`,k=(l-1)%5,g=1+Math.min(.25,Math.floor((l-1)/5)*.08);
+ const sh=[`<circle r="11" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="-3" cy="-3" r="3" fill="#fff8"/>`,
+  `<rect x="-14" y="-7" width="28" height="14" rx="7" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="-6" cy="-2" r="2.5" fill="#fff8"/>`,
+  `<path d="M-10 6 Q-12 -10 4 -10 Q12 -8 10 0 Q2 -4 -2 2 Q-4 8 -10 6Z" fill="${c}" stroke="${d}" stroke-width="2"/>`,
+  `<path d="M-13 0 q3 -7 6.5 0 t6.5 0 t6.5 0 t6.5 0" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+  `${[0,1,2,3,4].map(a=>`<circle cx="${(Math.cos(a*1.2566)*7).toFixed(1)}" cy="${(Math.sin(a*1.2566)*7).toFixed(1)}" r="5" fill="${c}" stroke="${d}" stroke-width="1.5"/>`).join('')}<circle r="4" fill="${d}"/>`][k];
+ const rays=l>=6?`<circle r="15" fill="none" stroke="${c}" stroke-opacity=".5" stroke-dasharray="2 3"/>`:'';
+ const crown=l>=11?`<circle r="17" fill="none" stroke="#ffd166" stroke-width="1.5"/>`:'';
+ return `<svg width="${sz}" height="${sz}" viewBox="-18 -18 36 36"><g transform="scale(${g})">${rays}${crown}${sh}</g></svg>`}
+
+/* the rooms in the drawer. Later updates fill in the last four */
+const ROOMS=[
+ {k:'petri',n:'Petri Dish',lock:'Sporulate once to unlock',col:'#9ef0ff',on:()=>!!lab().on,
+  ico:`<ellipse rx="13" ry="8" fill="#0d3b44" stroke="#9ef0ff" stroke-width="2"/><circle cx="-4" cy="-1" r="3" fill="#7cf2c4"/><circle cx="4" cy="1" r="2.4" fill="#ff9bd2"/><circle cx="1" cy="-4" r="1.8" fill="#ffd166"/>`},
+ {k:'micro',n:'Microbiome',lock:'Reach the Colony era to unlock',col:'#ff9bd2',on:()=>!!lab().mic,
+  ico:`<rect x="-12" y="-5" width="13" height="8" rx="4" fill="#ff9bd2"/><circle cx="7" cy="-4" r="5" fill="#7cf2c4"/><path d="M-6 9 q4 -5 8 0 t8 0" stroke="#ffd166" stroke-width="2.5" fill="none"/>`},
+ {k:'genome',n:'Genome',lock:'Next update · Creature era',col:'#c88bff',on:()=>false,
+  ico:`<path d="M-6 -12 C6 -6 -6 6 6 12 M6 -12 C-6 -6 6 6 -6 12" stroke="#c88bff" stroke-width="2.5" fill="none"/>`},
+ {k:'amber',n:'Amber Dig',lock:'Next update · Species era',col:'#ffb84d',on:()=>false,
+  ico:`<path d="M0 -12 L10 -3 L6 11 H-6 L-10 -3Z" fill="#ffb84d" opacity=".8"/><path d="M-3 0 q3 -4 6 0 q-3 4 -6 0" fill="#6b3a10"/>`},
+ {k:'mutagen',n:'Mutagen Chamber',lock:'Later · Industry era',col:'#9be37c',on:()=>false,
+  ico:`<rect x="-8" y="-11" width="16" height="22" rx="4" fill="none" stroke="#9be37c" stroke-width="2.5"/><path d="M-8 2 H8 V7 a4 4 0 0 1 -4 4 h-8 a4 4 0 0 1 -4 -4Z" fill="#9be37c"/>`},
+ {k:'pansp',n:'Panspermia',lock:'Later · Space era',col:'#b9a6ff',on:()=>false,
+  ico:`<circle cx="-4" cy="4" r="6" fill="#b9a6ff"/><path d="M1 -1 L11 -11" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="11" cy="-11" r="2" fill="#ffd166"/>`}];
+const rIco=(r,s=34)=>`<svg width="${s}" height="${s}" viewBox="-17 -17 34 34">${r.ico}</svg>`;
+
+/* drawer */
+let open='';let sel=-1;let rKey='';let pp:any=null;
+function chips(){const l=lab();return `<span class="lchip">${CUL} <b id="lc_cul">${fmt(l.cul)}</b></span>${l.mic?`<span class="lchip">${DNA} <b id="lc_dna">${fmt(l.dna)}</b></span>`:''}`}
+function status(k){const l=lab();if(k=='petri'){const n=l.board.filter(x=>x).length;return `${n}/${l.board.length} · ${fmt(L.cps())}/s · ${x2(L.labM())} income`}
+ if(k=='micro'){const n=L.SYM.filter(s=>L.recruited(s.k)).length;return `${n}/${L.SYM.length} symbionts`}return ''}
+function drawerHTML(){return `<div class="dpanel"><div class="dhead"><h2>${H.ic('lab')} Lab</h2><button class="xbtn" data-l="close" aria-label="Close">${H.ic('x')}</button></div>
+ <div class="dchips">${chips()}</div><p class="dsub">Lab progress stays through every prestige.</p>
+ <div class="rooms">${ROOMS.map((r,i)=>{const on=r.on();return `<button class="room ${on?'':'locked'}" data-room="${r.k}" ${on?'':'disabled'} style="--c:${r.col}"><span class="rn">${i+1}</span><span class="ric">${rIco(r)}</span><span class="rt"><b>${r.n}</b><small id="rs_${r.k}">${on?status(r.k):r.lock}</small></span><i class="rdot" id="rd_${r.k}"></i></button>`}).join('')}</div></div>`}
+export function openDrawer(){const d=$('drawer');d.innerHTML=drawerHTML();d.classList.add('on');requestAnimationFrame(()=>d.classList.add('in'))}
+export function closeDrawer(){const d=$('drawer');d.classList.remove('in');setTimeout(()=>d.classList.remove('on'),220)}
+
+/* rooms */
+export function openRoom(k){open=k;sel=-1;rKey='';closeDrawer();$('room').classList.add('on');renderRoom()}
+function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)openDrawer()}
+function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>Culture</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
+ <div class="pdrip"><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div>
+ <div class="pgrid" id="pgrid"></div>
+ <p class="phint">Tap a strain, then a matching one to merge. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income.</p>`}
+function gridHTML(){return lab().board.map((v,i)=>`<button class="slot ${v?'':'empty'} ${i==sel?'sel':''}" data-slot="${i}">${strainSVG(v)}${v?`<em>${v}</em>`:''}</button>`).join('')}
+function microHTML(){return `<p class="phint" style="margin-top:0">Recruit symbionts with ${DNA} DNA from merges, then grow them with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
+const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stroke-width="4" fill="none" stroke-linecap="round"/>',
+ film:'<rect x="-13" y="-8" width="26" height="16" rx="5" fill="#7cf2c4" opacity=".7"/><circle cx="-5" r="3" fill="#0d3b44"/><circle cx="5" cy="2" r="2.5" fill="#0d3b44"/>',
+ tard:'<ellipse rx="12" ry="7" fill="#e8d6c0"/><path d="M-8 6 v4 M-3 7 v4 M3 7 v4 M8 6 v4" stroke="#e8d6c0" stroke-width="2.5"/><circle cx="9" cy="-2" r="1.5" fill="#333"/>',
+ plas:'<circle r="11" fill="none" stroke="#c88bff" stroke-width="3"/><circle r="5" fill="none" stroke="#ff9bd2" stroke-width="2.5"/>',
+ mito:'<ellipse rx="13" ry="8" fill="#ff7a59"/><path d="M-9 0 q3 -5 6 0 t6 0 t6 0" stroke="#ffd166" stroke-width="2" fill="none"/>',
+ slime:'<path d="M-12 8 Q-14 -6 -4 -6 Q-2 -12 4 -8 Q14 -8 12 4 Q13 10 4 9 Q-4 12 -12 8Z" fill="#ffd166"/><circle cx="-4" cy="0" r="2" fill="#a07a10"/><circle cx="4" cy="2" r="2" fill="#a07a10"/>'};
+const symIco=k=>`<svg width="34" height="34" viewBox="-17 -17 34 34">${SYMI[k]}</svg>`;
+function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;
+ const key=open+(open=='micro'?L.SYM.map(s=>L.recruited(s.k)).join():'');
+ if(key!==rKey){rKey=key;$('room').innerHTML=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2></div><div class="dchips">${chips()}</div><div class="rbody">${open=='petri'?petriHTML():microHTML()}</div>`;gKey=''}
+ updRoom()}
+let gKey='';
+function updRoom(){const l=lab();if($('lc_cul'))$('lc_cul').textContent=fmt(l.cul);if($('lc_dna'))$('lc_dna').textContent=fmt(l.dna);
+ if(open=='petri'){const k=l.board.join()+'|'+sel;if(k!==gKey){gKey=k;$('pgrid').innerHTML=gridHTML()}
+  $('p_cps').textContent='+'+fmt(L.cps())+'/s';
+  $('p_best').innerHTML=l.best?`${strainSVG(l.best,30)} <b>${L.strainName(l.best)}</b> <i>Lv ${l.best}</i>`:'';
+  $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.015*L.symLv('mito'))}`:''}`;
+  const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
+  $('p_bar').style.width=(f?100:Math.min(100,l.dt/L.LAB.drip*100))+'%';$('p_bar').classList.toggle('full',f)}
+ if(open=='micro')for(const s of L.SYM){const b=$('sb_'+s.k);if(!b)continue;const rec=L.recruited(s.k),lv=L.symLv(s.k),max=lv>=s.max;
+  $('sl_'+s.k).textContent=rec&&lv?'Lv '+lv:'';
+  $('sd_'+s.k).textContent=!rec?s.d(1):s.d(lv)+(max?' · max':'');
+  if(!rec){b.innerHTML=`Recruit<small>${fmt(s.rec)} DNA</small>`;b.disabled=l.dna<s.rec;fill(b,s.rec,l.dna)}
+  else if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}
+  else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
+function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();if($('lc_cul'))$('lc_cul').textContent=fmt(l.cul);if($('lc_dna'))$('lc_dna').textContent=fmt(l.dna);
+ for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.textContent=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):false)}}
+
+/* the tab on the right edge of the stage */
+function tabTick(){const t=$('labTab');const on=!!lab().on;t.style.display=on?'flex':'none';t.classList.toggle('alert',on&&L.labAlert())}
+
+/* first-time popups when a room unlocks */
+function unlockTick(){const l=lab(),s=S();if(H.modalOn()||open||$('drawer').classList.contains('on'))return;
+ if(l.on&&!(l.seen&1)){l.seen|=1;H.save();H.msg(`<h2>New: the Lab</h2><p>Your spores landed in a Petri dish. Microbe strains drip in over time. Merge two of a kind into a stronger one.</p>
+  <div class="explain"><div><b>${CUL} Culture</b><span>Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')} Bonus</b><span>Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')} Permanent</b><span>The Lab stays through every prestige.</span></div></div>
+  <button class="btn" data-a="lab_petri">Open Petri Dish</button>`);return}
+ if(l.mic&&!(l.seen&2)&&l.seen&1){l.seen|=2;H.save();H.msg(`<h2>New: Microbiome</h2><p>Your colony brought friends. Recruit symbionts with DNA from merges, and grow them with Culture. They speed up the dish and boost your eras.</p><button class="btn" data-a="lab_micro">Open Microbiome</button>`)}}
+
+export function init(h){H=h;
+ const tab=document.createElement('button');tab.id='labTab';tab.setAttribute('aria-label','Open the Lab');
+ tab.innerHTML=`<svg width="22" height="22" viewBox="-12 -12 24 24" fill="none" stroke="#9ef0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-3 -9 H3 M-2 -9 V-2 L-7 8 H7 L2 -2 V-9"/><path d="M-5 4 H5" stroke="#7cf2c4"/></svg><i></i>`;
+ $('stage').appendChild(tab);tab.addEventListener('pointerdown',e=>e.stopPropagation());tab.addEventListener('click',openDrawer);
+ for(const id of ['drawer','room']){const d=document.createElement('div');d.id=id;document.body.appendChild(d)}
+ $('drawer').addEventListener('click',e=>{const t:any=e.target;if(t.id=='drawer'||t.closest('[data-l="close"]')){closeDrawer();return}const r=t.closest('[data-room]');if(r&&!r.disabled)openRoom(r.dataset.room)});
+ $('room').addEventListener('click',e=>{const t:any=e.target;if(t.closest('[data-l="back"]')){closeRoom();return}
+  const sl=t.closest("[data-slot]");if(sl){const i=+sl.dataset.slot,B=lab().board;
+   if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else{const was=B[i];const r=L.merge(sel,i);if(r){sel=-1;if(was)pp=[i,r];H.save();H.renderShop()}else sel=B[i]?i:-1}
+   updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}return}
+  const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym;if(L.recruited(k)?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom()}}});
+ /* swipe left from the right edge of the stage opens the drawer */
+ let sx=-1,sy0=0;const st=$('stage');
+ st.addEventListener('touchstart',(e:TouchEvent)=>{const b=st.getBoundingClientRect(),x=e.touches[0].clientX;sx=lab().on&&x>b.right-32?x:-1;sy0=e.touches[0].clientY},{passive:true});
+ st.addEventListener('touchmove',(e:TouchEvent)=>{if(sx<0)return;const dx=e.touches[0].clientX-sx;if(dx<-40&&Math.abs(e.touches[0].clientY-sy0)<60){sx=-1;openDrawer()}},{passive:true});
+ setInterval(()=>{tabTick();if(open)updRoom();else updDrawer();unlockTick()},250)}
+function popSlot(i,lv){const el=document.querySelector(`[data-slot="${i}"]`) as any;if(!el)return;const p=document.createElement('div');p.className='mpop';p.innerHTML=`+${lv-1} ${DNA}`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
+export const isOpen=()=>!!open||$('drawer')?.classList.contains('on');
+export const lmul=()=>L.labM();
