@@ -508,3 +508,9 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 #intro .go{display:inline-block;margin-top:28px;padding:10px 26px;border-radius:99px;background:#7cf2c4;color:#03302a;font-family:'Lilita One',Nunito,sans-serif;font-size:20px;opacity:0;animation:fadeIn .5s 2.7s forwards,goPulse 1.4s 3.2s ease-in-out infinite}
 @keyframes fadeIn{to{opacity:1}}
 @keyframes goPulse{50%{transform:scale(1.07);box-shadow:0 0 20px #7cf2c4}}
+/* v0.19: Genome boost meter and cap */
+.seqfoot{display:flex;align-items:center;justify-content:center;gap:8px}
+.seqfoot .bk{display:inline-block;width:70px;height:6px;border-radius:3px;background:#2b1b52;overflow:hidden}
+.seqfoot .bk b{display:block;height:100%;background:linear-gradient(90deg,#c88bff,#ffd166)}
+.seq.maxed .track .win,.seq.maxed .track .cur{opacity:.25}.seq.maxed .track{filter:saturate(.6)}
+.track span{position:absolute;inset:0;display:grid;place-items:center;font-family:'Lilita One',Nunito,sans-serif;font-size:18px;color:#ffd166;text-shadow:0 1px 3px #000;pointer-events:none}
