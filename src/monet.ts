@@ -15,12 +15,12 @@ export const AD_BOOST_H=4,AD_BOOST_MAX_H=8,WARP_H=4;
 
 export type Product={id:string,n:string,d:string,test:string,cons?:boolean,skin?:string};
 export const PRODUCTS:Product[]=[
- {id:'mutate_supporter',n:'Supporter pack',d:'All income x2 forever, and every ad reward without watching ads',test:'€4.99'},
- {id:'mutate_lucky',n:'Lucky DNA',d:'Epic and Mythic mutation cards twice as likely, forever',test:'€2.99'},
- {id:'mutate_starter',n:'Starter pack',d:'3 Time warps and the Golden skin. Once per player',test:'€1.99'},
- {id:'mutate_warp3',n:'3 Time warps',d:'Each warp gives 4 hours of income right away',test:'€0.99',cons:true},
- {id:'skin_neon',n:'Neon skin',d:'A glowing neon look. Looks only',test:'€0.99',skin:'neon'},
- {id:'skin_void',n:'Void skin',d:'A dark, starry look. Looks only',test:'€0.99',skin:'void'}];
+ {id:'mutate_supporter',n:'Supporter pack',d:'Income x2 forever · no ads needed',test:'€4.99'},
+ {id:'mutate_lucky',n:'Lucky DNA',d:'Epic and Mythic cards x2 as likely',test:'€2.99'},
+ {id:'mutate_starter',n:'Starter pack',d:'3 Time warps + Golden skin',test:'€1.99'},
+ {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:true},
+ {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
+ {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'}];
 export const SKINS:any={gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)'},neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)'},void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)'}};
 
 const KEY='mutate_store';
