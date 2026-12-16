@@ -1,0 +1,116 @@
+// Helping players understand the game: goal bar, era steps card, "why this number?" breakdown, connection map, first-time tours.
+import * as C from './core';
+import * as L from './lab';
+import * as F from './fx';
+const {fmt,ERA_NAME,ERA_COL,EP,UNIT,CUR,ERAS}=C;
+const S=()=>C.S;
+let H:any; // from main.ts: ic, RI, msg, modalOn, setTab, tab, renderShop, guideOn, goodTime, save, hud
+const $=(id:string):any=>document.getElementById(id);
+const x2=v=>'x'+(v>=100?fmt(v):v>=10?v.toFixed(1):v.toFixed(2));
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* ===== 1. Goal bar: the single best next step ===== */
+type Goal={t:string,pct:number,id?:string,tab?:number,col?:string,icon?:string};
+function bestBuy(){const s=S(),list=ERAS[s.era-1];let best:any=null,br=Infinity;
+ list.forEach((g,i)=>{if(!C.unlockedFor(list,i))return;const l=C.lv(g),c=g.c*1.15**l;const gain=g.p*C.mile(l+1)*(l+1)-g.p*C.mile(l)*l;const r=c/Math.max(1e-9,gain);if(r<br){br=r;best=g}});return best}
+export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[i]];
+ if(s.evoReady)return{t:'Mutate is ready: pick a card',pct:1,id:'mut',col:'#ff7a59',icon:'dna'};
+ for(let k=s.era-1;k>=0;k--)if(H.goodTime(k))return{t:`${EP[k].n} now: ${UNIT[k]} ${x2(C.ptsM(k))} → ${x2(1+EP[k].per*(s.pts[k]+C.ptsGain(k)))}`,pct:1,id:'b_pres'+k,tab:k+1,col:'#9be37c',icon:'restart'};
+ if(L.labAlert()&&L.full())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};
+ const step=C.STEPS(i).find(st=>!C.stepDone(i,st.k)&&st.k!='g'&&st.k!='p');
+ const pr=(c,h)=>Math.max(0,Math.min(1,h/c));
+ if(s.era==1){if(s.cells>=C.GOAL)return{t:'Evolve into a colony!',pct:1,id:'b_div',col,icon:'up'};const c=C.divCost();if(have>=c)return{t:`Divide: cells ${fmt(s.cells)} → ${fmt(s.cells*s.divX)}`,pct:1,id:'b_div',col:'#ff9b7d',icon:'target'};
+  if(step)return stepGoal(i,step);return{t:`Divide to reach 1,024 cells · need ${fmt(c)}`,pct:pr(c,have),id:'b_div',col,icon:'target'}}
+ if(step)return stepGoal(i,step);
+ const g=(t,c,id,h=have)=>({t:h>=c?t.replace(/ · need .*/,''):t,pct:pr(c,h),id,tab:s.era,col,icon:'target'});
+ if(s.era==2)return s.done2?{t:'Evolve: Creature era',pct:1,id:'b_goal2',tab:2,col,icon:'up'}:g(`Multicellularity · need ${fmt(C.GOALS.g2)}`,C.GOALS.g2,'b_goal2');
+ if(s.era==3)return s.done3?{t:'Evolve on, or go extinct for Echoes',pct:1,id:'b_goal3',tab:3,col,icon:'up'}:g(`Grow a brain · need ${fmt(C.GOALS.g3)}`,C.GOALS.g3,'b_goal3');
+ if(s.era==4)return s.biome<5?g(`Populate ${C.BIOMES[s.biome].n} · need ${fmt(C.biomeCost())}`,C.biomeCost(),'b_biome'):{t:'Evolve: Tribe era',pct:1,id:'b_goal4',tab:4,col,icon:'up'};
+ if(s.era==5){const j=C.TECH.findIndex(t=>!C.techHas(t.k));if(j<0||s.done5)return{t:'Evolve: Civilization',pct:1,id:'tc_agri',tab:5,col,icon:'up'};const t=C.TECH[j];return g(`Discover ${t.n} · need ${fmt(t.c)}`,t.c,'tc_'+t.k)}
+ if(s.era==6){if(!s.path)return{t:'Choose your age: science, faith or war',pct:1,id:'b_path',tab:6,col,icon:'target'};return s.wonder<5?g(`Build ${C.WONDER[s.wonder]} · need ${fmt(C.wonderCost())}`,C.wonderCost(),'b_wonder'):{t:'Evolve: Industry',pct:1,id:'b_goal6',tab:6,col,icon:'up'}}
+ if(s.era==7)return s.ai<5?g(`Build ${C.AI[s.ai]} · need ${fmt(C.aiCost())}`,C.aiCost(),'b_ai'):{t:'Evolve: Space',pct:1,id:'b_goal7',tab:7,col,icon:'up'};
+ if(s.era==8)return s.dyson<C.DYSON?g(`Launch Dyson panel ${s.dyson+1} · need ${fmt(C.launchCost())}`,C.launchCost(),'b_launch'):{t:'Evolve: Galactic',pct:1,id:'b_goal8',tab:8,col,icon:'up'};
+ if(s.era==9)return s.allies<C.ALLY_GOAL?g(`Save for an alliance · need ${fmt(C.allyCost())}`,C.allyCost(),''):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
+ return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:'Big Bang: a new universe',pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
+function stepGoal(i,st):Goal{const b=st.k=='b'||st.k=='l'?bestBuy():null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
+let gKey='';
+function goalTick(){const el=$('goalbar');if(!el)return;if(H.guideOn()){el.style.display='none';return}el.style.display='flex';
+ const g=nextGoal();const k=g.t+g.icon;if(k!==gKey){gKey=k;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';F.play(el,'newgoal')}
+ el.style.setProperty('--p',(g.pct*100).toFixed(1)+'%');el.style.setProperty('--c',g.col||'#7cf2c4')}
+function goGoal(){const el=$('goalbar'),id=el.dataset.id,t=+el.dataset.tab;if(t&&t!=+H.tab().slice(1)&&S().era>1){H.setTab(t)}
+ setTimeout(()=>{const target=id&&$(id);if(!target)return;if(id=='labTab'){target.click();return}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('hl');setTimeout(()=>target.classList.remove('hl'),2400)},60)}
+
+/* ===== 2. Era steps card ===== */
+export function stepsHTML(i){return `<div class="steps" id="steps_${i}"></div>`}
+export function stepsFill(i){const el=$('steps_'+i);if(!el||!H)return;const st=C.STEPS(i),done=st.filter(x=>C.stepDone(i,x.k)).length,star=done==st.length;
+ const h=`<div class="sh"><b>${H.ic('star',star?'#ffd166':'')} Era steps ${done}/${st.length}</b><span>${star?`Star earned · all income +${Math.round(C.STAR_PER*100)}%`:`Each: 2 min of ${UNIT[i]} · all 4: a star`}</span></div>`+
+  (star?'':st.map(x=>{const d=C.stepDone(i,x.k);return `<div class="srow ${d?'done':''}"><i>${d?H.ic('star','#ffd166'):''}</i><span>${x.n}</span>${d?'':`<em><u style="width:${(Math.min(1,x.pct())*100).toFixed(0)}%"></u></em>`}</div>`}).join(''));
+ if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
+
+/* ===== 3. Why this number? ===== */
+function base(i){const s=S();const sum=l=>l.reduce((a,g)=>a+C.gp(g),0);return i==0?sum(C.G1):i==1?s.cells/C.GOAL+sum(C.G2):1+sum(ERAS[i])}
+export function breakdown(i){const s=S(),tot=C.INC[i]();const b=base(i);
+ const F:[string,number,string][]=[];
+ const add=(n,v,d)=>{if(v>1.001||v<.999)F.push([n,v,d])};
+ add('Mutation cards',s[C.GLOB[i]],'Cards you picked in this era');
+ add(`${EP[i].p}`,C.ptsM(i),`From ${EP[i].n}. Reset this era for more`);
+ if(i==0)add('Cells',C.cellM(),'More cells, more Nutrients. Divide!');
+ add('DNA Echoes',C.echoM(),'Unspent Echoes from Extinction');
+ add('Lab',L.labM(),'Best strain and Mitochondria');
+ add('Achievements & stars',C.achM(),'Each achievement +1%, each era star +2%');
+ add('Shop, lineage, constants',C.deepM()*(C.lin('aqua')&&i<3?5:1),'Boosts from the shop, your lineage and the Big Bang');
+ if(i==s.era-1)add('Golden boost',C.boost.x,'Golden cell, for a short time');
+ const known=F.reduce((a,f)=>a*f[1],1);const other=b>0&&tot>0?tot/(b*known):1;
+ if(other>1.001||other<.999)F.push(['Era links',other,i==0?'Movers, Coral reef, Mouth, Fire and more':`From ${ERA_NAME[i-1]} income and this era's projects`]);
+ return `<h2>${H.RI(i)} ${cap(UNIT[i])}</h2><p>Why it's <b style="color:${ERA_COL[i]}">${fmt(tot)}/s</b></p>
+ <div class="bd"><div class="bdr base"><span>${cap(C.PARTN[i])}s (your upgrades)</span><b>${fmt(b)}</b></div>${F.map(f=>`<div class="bdr"><span>${f[0]}<small>${f[2]}</small></span><b>${x2(f[1])}</b></div>`).join('')}
+ <div class="bdr tot"><span>Total</span><b style="color:${ERA_COL[i]}">${fmt(tot)}/s</b></div></div>
+ <button class="btn ghost" data-a="cmap">${H.ic('globe')} Connection map</button>`}
+
+/* ===== 4. Connection map ===== */
+export function mapHTML(){const s=S(),c=C.conn;
+ const link=(i)=>i==0?0:i==1?c.nutToBio():i==2?c.bioToEng():i==3?c.engToPop():i==4?c.popToKno():C.flow(i);
+ const eras=[...Array(C.NE)].map((_,i)=>{const on=i<s.era;const inc=on?C.INC[i]():0;
+  const node=`<div class="mnode ${on?'':'off'}" style="--c:${ERA_COL[i]}"><span class="mi">${on?H.RI(i):'?'}</span><div><b>${on?ERA_NAME[i]:'???'}</b><small>${on?`${fmt(inc)} ${UNIT[i]}/s`:`Era ${i+1}`}</small></div>${on&&s.pts[i]?`<em>${EP[i].p} ${x2(C.ptsM(i))}</em>`:''}</div>`;
+  const arrow=i<C.NE-1?`<div class="marrow ${i+1<s.era?'on':''}" style="--c:${ERA_COL[i]}"><i></i><span>${i+1<s.era?`${cap(UNIT[i])} → ${UNIT[i+1]} ${x2(link(i+1))}`:''}</span></div>`:'';return node+arrow}).join('');
+ const back=[['Coral reef','Colony','Nutrients',c.reefToNut()],['Mouth','Creature','Nutrients',c.mouthToNut()],['Stomach','Creature','Biomass',c.stomToBio()],['Biomes','Species','Energy',c.biomeToEng()],['Fire','Tribe','Nutrients',c.techToNut()]].filter(b=>(b[3] as number)>1.001);
+ const all=[['Lab',L.labM(),'#9ef0ff','lab'],['DNA Echoes',C.echoM(),'#ffd166','tree'],['Achievements & stars',C.achM(),'#ffd166','trophy'],['Shop & constants',C.deepM(),'#c88bff','bolt']].filter(b=>(b[1] as number)>1.001);
+ return `<h2>${H.ic('globe')} Connection map</h2><p>Each era feeds the next. Older eras keep earning.</p><div class="cmap">${eras}</div>
+ ${back.length?`<div class="mside"><b>${H.ic('restart')} Later eras help earlier ones</b>${back.map(b=>`<span>${b[0]} (${b[1]}) → ${b[2]} ${x2(b[3] as number)}</span>`).join('')}</div>`:''}
+ ${all.length?`<div class="mside"><b>${H.ic('bolt','#ffd166')} Boosting every era</b>${all.map(b=>`<span style="color:${b[2]}">${H.ic(b[3],b[2])} ${b[0]} ${x2(b[1] as number)}</span>`).join('')}</div>`:''}
+ <button class="btn" data-a="close">Got it</button>`}
+
+/* ===== 5. First-time tours: dim everything but one thing, explain it, next ===== */
+type Step={sel:string,t:string};
+const TOURS:any={
+ goal:[{sel:'#goalbar',t:'This bar always shows your best next step. Tap it to jump there.'},{sel:'.conn',t:'These chips show what boosts this era. Tap them to see why.'}],
+ steps:[{sel:'.steps',t:'Every era has 4 steps. Each one pays out income, and all 4 give a star: +2% all income forever.'}],
+ era2:[{sel:'.tabs',t:'Your old eras keep earning. Switch between them here.'},{sel:'.jobs',t:'Give your cells jobs. Feeders make Biomass, Movers boost Nutrients, Defenders stop viruses.'},{sel:'#b_goal2',t:'Reach this goal to finish the Colony era.'}],
+ era3:[{sel:'#stage',t:'Predators will attack. Tap them fast for a big reward.'},{sel:'#b_goal3',t:'Grow a brain to finish the Creature era. After that you can go extinct for DNA Echoes.'}],
+ era4:[{sel:'#b_biome',t:'Populate biomes. Each one boosts Population and Energy.'},{sel:'#stage',t:'Disasters will strike. Hide is safe; Adapt is a gamble for a big boost.'}],
+ era5:[{sel:'.techs',t:'Spend Knowledge on discoveries. Agriculture finishes the era.'},{sel:'.ritual',t:'Roll a luck ritual every few minutes for a free blessing.'}],
+ era6:[{sel:'#b_path',t:'Pick an age. Science, faith or war each change the rest of your game.'},{sel:'#b_wonder',t:'Build all 5 wonder stages to finish the era.'}],
+ era7:[{sel:'.techs',t:'Automation runs older eras for you. Each one also doubles Data.'},{sel:'#b_ai',t:'Build the AI step by step to finish the era.'}],
+ era8:[{sel:'#b_launch',t:'Launch Dyson panels. Launches can fail, but each fail raises the next chance.'}],
+ era9:[{sel:'#stage',t:'Aliens call every 2 minutes. Trade is safe; an Alliance doubles Influence if it works.'}],
+ era10:[{sel:'#b_cos',t:'Rewrite reality 5 times, then start a Big Bang: a new universe with your own laws.'}],
+ petri:[{sel:'#pgrid',t:'Drag a strain onto a matching one to merge. Bigger strains make more Culture.'},{sel:'.pdrip',t:'A new strain drips in on this timer. When the dish is full, it waits for you.'},{sel:'.pstat>div:last-child',t:'Your best strain ever boosts the income of every era.'}],
+ micro:[{sel:'.rbody .item',t:'Recruit symbionts with DNA, then level them up with Culture.'}]};
+let tq:string[]=[],tourOn='',tStep=0;
+export function tour(k){if(S().ach.tours?.[k]||tq.includes(k)||tourOn==k)return;tq.push(k)}
+function tourTick(){const mo=!!document.querySelector('.modal.on');if(tourOn){const o=$('tour');if(mo&&o.classList.contains('on'))o.classList.remove('on');else if(!mo&&!o.classList.contains('on'))showStep();return}if(!tq.length||document.querySelector('.modal.on')||H.guideOn())return;const k=tq.shift()!;if(S().ach.tours?.[k])return;tourOn=k;tStep=0;showStep()}
+function showStep(){const steps:Step[]=TOURS[tourOn]||[];let st=steps[tStep],el:any=null;
+ while(st){el=document.querySelector(st.sel);if(el&&el.getBoundingClientRect().height>0)break;tStep++;st=steps[tStep]}
+ if(!st){endTour();return}
+ el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect(),pad=6,o=$('tour');
+ const top=r.bottom+130<innerHeight;o.innerHTML=`<div class="tspot" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${Math.min(r.height+pad*2,innerHeight*.6)}px"></div>
+  <div class="tbub ${top?'below':'above'}" style="${top?`top:${r.bottom+pad+12}px`:`bottom:${innerHeight-r.top+pad+12}px`}"><p>${st.t}</p><div><span>${tStep+1}/${steps.length}</span><button class="btn sm" data-tour="next">${tStep+1<steps.length?'Next':'Got it'}</button></div></div>`;o.classList.add('on')}
+function endTour(){const s=S();if(!s.ach.tours)s.ach.tours={};s.ach.tours[tourOn]=1;tourOn='';$('tour').classList.remove('on');H.save()}
+
+export function init(h){H=h;
+ const gb=document.createElement('button');gb.id='goalbar';$('stage').appendChild(gb);gb.addEventListener('pointerdown',e=>e.stopPropagation());gb.addEventListener('click',goGoal);
+ const o=document.createElement('div');o.id='tour';document.body.appendChild(o);
+ o.addEventListener('click',e=>{if((e.target as any).closest('[data-tour]')){tStep++;showStep()}});
+ setInterval(()=>{goalTick();tourTick();const s=S();
+  if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(s.era>=2&&document.querySelector('.steps'))tour('steps');if(s.era>=2)tour('era'+s.era);
+  if($('room')?.classList.contains('on')){if(document.querySelector('#pgrid .slot'))tour('petri');if(document.querySelector('[data-sym]'))tour('micro')}},500)}

@@ -112,7 +112,7 @@ function tabTick(){const t=$('labTab');const on=!!lab().on;t.style.display=on?'f
 /* first-time popups when a room unlocks */
 function unlockTick(){const l=lab(),s=S();if(H.modalOn()||open||$('drawer').classList.contains('on'))return;
  if(l.on&&!(l.seen&1)){l.seen|=1;H.save();H.msg(`<h2>New: the Lab</h2><p>Your spores landed in a Petri dish. Microbe strains drip in over time. Merge two of a kind into a stronger one.</p>
-  <div class="explain"><div><b>${CUL} Culture</b><span>Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')} Bonus</b><span>Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')} Permanent</b><span>The Lab stays through every prestige.</span></div></div>
+  <div class="explain"><div><b>${CUL}</b><span><strong>Culture.</strong> Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')}</b><span><strong>Bonus.</strong> Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')}</b><span><strong>Permanent.</strong> The Lab stays through every prestige.</span></div></div>
   <button class="btn" data-a="lab_petri">Open Petri Dish</button>`);return}
  if(l.mic&&!(l.seen&2)&&l.seen&1){l.seen|=2;H.save();H.msg(`<h2>New: Microbiome</h2><p>Your colony brought friends. Recruit symbionts with DNA from merges, and grow them with Culture. They speed up the dish and boost your eras.</p><button class="btn" data-a="lab_micro">Open Microbiome</button>`)}}
 

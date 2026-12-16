@@ -6,11 +6,12 @@ import * as C from './core';
 import * as M from './monet';
 import * as LU from './labui';
 import * as F from './fx';
+import * as HP from './help';
 import {labOffline} from './lab';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.15.0';
+export const VER='0.16.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -121,10 +122,10 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  <div><h3>Divide</h3><p>${s.era>=2?'Cells boost Biomass':`Cells x2 · ${ic('target')} 1,024`}</p></div><button class="buy" id="b_div"></button></div>`;
  const pres=i=>s.era>i&&s.run[i]>=EP[i].base*.3?presRow(i):'';
  const tb=n=>n==cur?tapBox():'';
- if(s.era==1)return modes+connRow(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
+ if(s.era==1)return modes+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
  const tabs=`<div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div>`;
  const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
- const head=n=>tabs+modes+connRow(n-1)+auto(n,PARTS[n-1]);
+ const head=n=>tabs+modes+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
   const jobs=`<div class="jobs"><h3>Cell jobs</h3>${J.map(j=>`<div class="job"><div><b>${j[1]}</b><p id="jd_${j[0]}"></p></div><span class="pct" id="jp_${j[0]}"></span><button data-j="${j[0]}" data-s="-1" aria-label="Less ${j[1]}">&minus;</button><button data-j="${j[0]}" data-s="1" aria-label="More ${j[1]}">+</button></div>`).join('')}</div>`;
@@ -196,6 +197,7 @@ function renderShop(){const s=S();
   $('pd_'+i).innerHTML=g>=1?`${ic('restart')} ${UNIT[i]} ${x2(C.ptsM(i))} → <b>${x2(1+EP[i].per*(s.pts[i]+g))}</b>`:`${ic('target')} ${fmt(EP[i].base)} ${UNIT[i]}`;
   if(!pb.dataset.sure){pb.innerHTML=g>=1?`+${fmt(g)}<small>${EP[i].p}</small>`:`${fmt(s.run[i])}<small>of ${fmt(EP[i].base)}</small>`}
   pb.disabled=g<1;fill(pb,EP[i].base,g>=1?EP[i].base:s.run[i])}
+ for(let i=0;i<10;i++)HP.stepsFill(i);
  for(let i=0;i<10;i++){const c=$('conn_'+i);if(c){const t=connText(i);if(c.dataset.t!==t){c.dataset.t=t;c.innerHTML=t}}}
  if($('tb_0')){const i=C.eraI();for(let j=0;j<3;j++){const u=C.TU[j],l=s[u.k][i],c=u.c(i,l),b=$('tb_'+j);$('td_'+j).textContent=l>=u.max?'Maxed':u.d(l);$('tc_'+j).textContent=l>=u.max?'':fmt(c);b.disabled=l>=u.max||s[CUR[i]]<c;fill(b,c,s[CUR[i]])}
   $('tapinfo').textContent=`· ${x2(C.tapPow(i))} · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
@@ -204,6 +206,7 @@ function renderShop(){const s=S();
   $('jd_f').textContent=`Biomass x${C.feedM().toFixed(1)}`;$('jd_m').textContent=`Nutrients x${C.moveM().toFixed(2)}`;$('jd_d').textContent=`Viruses steal ${Math.round(C.virusLoss()*100)}%`}
 }
 $('shop').addEventListener('click',e=>{const s=S();
+ const cn=T(e).closest('.conn');if(cn){msg(HP.breakdown(+cn.id.slice(5)));return}
  const m=T(e).closest('[data-m]');if(m){mode=isNaN(m.dataset.m)?m.dataset.m:+m.dataset.m;renderShop();return}
  const t=T(e).closest('[data-t]');if(t){tab=t.dataset.t;renderShop();return}
  if(T(e).closest('#ab')){s.autoBuy=s.autoBuy?0:1;renderShop();return}
@@ -308,7 +311,7 @@ stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))r
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
-const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on');
+const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
 const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(10,b.height-h-10)+'px';el.style.display='block'};
 
 /* golden cell */
@@ -394,6 +397,7 @@ $('mMsg').addEventListener('click',e=>{
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
  if(a=='menu'){msg(menuHTML());return}
+ if(a=='cmap'){msg(HP.mapHTML());return}
  if(a=='muts'){msg(mutsHTML());return}
  if(a=='ach'){msg(achHTML());return}
  if(a=='lab_petri'||a=='lab_micro'){$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
@@ -472,7 +476,7 @@ function conDone(ch){const r=C.contact(ch);const b=stage.getBoundingClientRect()
 function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);return `<h2>Your organism</h2>
  <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${ic('tree')} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: finish Cosmic mind`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>`}</p>
- <div class="mrows"><button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button></div>
+ <div class="mrows"><button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button><button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button></div>
  <p class="odds" id="ver">Version ${VER} · progress saves on this device</p>
  <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
 $('menuBtn').addEventListener('click',()=>msg(menuHTML()));
@@ -487,6 +491,7 @@ let toastQ:any[]=[],toastOn=false;
 function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
  setTimeout(()=>{const b=t.getBoundingClientRect();F.sparks(b.left+24,b.top+b.height/2,'#ffd166',12,60)},250);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>{t.remove();nextToast()},3000)}
+setInterval(()=>{for(const g of C.checkSteps()){toast(`${ic('star','#ffd166')}<div><b>${g.star?ERA_NAME[g.i]+' star!':'Era step done!'}</b><span>${g.st.n}${g.v>0?` · +${fmt(g.v)} ${UNIT[g.i]}`:''}${g.star?' · all income +2%':''}</span></div>`);save();hud()}},1000);
 setInterval(()=>{const got=C.checkAch();if(!got.length)return;save();if(got.length>2){toast(`${ic('trophy','#ffd166')}<div><b>${got.length} achievements!</b><span>All income +${got.length}% · see the menu</span></div>`);return}for(const a of got)toast(`${ic('trophy','#ffd166')}<div><b>${a.n}</b><span>${a.d} · all income +1%</span></div>`)},1000);
 /* feedback: opens the player's mail app with game details and recent errors filled in */
 const FEEDBACK_TO='slobx.dev@gmail.com';
@@ -602,3 +607,5 @@ setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M
 
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
 LU.init({ic,msg,save,hud,renderShop,burst,modalOn});
+$('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
+HP.init({ic,RI,msg,modalOn,setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});

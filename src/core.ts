@@ -414,5 +414,21 @@ export const ACH=[
  A('gstr','Golden find','Find a golden strain',()=>S.lab.golds||0,1),A('pres','Fresh start','Do 10 era prestiges',()=>S.resets.reduce((a,b)=>a+b,0),10)];
 export const ACH_PER=.01;
 export const achN=()=>Object.keys(S.ach.done).length;
-export const achM=()=>1+ACH_PER*achN();
+export const achM=()=>(1+ACH_PER*achN())*starM();
 export function checkAch(){const got:any[]=[];for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
+
+/* ===== Era steps: 4 per era. Each step pays 2 minutes of that era's income; all 4 give a star (+3% all income, forever) ===== */
+export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
+export const STEPS=(i:number)=>[
+ {k:'b',n:`Buy every ${PARTN[i]} once`,ok:()=>ERAS[i].every(g=>lv(g)>0),pct:()=>ERAS[i].filter(g=>lv(g)>0).length/ERAS[i].length},
+ {k:'l',n:`Get one ${PARTN[i]} to level 25`,ok:()=>ERAS[i].some(g=>lv(g)>=25),pct:()=>Math.max(...ERAS[i].map(g=>lv(g)))/25},
+ {k:'p',n:`${EP[i].n} once`,ok:()=>S.resets[i]>=1,pct:()=>Math.min(1,S.run[i]/EP[i].base)},
+ {k:'g',n:'Finish the era goal',ok:()=>!!S[DONE[i]],pct:()=>0}];
+export const STAR_PER=.02;
+export const stepDone=(i,k)=>!!(S.ach.steps&&S.ach.steps[i+k]);
+export const starOf=i=>STEPS(i).every(st=>stepDone(i,st.k));
+export const stars=()=>{let n=0;for(let i=0;i<NE;i++)if(starOf(i))n++;return n};
+export const starM=()=>1+STAR_PER*stars();
+export function checkSteps(){const got:any[]=[];if(!S.ach.steps)S.ach.steps={};
+ for(let i=0;i<S.era;i++)for(const st of STEPS(i)){if(stepDone(i,st.k)||!st.ok())continue;S.ach.steps[i+st.k]=1;const v=INC[i]()*120;if(v>0)gainE(i,v);got.push({i,st,v,star:starOf(i)})}
+ return got}

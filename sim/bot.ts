@@ -4,7 +4,7 @@ import * as C from '../src/core';
 import * as Lb from '../src/lab';
 if(process.env.NOLAB)Lb.LAB.off=1;if(process.env.LABK){for(const kv of process.env.LABK.split(',')){const [k,v]=kv.split('=');(Lb.LAB as any)[k]=+v}}
 const LABEVERY=+(process.env.LABEVERY||120);
-function playLab(){C.checkAch();if(!C.S.lab.on)return;while(Lb.autoMerge()){}for(const s of Lb.SYM)Lb.recruit(s.k);for(let n=0;n<50;n++){let best=null,bc=Infinity;for(const s of Lb.SYM){if(!Lb.recruited(s.k)||Lb.symLv(s.k)>=s.max)continue;const c=Lb.symCost(s);if(c<bc){bc=c;best=s}}if(!best||!Lb.levelSym(best.k))break}}
+function playLab(){C.checkAch();C.checkSteps();if(!C.S.lab.on)return;while(Lb.autoMerge()){}for(const s of Lb.SYM)Lb.recruit(s.k);for(let n=0;n<50;n++){let best=null,bc=Infinity;for(const s of Lb.SYM){if(!Lb.recruited(s.k)||Lb.symLv(s.k)>=s.max)continue;const c=Lb.symCost(s);if(c<bc){bc=c;best=s}}if(!best||!Lb.levelSym(best.k))break}}
 const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.B4){const b=env.B4.split(',').map(Number);C.GOALS.bioB=b[0];C.GOALS.bioM=b[1]}if(env.LATE){for(const kv of env.LATE.split(',')){const [k,v]=kv.split('=');(C.LATE as any)[k]=+v}}if(env.TF)C.TECH.forEach(t=>t.c*=+env.TF);if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
 const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
 let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
