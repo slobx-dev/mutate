@@ -2,6 +2,7 @@
 import * as C from './core';
 import * as X from './lab2';
 import * as F from './fx';
+import * as AU from './audio';
 const {fmt}=C;
 const lab=()=>C.S.lab;
 let H:any;
@@ -117,25 +118,25 @@ export function frame(k,now){const l=lab();
 function pop(el,html,cls=''){if(!el)return;const p=document.createElement('div');p.className='mpop '+cls;p.innerHTML=html;el.appendChild(p);setTimeout(()=>p.remove(),900)}
 export function click(t:any,re:()=>void):boolean{const l=lab();
  if(t.closest('[data-g2="tap"]')){const tr=$('g_track'),c=$('g_cur');if(c&&c._ph!=null)l.gen.ph=((c._ph%2)+2)%2;const r=X.seqTap();if(!r)return true;
-  if(r.ok){F.play(tr,'flash');const b=c.getBoundingClientRect();F.sparks(b.left,b.top+b.height/2,'#c88bff',10,40);pop(tr,`-${tm(r.s!)}${r.streak!>1?` x${r.streak}`:''}`);if(!l.gen.job){F.sparksAt(tr,'#ffd166',24,90);re()}}
+  AU.sfx(r.ok?(l.gen.job?'hit':'fossil'):'miss');if(r.ok){F.play(tr,'flash');const b=c.getBoundingClientRect();F.sparks(b.left,b.top+b.height/2,'#c88bff',10,40);pop(tr,`-${tm(r.s!)}${r.streak!>1?` x${r.streak}`:''}`);if(!l.gen.job){F.sparksAt(tr,'#ffd166',24,90);re()}}
   else F.play(tr,'nope');H.save();upd('genome');return true}
- const ge=t.closest('[data-gene]');if(ge){if(!ge.disabled&&X.startGene(ge.dataset.gene)){H.save();F.sparksAt(ge,'#c88bff',12);upd('genome')}return true}
- const dg=t.closest('[data-dig]');if(dg){const i=+dg.dataset.dig;if(lab().amb.picks<1){F.play(dg,'nope');pop(dg,'No picks');return true}const r=X.dig(i);if(!r)return true;H.save();aShown='';upd('amber');
+ const ge=t.closest('[data-gene]');if(ge){if(!ge.disabled&&X.startGene(ge.dataset.gene)){AU.sfx('card');H.save();F.sparksAt(ge,'#c88bff',12);upd('genome')}return true}
+ const dg=t.closest('[data-dig]');if(dg){const i=+dg.dataset.dig;if(lab().amb.picks<1){F.play(dg,'nope');AU.sfx('nope');pop(dg,'No picks');return true}const r=X.dig(i);if(!r)return true;AU.sfx(r.done?'fossil':r.v?'find':'dig');H.save();aShown='';upd('amber');
   const el=document.querySelector(`[data-dig="${i}"]`) as any;if(el){F.play(el,'merged');if(r.v)F.sparksAt(el,r.v==2?'#efe6d4':'#ffb84d',r.v==3?24:10,r.v==3?80:40);if(r.am)pop(el,`+${fmt(r.am)} ${AMB}`)}
   if(r.done){const sp=X.SPEC.find(s=>s.k==r.sp)!;setTimeout(()=>H.msg(`<h2>${sp.n} complete!</h2><div class="bigico">${svg(SPI[sp.k],72)}</div><p>Level ${X.specLv(sp.k)}: ${sp.d(X.specLv(sp.k))}</p><button class="btn" data-a="close">Keep digging</button>`),350)}return true}
  if(t.closest('[data-a2="layer"]')){X.newLayer();aShown='';H.save();F.play($('agrid'),'flash');upd('amber');return true}
- const tl=t.closest('[data-tool]');if(tl){if(!tl.disabled&&X.buyTool(tl.dataset.tool)){H.save();F.sparksAt(tl,'#ffb84d',10);if(tl.dataset.tool=='sonar')aShown='';upd('amber')}return true}
- if(t.closest('[data-m2="vent"]')){X.vent();const b=$('m_vent');F.play(b,'flash');F.sparksAt($('m_liq'),'#9be37c',6,30);upd('mutagen');return true}
- if(t.closest('[data-m2="bottle"]')){const v=X.bottle();if(v){pop($('m_tube'),`+${fmt(v)}`);H.save()}upd('mutagen');return true}
- const se=t.closest('[data-ser]');if(se){if(!se.disabled&&X.buySerum(se.dataset.ser)){H.save();F.sparksAt(se,'#9be37c',10);upd('mutagen')}return true}
- const pl=t.closest('[data-pl]');if(pl){if(pl.disabled)return true;const c=$('p2_cur');if(c&&c._ph!=null)l.pan.ph=((c._ph%2)+2)%2;const r=X.launchPod(pl.dataset.pl);if(r){H.save();F.sparksAt(pl,'#b9a6ff',16,70);pop($('p2_q').parentElement,`${X.AIMQ[r.q].n}! ${tm(r.t)}`,'q'+r.q);H.renderShop?.();upd('pansp')}return true}
+ const tl=t.closest('[data-tool]');if(tl){if(!tl.disabled&&X.buyTool(tl.dataset.tool)){AU.sfx('buy');H.save();F.sparksAt(tl,'#ffb84d',10);if(tl.dataset.tool=='sonar')aShown='';upd('amber')}return true}
+ if(t.closest('[data-m2="vent"]')){X.vent();AU.sfx('vent');const b=$('m_vent');F.play(b,'flash');F.sparksAt($('m_liq'),'#9be37c',6,30);upd('mutagen');return true}
+ if(t.closest('[data-m2="bottle"]')){const v=X.bottle();if(v){AU.sfx('bottle');pop($('m_tube'),`+${fmt(v)}`);H.save()}upd('mutagen');return true}
+ const se=t.closest('[data-ser]');if(se){if(!se.disabled&&X.buySerum(se.dataset.ser)){AU.sfx('buy');H.save();F.sparksAt(se,'#9be37c',10);upd('mutagen')}return true}
+ const pl=t.closest('[data-pl]');if(pl){if(pl.disabled)return true;const c=$('p2_cur');if(c&&c._ph!=null)l.pan.ph=((c._ph%2)+2)%2;const r=X.launchPod(pl.dataset.pl);if(r){AU.sfx('launch');H.save();F.sparksAt(pl,'#b9a6ff',16,70);pop($('p2_q').parentElement,`${X.AIMQ[r.q].n}! ${tm(r.t)}`,'q'+r.q);H.renderShop?.();upd('pansp')}return true}
  return false}
 
 /* watcher: spills and landings */
 let lastSpill=0;
 export function tick2(open){X.LIVE.mut=open=='mutagen'&&!document.hidden;
- if(X.spilled&&X.spilled!=lastSpill){lastSpill=X.spilled;if(open=='mutagen'){const t=$('m_tube');F.play(t,'nope');pop(t,'Spilled!','bad')}}
- const ld=X.takeLanded();if(ld.length&&H&&!H.modalOn()){const names=ld.map(p=>X.PLANETS.find(x=>x.k==p.k)!.n);H.toast?.(`Pod landed on ${names.join(', ')}`)}}
+ if(X.spilled&&X.spilled!=lastSpill){lastSpill=X.spilled;AU.sfx('spill');if(open=='mutagen'){const t=$('m_tube');F.play(t,'nope');pop(t,'Spilled!','bad')}}
+ const ld=X.takeLanded();if(ld.length)AU.sfx('land');if(ld.length&&H&&!H.modalOn()){const names=ld.map(p=>X.PLANETS.find(x=>x.k==p.k)!.n);H.toast?.(`Pod landed on ${names.join(', ')}`)}}
 
 /* first-time popups */
 const INTRO:any={

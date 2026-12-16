@@ -178,7 +178,7 @@ export const DISASTERS=[
  {n:'Drought',d:'The rivers are drying up.'},
  {n:'Great flood',d:'The water keeps rising.'}];
 export const adaptOdds=()=>techHas('herbs')?.75:.6;
-export function disaster(choice,rng=Math.random){S.disasters++;const i=eraI();
+export function disaster(choice,rng=Math.random){S.disasters++;S.ach.disasters=(S.ach.disasters||0)+1;const i=eraI();
  if(choice=='hide'){const v=incNow()*30*X.ambHide();gainNow(v);return{ok:true,v}}
  if(S.fur||rng()<adaptOdds()){boost.x=3;boost.until=clock.now()+60000;return{ok:true,v:0}}
  const loss=S[CUR[i]]*.15;S[CUR[i]]-=loss;return{ok:false,v:loss}}
@@ -206,7 +206,7 @@ export const RITUALS=[
  {w:30,n:'Vision',d:'3 minutes of income right now'},
  {w:15,n:'Spirit gift',d:'A mutation is ready'},
  {w:5,n:'Miracle',d:'Income x5 for 60 seconds'}];
-export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals++;S.ritualAt=clock.now()/1000+ritualCD();
+export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals++;S.ach.rituals=(S.ach.rituals||0)+1;S.ritualAt=clock.now()/1000+ritualCD();
  let x=rng()*100,k=0;for(;k<RITUALS.length-1;k++){x-=RITUALS[k].w;if(x<0)break}
  if(k==0){boost.x=2;boost.until=clock.now()+60000}
  if(k==1)gainNow(Math.max(incNow()*180,tapNow()*60));
@@ -220,7 +220,7 @@ export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
 export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit)S.crits++;evoAdd((crit?.5:.25)/pace());return{v,crit}}
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -249,7 +249,7 @@ export const PATHS=[
  {k:'faith',n:'Faith',col:'#ffd34d',d:'Luck rituals work in every era from now on, and Epic and Mythic cards are twice as likely.'},
  {k:'war',n:'War',col:'#ff6b5a',d:'Taps x5 from now on, and world wonder stages cost 40% less.'}];
 export const needPath=()=>S.era>=6&&!S.path;
-export function choosePath(k){if(S.path)return false;S.path=k;S.seenPath=1;return true}
+export function choosePath(k){if(S.path)return false;S.path=k;(S.ach.paths=S.ach.paths||{})[k]=1;S.seenPath=1;return true}
 export const WONDER=['Foundation','City walls','Great statue','Golden dome','Sky spire'];
 export const wonderCost=()=>LATE.w6B*LATE.w6M**S.wonder*(S.path=='war'?.6:1)*projDisc();
 export function buildWonder(){if(S.wonder>=5||S.gold<wonderCost())return false;S.gold-=wonderCost();S.wonder++;if(S.wonder>=5)S.done6=1;return true}
@@ -273,7 +273,7 @@ const indM=()=>1.5**S.ai*2**Object.keys(S.autoM).length*(S.path=='sci'?3:1);
 export const DYSON=6;
 export const launchCost=()=>LATE.l8B*LATE.l8M**S.dyson*projDisc();
 export const launchOdds=()=>Math.min(.95,.5+.12*S.launchFail+(lv(G8[0])>=25?.1:0)+(lv(G8[0])>=100?.1:0));
-export function launch(rng=Math.random){if(S.dyson>=DYSON||S.star<launchCost())return null;S.star-=launchCost();S.launches++;
+export function launch(rng=Math.random){if(S.dyson>=DYSON||S.star<launchCost())return null;S.star-=launchCost();S.launches++;S.ach.launches=(S.ach.launches||0)+1;
  if(rng()<launchOdds()){S.dyson++;S.launchFail=0;if(S.dyson>=DYSON)S.done8=1;return{ok:true}}
  S.launchFail++;return{ok:false}}
 const spaceM=()=>1.6**S.dyson;
@@ -282,7 +282,7 @@ export const ALLY_GOAL=5;
 export const ALIENS=['the Glorp','the Silent Choir','the Vrell swarm','the Lattice','the Old Ones','the Drift','the Kesh twins','the Mirror folk'];
 export const allyCost=()=>LATE.y9B*LATE.y9M**S.allies*projDisc();
 export const allyOdds=()=>Math.min(.95,.55+.15*S.allyFail);
-export function contact(choice,rng=Math.random){S.contacts++;
+export function contact(choice,rng=Math.random){S.contacts++;S.ach.contacts=(S.ach.contacts||0)+1;
  if(choice=='trade'||S.inf<allyCost()){const v=Math.max(incNow()*45,tapNow()*30);gainNow(v);return{ok:true,trade:true,v}}
  S.inf-=allyCost();if(rng()<allyOdds()){S.allies++;S.allyFail=0;if(S.allies>=ALLY_GOAL)S.done9=1;return{ok:true}}
  S.allyFail++;return{ok:false}}
@@ -387,7 +387,7 @@ function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights()
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
  if(hand.some(h=>h.r>=3))S.sinceEpic=0;else S.sinceEpic++;return hand}
-export function pick(h){h.f();if(h.r>=4)S.ach.myth++;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
+export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
 
 /* random events */
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1));
@@ -396,10 +396,10 @@ export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold();gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>.15*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
-export function virusKill(){S.viruses++;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}
+export function virusKill(){S.viruses++;S.ach.viruses=(S.ach.viruses||0)+1;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}
 export function virusEscape(){const loss=S.bio*virusLoss();S.bio-=loss;return loss}
 export const predHits=()=>has('instinct')?8:15;
-export function predKill(){S.preds++;const r=(eps()*60+tapVs[2]()*20)*(lin('pred')?3:1);gainE(2,r);evoAdd(S.evoNeed*.15);return r}
+export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps()*60+tapVs[2]()*20)*(lin('pred')?3:1);gainE(2,r);evoAdd(S.evoNeed*.15);return r}
 
 /* time */
 export function autoBuy(){
@@ -419,21 +419,43 @@ export function offline(sec){const rate=Math.min(1,(has('memory')||lin('fung')?1
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
-const A=(k,n,d,v,goal)=>({k,n,d,v,goal});
-export const ACH=[
- A('tap1','First touch','Tap 100 times',()=>S.lifeTaps,100),A('tap2','Busy fingers','Tap 1,000 times',()=>S.lifeTaps,1e3),A('tap3','Tap storm','Tap 10,000 times',()=>S.lifeTaps,1e4),A('tap4','Unstoppable','Tap 100,000 times',()=>S.lifeTaps,1e5),
- A('mut1','Shapeshifter','Pick 10 mutations',()=>S.lifeMuts,10),A('mut2','Living experiment','Pick 50 mutations',()=>S.lifeMuts,50),A('mut3','Endless change','Pick 200 mutations',()=>S.lifeMuts,200),
- A('myth','Mythic','Pick a Mythic mutation',()=>S.ach.myth,1),
- A('gold1','Gold digger','Catch 10 golden cells',()=>S.ach.gold,10),A('gold2','Midas cell','Catch 100 golden cells',()=>S.ach.gold,100),
- A('era3','Spine','Reach the Creature era',()=>S.ach.maxEra,3),A('era5','Fire keeper','Reach the Tribe era',()=>S.ach.maxEra,5),A('era7','Machine age','Reach the Industry era',()=>S.ach.maxEra,7),A('era10','Cosmic','Reach the Cosmic mind era',()=>S.ach.maxEra,10),
- A('ext1','Start over','Go extinct once',()=>S.extinctions,1),A('ext2','Phoenix','Go extinct 5 times',()=>S.extinctions,5),
- A('mrg1','Lab hands','Merge 25 strains',()=>S.lab.merges,25),A('mrg2','Lab expert','Merge 250 strains',()=>S.lab.merges,250),A('mrg3','Lab legend','Merge 2,500 strains',()=>S.lab.merges,2500),
- A('str1','Chain reaction','Grow a level 6 strain',()=>S.lab.best,6),A('str2','Crowned','Grow a level 11 strain',()=>S.lab.best,11),A('str3','Titanic','Grow a level 15 strain',()=>S.lab.best,15),
- A('gstr','Golden find','Find a golden strain',()=>S.lab.golds||0,1),A('pres','Fresh start','Do 10 era prestiges',()=>S.resets.reduce((a,b)=>a+b,0),10)];
-export const ACH_PER=.01;
+const A=(k,n,d,v,goal,g='')=>({k,n,d,v,goal,g});
+const ac=k=>(S.ach&&S.ach[k])||0;
+const lab=()=>S.lab;
+const sumO=o=>Object.values(o||{}).reduce((a:number,b:any)=>a+(+b||0),0) as number;
+const resN=()=>S.resets.reduce((a,b)=>a+b,0);
+let G='Tapping';const T=(k,n,d,v,goal)=>A(k,n,d,v,goal,G);
+export const ACH:any[]=[];
+const add=(...l)=>ACH.push(...l);
+G='Tapping';add(T('tap1','First touch','Tap 100 times',()=>S.lifeTaps,100),T('tap2','Busy fingers','Tap 1,000 times',()=>S.lifeTaps,1e3),T('tap3','Tap storm','Tap 10,000 times',()=>S.lifeTaps,1e4),T('tap4','Unstoppable','Tap 100,000 times',()=>S.lifeTaps,1e5),T('tap5','Living metronome','Tap 1,000,000 times',()=>S.lifeTaps,1e6),
+ T('crit1','Lucky strike','Land 50 crits',()=>ac('crits'),50),T('crit2','Critical mass','Land 1,000 crits',()=>ac('crits'),1e3),T('crit3','Sharpshooter','Land 20,000 crits',()=>ac('crits'),2e4));
+G='Mutations';add(T('mut1','Shapeshifter','Pick 10 mutations',()=>S.lifeMuts,10),T('mut2','Living experiment','Pick 50 mutations',()=>S.lifeMuts,50),T('mut3','Endless change','Pick 200 mutations',()=>S.lifeMuts,200),T('mut4','Ever changing','Pick 1,000 mutations',()=>S.lifeMuts,1e3),
+ T('epic1','Epic gene','Pick 10 Epic or better cards',()=>ac('epics'),10),T('epic2','Epic lineage','Pick 100 Epic or better cards',()=>ac('epics'),100),T('myth','Mythic','Pick a Mythic mutation',()=>S.ach.myth,1),T('myth2','Legend of the deep','Pick 25 Mythic mutations',()=>S.ach.myth,25));
+G='Eras';add(...[2,3,4,5,6,7,8,9,10].map(n=>T('era'+n,['','','Together','Spine','Out of the water','Fire keeper','City builder','Machine age','Starborn','Galaxy brain','Cosmic'][n],`Reach the ${ERA_NAME[n-1]} era`,()=>S.ach.maxEra,n)),
+ T('star1','First star','Earn an era star',()=>stars(),1),T('star5','Constellation','Earn 5 era stars',()=>stars(),5),T('star10','All the stars','Earn all 10 era stars',()=>stars(),10));
+G='Prestige';add(T('pres','Fresh start','Do 10 era prestiges',resN,10),T('pres2','Again and again','Do 50 era prestiges',resN,50),T('pres3','Cycle of life','Do 250 era prestiges',resN,250),
+ T('ext1','Start over','Go extinct once',()=>S.extinctions,1),T('ext2','Phoenix','Go extinct 5 times',()=>S.extinctions,5),T('ext3','Eternal return','Go extinct 25 times',()=>S.extinctions,25),
+ T('echo1','Echo chamber','Own 100 DNA Echoes',()=>S.echoes,100),T('echo2','Ancestral choir','Own 1,000 DNA Echoes',()=>S.echoes,1e3),
+ T('lin','Family tree','Live as 3 different lineages',()=>Object.keys(S.ach.lins||{}).length,3),T('lin2','Every branch','Live as all 6 lineages',()=>Object.keys(S.ach.lins||{}).length,6),
+ T('mass','Great dying','Cause a mass extinction',()=>S.massExt,1),T('fos','Bone collector','Own 50 Fossils',()=>S.fossils,50),T('bang','Let there be light','Start a Big Bang',()=>S.bigBangs,1),T('bang3','Multiverse','Start 3 Big Bangs',()=>S.bigBangs,3));
+G='Events';add(T('gold1','Gold digger','Catch 10 golden cells',()=>S.ach.gold,10),T('gold2','Midas cell','Catch 100 golden cells',()=>S.ach.gold,100),T('gold3','Golden age','Catch 1,000 golden cells',()=>S.ach.gold,1e3),
+ T('vir','Immune system','Pop 25 viruses',()=>ac('viruses'),25),T('pred','Food chain','Fight off 25 predators',()=>ac('preds'),25),T('dis','Survivor','Face 25 disasters',()=>ac('disasters'),25),
+ T('rit','Shaman','Roll 50 luck rituals',()=>ac('rituals'),50),T('path','Every age','Choose all 3 ages',()=>Object.keys(S.ach.paths||{}).length,3),T('rock','Rocket science','Launch 25 rockets',()=>ac('launches'),25),T('alien','First contact','Answer 25 alien calls',()=>ac('contacts'),25));
+G='Petri Dish';add(T('mrg1','Lab hands','Merge 25 strains',()=>lab().merges,25),T('mrg2','Lab expert','Merge 250 strains',()=>lab().merges,250),T('mrg3','Lab legend','Merge 2,500 strains',()=>lab().merges,2500),T('mrg4','Merge machine','Merge 25,000 strains',()=>lab().merges,25000),
+ T('str1','Chain reaction','Grow a level 6 strain',()=>lab().best,6),T('str2','Crowned','Grow a level 11 strain',()=>lab().best,11),T('str3','Titanic','Grow a level 15 strain',()=>lab().best,15),T('str4','Origin of life','Grow a level 20 strain',()=>lab().best,20),
+ T('gstr','Golden find','Find a golden strain',()=>lab().golds||0,1),T('gstr2','Gold rush','Find 25 golden strains',()=>lab().golds||0,25),T('stir','Stirred, not shaken','Stir the dish 1,000 times',()=>lab().stirs||0,1e3),
+ T('sym','Full house','Recruit all 6 symbionts',()=>Object.keys(lab().rec||{}).length+1,6),T('cul','Culture club','Make 1M Culture in total',()=>lab().culTot,1e6),T('cul2','Culture shock','Make 1T Culture in total',()=>lab().culTot,1e12),T('dna','Double helix','Collect 10K DNA in total',()=>lab().dnaTot,1e4));
+G='Genome';add(T('gen1','First gene','Sequence a gene',()=>sumO(lab().gen.lv),1),T('gen2','Gene pool','Reach 25 gene levels',()=>sumO(lab().gen.lv),25),T('gen3','Designer genes','Reach 75 gene levels',()=>sumO(lab().gen.lv),75),
+ T('ghit1','In rhythm','Hit the sequencer window 100 times',()=>lab().gen.hits||0,100),T('ghit2','Perfect timing','Hit the sequencer window 1,000 times',()=>lab().gen.hits||0,1e3));
+G='Amber Dig';add(T('dig1','Dig in','Dig 100 tiles',()=>lab().amb.digs||0,100),T('dig2','Deep digger','Dig 2,000 tiles',()=>lab().amb.digs||0,2e3),T('lay','Strata','Reach layer 50',()=>lab().amb.layer||0,50),
+ T('spec1','Paleontologist','Complete a fossil',()=>lab().amb.specs||0,1),T('spec2','Museum curator','Complete 25 fossils',()=>lab().amb.specs||0,25),T('spec3','Natural history','Find every kind of fossil',()=>Object.keys(lab().amb.spec||{}).length,6),T('amb','Amber trader','Collect 1,000 Amber in total',()=>lab().amb.amberTot||0,1e3));
+G='Mutagen';add(T('mg1','Mad scientist','Brew 100 Mutagen',()=>lab().mut.mgTot||0,100),T('mg2','Toxic waste','Brew 10K Mutagen',()=>lab().mut.mgTot||0,1e4),T('vent','Steam valve','Vent 500 times',()=>lab().mut.vents||0,500),T('spill','Oops','Spill the tank',()=>lab().mut.spills||0,1),
+ T('ser','Pharmacist','Reach 25 serum levels',()=>sumO(lab().mut.ser),25));
+G='Panspermia';add(T('pod1','Seeded','Land a seed pod',()=>lab().pan.lands||0,1),T('pod2','Life finds a way','Land 50 seed pods',()=>lab().pan.lands||0,50),T('pl','Gardener of worlds','Seed all 7 planets',()=>Object.keys(lab().pan.pl||{}).length,7),T('pl2','Terraformer','Reach 50 planet levels',()=>sumO(lab().pan.pl),50));
+export const ACH_PER=.005;
 export const achN=()=>Object.keys(S.ach.done).length;
 export const achM=()=>(1+ACH_PER*achN())*starM();
-export function checkAch(){const got:any[]=[];for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
+export function checkAch(){const got:any[]=[];if(S.lineage)(S.ach.lins=S.ach.lins||{})[S.lineage]=1;for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
 
 /* ===== Era steps: 4 per era. Each step pays 2 minutes of that era's income; all 4 give a star (+3% all income, forever) ===== */
 export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
