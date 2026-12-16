@@ -8,10 +8,11 @@ import * as LU from './labui';
 import * as F from './fx';
 import * as HP from './help';
 import {labOffline} from './lab';
+import * as X from './lab2';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.17.0';
+export const VER='0.18.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -173,6 +174,7 @@ function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
 const goodTime=i=>{const g=C.ptsGain(i);return g>=1&&(1+EP[i].per*(S().pts[i]+g))/C.ptsM(i)>=1.5};
 function renderShop(){const s=S();
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
+ {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
  const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
  if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
@@ -255,7 +257,7 @@ const motes=[...Array(26)].map(()=>({x:Math.random()*400-200,y:Math.random()*300
 $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe" opacity=".35"/>`).join('');
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
-function frame(ts){const s=S(),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
+function frame(ts){const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -307,7 +309,7 @@ function lateArt(s,t){const P=1+pulse*.08;
  const c=s.cosmic;const rings=[...Array(5)].map((_,k)=>`<ellipse rx="${40+k*22+Math.sin(t*1.5+k)*4}" ry="${(40+k*22)*.55}" fill="none" stroke="#e6dcff" stroke-opacity="${k<c?.5:.12}" stroke-width="${k<c?2:1}" transform="rotate(${(t*10*(k%2?1:-1)+k*30).toFixed(0)})"/>`).join('');
  return{body:`M-42 0 Q0 ${-30*P} 42 0 Q0 ${30*P} -42 0Z`,fill:'url(#g10)',stroke:'#fff',halo:70+c*8,hc:'#b9a6ff',back:rings,front:`<circle r="13" fill="#2a1a5a"/><circle r="6" fill="#fff" opacity="${.7+.3*Math.sin(t*2)}"/>`}}
 function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.className='pop'+(big?' crit':'');p.textContent=txt;if(col)p.style.color=col;p.style.left=(x-20)+'px';p.style.top=(y-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),900)}
-stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))return;const b=stage.getBoundingClientRect();const r=C.tap();pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.eraI()],r.crit);hud()});
+stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))return;const b=stage.getBoundingClientRect();const r=C.tap();pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
@@ -362,16 +364,25 @@ $('cards').addEventListener('click',e=>{const c=T(e).closest('.card');if(!c)retu
 $('mut').addEventListener('click',()=>{if(S().evoReady)deal()});
 
 /* hud & loop */
-function hud(){const s=S(),i=C.eraI();
- $('nut').textContent=fmt(s[CUR[i]]);$('nut').style.color=ERA_COL[i];$('nps').textContent='+'+fmt(C.incNow()+C.autoN()*C.tapNow());
+function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
+ $('nut').textContent=fmt(s[CUR[i]]);$('nut').style.color=ERA_COL[i];$('nps').textContent='+'+fmt(C.INC[i]()+(i==ce?C.autoN()*C.tapNow()*X.serAuto():0));
  if($('uic').dataset.i!=i){$('uic').dataset.i=i;$('uic').innerHTML=RI(i)}
- {const sd=s.era==1?(s.echoes?`${ic('tree')} ${s.echoes-s.echoSpent} · ${x2(C.echoM())}`:''):`${RI(i-1)} ${fmt(s[CUR[i-1]])} <i>+${fmt(C.INC[i-1]())}/s</i>`;if($('side').dataset.t!==sd){$('side').dataset.t=sd;$('side').innerHTML=sd}}
+ {const sd=i==0&&ce>0?`${RI(ce)} ${fmt(s[CUR[ce]])} <i>+${fmt(C.INC[ce]())}/s</i>`:i==0?(s.echoes?`${ic('tree')} ${s.echoes-s.echoSpent} · ${x2(C.echoM())}`:''):`${RI(i-1)} ${fmt(s[CUR[i-1]])} <i>+${fmt(C.INC[i-1]())}/s</i>`;if($('side').dataset.t!==sd){$('side').dataset.t=sd;$('side').innerHTML=sd}}
  $('cellc').textContent=fmt(s.cells);
  $('evobar').style.width=(s.evo/s.evoNeed*100)+'%';{const t=s.evoReady?'ready':tm((s.evoNeed-s.evo)/C.evoRate());if($('evolab').dataset.t!==t){$('evolab').dataset.t=t;$('evolab').innerHTML=s.evoReady?`${ic('dna')} Ready!`:`${ic('clock')} ${t}`}}
  $('mut').classList.toggle('ready',!!s.evoReady)}
 let lastT=performance.now(),acc=0,acc2=0;
 setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
- const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy()}},100);
+ const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy()}},100);
+/* auto-taps: a chip says how many, and small taps pop on the creature so you can see them work */
+let autoAcc=0;
+function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=n>0;ch.style.display=on?'flex':'none';if(!on)return;
+ const t=`${HAND} ${fmt(n)}/s`;if(ch.dataset.t!==t){ch.dataset.t=t;ch.innerHTML=t}
+ autoAcc+=dt;if(autoAcc<.5)return;autoAcc=0;if(document.hidden||C.viewI()!=C.eraI())return;
+ const b=stage.getBoundingClientRect(),a=Math.random()*6.28,d=30+Math.random()*40;const v=n*C.tapNow()*X.serAuto()*.5;
+ const p=document.createElement('div');p.className='pop auto';p.innerHTML=`${HAND}+${fmt(v)}`;p.style.left=(b.width/2+Math.cos(a)*d*1.4-20)+'px';p.style.top=(b.height/2+Math.sin(a)*d-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);
+ pulse=Math.max(pulse,.35);ch.classList.remove('tick');void ch.offsetWidth;ch.classList.add('tick')}
+const HAND=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-2 4 V-8 a2 2 0 0 1 4 0 V1 M2 -1 a2 2 0 0 1 4 0 V3 M6 1 a2 2 0 0 1 4 0 V5 q0 6 -7 7 h-2 q-4 0 -7 -5 l-3 -5 a2 2 0 0 1 3 -2 l3 3"/></svg>`;
 function save(){S().last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S()))}catch(e){}}
 setInterval(save,10000);addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
 
@@ -400,7 +411,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='cmap'){msg(HP.mapHTML());return}
  if(a=='muts'){msg(mutsHTML());return}
  if(a=='ach'){msg(achHTML());return}
- if(a=='lab_petri'||a=='lab_micro'){$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
+ if(a.startsWith('lab_')){$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
  if(a=='shop'){msg(shopHTML2());return}
  if(a=='privacy'){$('mMsg').classList.remove('on');M.privacyOptions();return}
  if(a.startsWith('ad_')){adFor(a.slice(3));return}
@@ -573,7 +584,7 @@ function devAct(k){const s=S(),i=C.eraI();
  if(k=='rit')s.ritualAt=0;
  if(k=='con'){conAt=0;close();return}
  if(k=='fos')s.fossils+=10;
- if(k=='lab'){s.resets[0]=Math.max(1,s.resets[0]);C.tick(0);const l=s.lab;l.cul+=1e4;l.culTot+=1e4;l.dna+=200;l.dnaTot+=200}
+ if(k=='lab'){s.resets[0]=Math.max(1,s.resets[0]);C.tick(0);const l=s.lab;l.cul+=1e4;l.culTot+=1e4;l.dna+=200;l.dnaTot+=200;s.ach.maxEra=Math.max(8,s.ach.maxEra);C.tick(0);l.cul+=2e7;l.amb.amber+=200;l.amb.picks=20;l.mut.mg+=300}
  if(k=='cpt')s.cpts+=10;
  shopKey='';renderShop();hud();save();msg(devHTML())}
 
@@ -606,6 +617,6 @@ function claimDaily(){const r=M.claimDaily();$('mMsg').classList.remove('on');if
 setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
 
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
-LU.init({ic,msg,save,hud,renderShop,burst,modalOn});
+LU.init({ic,msg,save,hud,renderShop,burst,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
 HP.init({ic,RI,msg,modalOn,setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});
