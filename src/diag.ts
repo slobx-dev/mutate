@@ -1,7 +1,6 @@
 // Emulator diagnostics, only compiled in when VITE_DIAG=1 (never in store builds).
 import {Capacitor} from '@capacitor/core';
-import {registerPlugin} from '@capacitor/core';
-const Buzz=registerPlugin<any>('Buzz');
+import {Buzz} from './audio';
 import {Haptics} from '@capacitor/haptics';
 import {LocalNotifications as LN} from '@capacitor/local-notifications';
 const T=(p:Promise<any>)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('TIMEOUT 5s')),5000))]);
