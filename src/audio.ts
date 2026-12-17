@@ -1,5 +1,7 @@
 // Sound effects and background music, all made live with Web Audio (no sound files, nothing copyrighted).
 // Settings live in localStorage so a reset of the game keeps them.
+import {Capacitor} from '@capacitor/core';
+import {Haptics} from '@capacitor/haptics';
 const KEY='mutate_audio';
 export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
@@ -20,7 +22,7 @@ export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden)ctx
 addEventListener('pointerdown',unlock,{capture:true});
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume()});
 
-export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;saveSet();if(k=='h'){buzz(set.h?30:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
+export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;saveSet();if(k=='h'){buzz(set.h?60:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
  if(k=='s')sfxG.gain.setTargetAtTime(set.s?.55:0,t,.05);else musG.gain.setTargetAtTime(set.m?.32:0,t,.3)}
 export function setEra(n:number){era=Math.max(1,Math.min(10,n||1))}
 
@@ -69,8 +71,13 @@ export const SFX:any={
  chest:()=>{[72,76,79,84,91].forEach((m,i)=>tone(mtof(m),.5,{type:'triangle',vol:.1,delay:i*.08,wet:.5}));noise(.6,{f:7000,vol:.04,delay:.3,type:'highpass'})},
  combo:()=>{tone(700,.1,{type:'triangle',vol:.1,to:1400});tone(1400,.1,{vol:.06,delay:.05})}};
 /* vibration (Android WebView supports it): short, only for moments that matter */
-const BUZZ:any={crit:10,merge:18,gold:[15,40,15],ach:[20,50,20],era:[30,60,30,60,50],prestige:[40,80,60],boom:70,card:14,epic:[20,40,40],ready:[12,40,12],mission:[15,40,25],chest:[30,50,30,50,60],buy:6,land:20,hit:8,fossil:[15,40,15]};
-export function buzz(p:number|number[]){if(!set.h||!p)return;try{navigator.vibrate?.(p)}catch(e){}}
+const BUZZ:any={crit:25,merge:35,gold:[30,50,30],ach:[35,60,35],era:[40,70,40,70,70],prestige:[50,90,70],boom:90,card:30,epic:[35,50,55],ready:[30,50,30],mission:[30,50,40],chest:[40,60,40,60,80],land:35,hit:20,fossil:[30,50,30]};
+/* native vibration through the Capacitor Haptics plugin (the WebView's navigator.vibrate often does nothing on phones); the browser build falls back to navigator.vibrate */
+const NATIVE=Capacitor.isNativePlatform();
+function pulse(ms:number){if(NATIVE)Haptics.vibrate({duration:Math.max(10,Math.round(ms))}).catch(()=>{});else try{navigator.vibrate?.(ms)}catch(e){}}
+export function buzz(p:number|number[]){if(!set.h||!p)return;
+ if(!Array.isArray(p)){pulse(p);return}
+ let t=0;p.forEach((ms,i)=>{if(i%2==0)setTimeout(()=>pulse(ms),t);t+=ms});}
 export function sfx(k:string){if(set.h&&BUZZ[k])buzz(BUZZ[k]);if(!ctx||!set.s)return;try{SFX[k]?.()}catch(e){}}
 
 /* ---------- music: a slow generative piece, a different mood per era ---------- */

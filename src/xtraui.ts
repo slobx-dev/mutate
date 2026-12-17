@@ -53,10 +53,10 @@ function misHTML(){X.ensureDay();const m=S().x.m,st=X.streakNow(),e=X.evNow();
  <div class="xmlist">${rows}${chestRow}</div>
  <p class="odds">${H.ic('clock')} New missions at midnight${S().x.m.skipWk==X.week()?'':' · 1 free skip day a week'}</p>${notifRow()}<div class="mfoot">${back}</div>`}
 const M2=()=>true;
-function notifRow(){if(!N.supported())return '';return `<div class="toggle"><span>${H.ic('bell','#9ef0ff')} Reminders</span><button id="ntf" data-x="ntf" class="${N.on()?'on':''}">${N.on()?'On':'Off'}</button></div>`}
+function notifRow(){if(!N.supported())return '';return `<div class="toggle"><span>${H.ic('bell','#9ef0ff')} Reminders</span><button id="ntf" data-x="ntf" class="${N.on()?'on':''}">${N.on()?'On':'Off'}</button><button class="btn ghost sm" data-x="rmtest">Test</button></div>`}
 
 async function doClaim(i:number,mul:number){const r=X.claim(i,mul);if(!r)return;AU.sfx('mission');H.save();ST.ev('mission_claim',{difficulty:DN[r.a.d].toLowerCase(),kind:r.a.k,reward:r.a.r.t,doubled:mul>1?1:0,streak:S().x.m.streak});
- popReward(r.a.r,mul);N.ask();redo()}
+ popReward(r.a.r,mul);redo()}
 function popReward(r:{t:string,n:number},mul=1){H.burst(`+${rewT(r,mul)}`);H.hud();H.renderShop()}
 async function watch(){return H.ad?await H.ad():false}
 function redo(){if(view=='mis')H.msg(misHTML());H.hud()}
@@ -109,6 +109,9 @@ export function comboTick(){const el=$('combo');if(!el)return;const n=C.combo.n,
  el.dataset.s='1';el.style.display='flex';const m=C.comboX();const tx=`${FIRE} x${m.toFixed(2)}`;if(el.dataset.t!==tx){el.dataset.t=tx;el.innerHTML=tx;if(n==6||n==20||n==30)AU.sfx('combo')}
  el.style.setProperty('--f',(Math.min(1,(C.COMBO.gap-(C.clock.now()-C.combo.at))/C.COMBO.gap)*100)+'%');el.classList.toggle('max',m>=1+C.COMBO.max-1e-9)}
 
+/* one-time, friendly ask for the notification permission (Android 13+ also shows its own dialog) */
+function permAsk(){if(!N.supported()||N.asked()||H.modalOn()||S().x.st.play<240)return;
+ H.msg(`<h2>${H.ic('bell','#9ef0ff')} Reminders?</h2><p>Get a ping when your mutation is ready or the dish is full.</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn" data-x="rmyes">${H.ic('bell')} Yes</button><button class="btn ghost" data-x="rmno">Not now</button></div>`)}
 export function init(h:any){H=h;
  const m=$('mMsg');
  m.addEventListener('click',async(e:any)=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x,i=+b.dataset.i;
@@ -124,7 +127,11 @@ export function init(h:any){H=h;
     el.innerHTML=o?`${CARDI(RC[r])} <b>${X.CARDS[e2][r]}</b> · ${ERA_NAME[e2]} · <span style="color:${RC[r]}">${RN[r]}</span>${o>1?' ×'+o:''}`:`${H.ic('lock')} ${ERA_NAME[e2]} · ${RN[r]}`}}
   else if(k=='rvclaim'){const r=X.claimRival();if(r){AU.sfx('chest');ST.ev('rival_win',{wins:S().x.rv.wins});H.save();H.burst('Rival beaten!');H.hud();H.renderShop();show('riv',rivHTML())}}
   else if(k=='rvnext'){X.loseRival();ST.ev('rival_lose');show('riv',rivHTML());rivReal()}
-  else if(k=='ntf'){await N.setOn(!N.on());ST.ev('notif_toggle',{on:N.on()?1:0});H.msg(misHTML())}});
+  else if(k=='ntf'){const ok=await N.setOn(!N.on());ST.ev('notif_toggle',{on:ok?1:0});H.msg(misHTML())}
+  else if(k=='rmyes'){const ok=await N.setOn(true);ST.ev('notif_toggle',{on:ok?1:0,first:1});m.classList.remove('on')}
+  else if(k=='rmno'){N.setAsked();m.classList.remove('on')}
+  else if(k=='rmtest'){const ok=await N.test();H.msg(misHTML());if(ok)H.toast(`${H.ic('bell','#9ef0ff')}<div><b>Test sent</b><span>Leave the app, it arrives in a few seconds</span></div>`)}});
+ setInterval(permAsk,20000);
  setInterval(()=>{X.rivalTick();dropTick();const d=dot(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);
  /* weekly rival lost: tell the stats once */

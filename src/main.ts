@@ -18,7 +18,7 @@ import * as NF from './notify';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.26.0';
+export const VER='0.27.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -178,15 +178,17 @@ function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
  if(C.echoM()>1.005)parts.push(`${ic('tree')} ${x2(C.echoM())}`);
  return parts.map(x=>`<span class="chip">${x}</span>`).join('')}
 const goodTime=i=>{const g=C.ptsGain(i);return g>=1&&(1+EP[i].per*(S().pts[i]+g))/C.ptsM(i)>=1.5};
+/* only touch the page when the text really changed (less layout work) */
+const setH=(e:any,h:string)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},setT=(e:any,t:string)=>{if(e._t!==t){e._t=t;e.textContent=t}};
 function renderShop(){const s=S();
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
  {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
  const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
  if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
-  b.innerHTML=`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`;b.disabled=have<c;fill(b,c,have);
-  $('l_'+g.id).textContent=l?'Lv '+l:'';
-  if(l){const sy=C.synM(g);$('p_'+g.id).textContent=`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`}
+  setH(b,`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`);b.disabled=have<c;fill(b,c,have);
+  setT($('l_'+g.id),l?'Lv '+l:'');
+  if(l){const sy=C.synM(g);setT($('p_'+g.id),`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`)}
   const nm=nextMile(l),pm=C.prevMile(l);$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
  const db=$('b_div');if(db){const dc=C.divCost();if(s.era==1&&s.cells>=C.GOAL){db.textContent='Evolve';db.disabled=false;fill(db,1,1)}else{db.innerHTML=`x${s.divX}<br>${fmt(dc)}${need(dc,s.nut)}`;db.disabled=s.nut<dc;fill(db,dc,s.nut)}}
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
@@ -263,7 +265,7 @@ const motes=[...Array(26)].map(()=>({x:Math.random()*400-200,y:Math.random()*300
 $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe" opacity=".35"/>`).join('');
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
-function frame(ts){const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
+function frame(ts){if(covered()){requestAnimationFrame(frame);return}const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -319,6 +321,8 @@ stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))r
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
+/* a full-screen popup, the Lab or a drawer hides the game: skip redrawing it underneath (less flicker and lag) */
+const covered=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on');
 const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
 const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(10,b.height-h-10)+'px';el.style.display='block'};
 
@@ -389,7 +393,7 @@ function comeBack(){NF.cancel();if(!hiddenAt)return;const away=(Date.now()-hidde
 setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hiddenAt){lastT=performance.now();return}
  {const w=Date.now(),gap=(w-lastWall)/1000;lastWall=w;if(gap>5){lastT=performance.now();returned(gap);return}}
  const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
- const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy();abShow()}},100);
+ const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);const cv=covered();if(!cv)hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;if(!cv)renderShop()}if(acc2>1){acc2=0;C.autoBuy();abShow()}},100);
 /* auto-taps: a chip says how many, and small taps pop on the creature so you can see them work */
 let autoAcc=0;
 /* tap the auto-tap chip to pause or resume auto-taps */
@@ -402,6 +406,8 @@ function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=C.autoRaw()>0;
  const p=document.createElement('div');p.className='pop auto';p.innerHTML=`${HAND}+${fmt(v)}`;p.style.left=(b.width/2+Math.cos(a)*d*1.4-20)+'px';p.style.top=(b.height/2+Math.sin(a)*d-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);
  pulse=Math.max(pulse,.35);ch.classList.remove('tick');void ch.offsetWidth;ch.classList.add('tick')}
 const HAND=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-2 4 V-8 a2 2 0 0 1 4 0 V1 M2 -1 a2 2 0 0 1 4 0 V3 M6 1 a2 2 0 0 1 4 0 V5 q0 6 -7 7 h-2 q-4 0 -7 -5 l-3 -5 a2 2 0 0 1 3 -2 l3 3"/></svg>`;
+/* merges and similar busy moments save a moment later instead of on every tap (the save is big) */
+let svT:any=0;const saveSoon=()=>{if(svT)return;svT=setTimeout(()=>{svT=0;save()},1500)};
 function save(){S().last=hiddenAt||Date.now();try{localStorage.setItem(KEY,JSON.stringify(S()))}catch(e){}}
 setInterval(save,10000);addEventListener('pagehide',()=>goAway());
 
@@ -437,6 +443,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='menu'){msg(menuHTML());return}
  if(a=='cmap'){msg(HP.mapHTML());return}
  if(a=='muts'){msg(mutsHTML());return}
+ if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${ic('bell','#9ef0ff')} Reminders are blocked</h2><p>Turn them on in Android: Settings, Apps, Mutate, Notifications.</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
  if(a=='tmus'||a=='tsfx'||a=='tvib'){AU.toggle(a=='tmus'?'m':a=='tsfx'?'s':'h');ST.ev('sound_toggle',{what:a,music:AU.set.m,sfx:AU.set.s,haptics:AU.set.h});msg(menuHTML());return}
  if(a=='ach'){msg(achHTML());return}
  if(a.startsWith('lab_')){ST.ev('lab_open',{room:a.slice(4)});$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
@@ -526,7 +533,7 @@ function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);retu
  ${XU.menuTiles()}
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: finish Cosmic mind`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>`}</p>
  <div class="mrows"><button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button><button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${CU.menuRows()}</div>
- <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${NOTE} Music ${AU.set.m?'on':'off'}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${SPK} Sound ${AU.set.s?'on':'off'}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${ic('bolt')} Vibration</button></div>
+ <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${NOTE} Music ${AU.set.m?'on':'off'}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${SPK} Sound ${AU.set.s?'on':'off'}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${ic('bolt')} Vibration</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${ic('bell')} Reminders</button>`:''}</div>
  <p class="odds" id="ver">Version ${VER} · ${CU.saveNote()}</p>
  <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
 $('menuBtn').addEventListener('click',()=>msg(menuHTML()));
@@ -711,7 +718,7 @@ setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */
 async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;let ok=false;try{ok=await M.watchAd(fakeAd)}finally{extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
-LU.init({ic,msg,save,hud,renderShop,burst,modalOn,toast,ad:adAny});
+LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});
 XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny});
 CU.init({ic,msg,save,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
