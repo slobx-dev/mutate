@@ -150,9 +150,11 @@ export function statsList(){const s=C.S,a=s.ach,t=x().st;
 /* ================= return notifications: what to schedule when the app goes to the background ================= */
 export type Note={id:number,at:number,title:string,body:string};
 export function plan():Note[]{const out:Note[]=[],t=now();const s=C.S;if(!(s.total>0))return out;
- if(!s.evoReady){const sec=(s.evoNeed-s.evo)/Math.max(1e-9,C.evoRate());if(sec>45&&sec<86400)out.push({id:1,at:t+sec*1000,title:'Mutation ready',body:'A new mutation is waiting for you.'})}
+ const h=Math.max(C.perks.off?24:0,(C.has('memory')?12:8)+X.panOffH()+Lb.symOffH());
+ /* away from the game, evolution progress is credited 1 per second (C.offline), so that is the pace to plan with, and only within the offline cap */
+ if(!s.evoReady){const sec=Math.max(0,s.evoNeed-s.evo);if(sec>45&&sec<=h*3600)out.push({id:1,at:t+sec*1000,title:'Mutation ready!',body:'Your cells are itching to evolve. Pick a new trait.'})}
  if(L().on&&!Lb.full()){const l=L();let free=0;l.board.forEach((v:number,i:number)=>{if(!(v>0)&&!Lb.moldAt(i))free++});
-  if(free>0&&free<=Lb.slots()){const sec=Lb.dripLeft()+(free-1)*Lb.LAB.drip/Lb.dripRate();if(sec>60&&sec<86400)out.push({id:2,at:t+sec*1000,title:'Your dish is full',body:'Time to merge some strains.'})}}
- {const h=Math.max(C.perks.off?24:0,(C.has('memory')?12:8)+X.panOffH()+Lb.symOffH());out.push({id:3,at:t+h*3600e3,title:'Your colony is full',body:'Come back and collect your income.'})}
- {const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);if(d.getTime()-t>2*3600e3)out.push({id:4,at:d.getTime(),title:'New daily missions',body:'Fresh goals and rewards are ready.'})}
+  if(free>0&&free<=Lb.slots()){const sec=Lb.dripLeft()+(free-1)*Lb.LAB.drip/Lb.dripRate();if(sec>60&&sec<86400)out.push({id:2,at:t+sec*1000,title:'Petri dish is full',body:'Strains are piling up. Merge them!'})}}
+ {out.push({id:3,at:t+h*3600e3,title:'Colony at capacity',body:'Your cells stopped earning. Come collect!'})}
+ {const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);if(d.getTime()-t>2*3600e3)out.push({id:4,at:d.getTime(),title:'New missions',body:'Fresh goals and a bonus chest are waiting.'})}
  return out}

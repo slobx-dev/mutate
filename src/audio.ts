@@ -2,7 +2,7 @@
 // Settings live in localStorage so a reset of the game keeps them.
 import {Capacitor} from '@capacitor/core';
 import {registerPlugin} from '@capacitor/core';
-const Buzz=registerPlugin<{buzz(o:{ms:number}):Promise<void>}>('Buzz');
+export const Buzz=registerPlugin<{buzz(o:{ms:number}):Promise<void>}>('Buzz');
 const KEY='mutate_audio';
 export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
