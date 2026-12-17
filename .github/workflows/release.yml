@@ -1,18 +1,26 @@
 name: Play Store build
-# Run by hand (Actions tab, "Play Store build", Run workflow).
-# Makes a signed .aab with real ads, attached to the "store" release.
+# Runs on every push to main, or by hand (Actions tab, "Play Store build", Run workflow).
+# Makes a signed .aab with real ads, attaches it to the "store" release, and, once the
+# PLAY_SERVICE_ACCOUNT_JSON secret exists, uploads it to Google Play internal testing.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version shown in the store (for example 1.0.0)
-        required: true
-        default: "1.0.0"
+        description: Version shown in the store (empty = the version in package.json)
+        required: false
+        default: ""
+concurrency:
+  group: play-store-build
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +31,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Version name
+        run: |
+          V="${{ inputs.version_name }}"
+          [ -n "$V" ] || V=$(node -p "require('./package.json').version")
+          echo "VERSION_NAME=$V" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
         env:
@@ -40,13 +53,41 @@ jobs:
         env:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: ${{ inputs.version_name }}
         run: ./gradlew bundleRelease --no-daemon
       - name: Publish to the "store" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/bundle/release/app-release.aab mutate-${{ inputs.version_name }}.aab
-          cp android/app/build/outputs/mapping/release/mapping.txt mapping-${{ inputs.version_name }}.txt
+          cp android/app/build/outputs/bundle/release/app-release.aab mutate-${{ env.VERSION_NAME }}.aab
+          cp android/app/build/outputs/mapping/release/mapping.txt mapping-${{ env.VERSION_NAME }}.txt
           gh release delete store --yes --cleanup-tag || true
-          gh release create store mutate-*.aab mapping-*.txt --prerelease --title "Play Store bundle ${{ inputs.version_name }}" --notes "Signed upload bundle, versionCode ${{ github.run_number }}. mapping.txt is the deobfuscation file for Play Console crash reports."
+          gh release create store mutate-*.aab mapping-*.txt --prerelease --title "Play Store bundle ${{ env.VERSION_NAME }}" --notes "Signed upload bundle, versionCode ${{ github.run_number }}. mapping.txt is the deobfuscation file for Play Console crash reports."
+      - name: Upload to Google Play internal testing
+        id: play
+        if: env.PLAY_JSON != ''
+        continue-on-error: true
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ env.PLAY_JSON }}
+          packageName: com.mutate.idle
+          releaseFiles: mutate-${{ env.VERSION_NAME }}.aab
+          mappingFile: mapping-${{ env.VERSION_NAME }}.txt
+          releaseName: ${{ env.VERSION_NAME }} (${{ github.run_number }})
+          track: internal
+          status: completed
+      # An app that was never published can only take draft releases: then upload as a draft
+      # (roll it out by hand in Play Console, Testing > Internal testing).
+      - name: Upload to Google Play internal testing (draft)
+        if: env.PLAY_JSON != '' && steps.play.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ env.PLAY_JSON }}
+          packageName: com.mutate.idle
+          releaseFiles: mutate-${{ env.VERSION_NAME }}.aab
+          mappingFile: mapping-${{ env.VERSION_NAME }}.txt
+          releaseName: ${{ env.VERSION_NAME }} (${{ github.run_number }})
+          track: internal
+          status: draft
+      - name: No Play upload yet
+        if: env.PLAY_JSON == ''
+        run: echo "::notice::Secret PLAY_SERVICE_ACCOUNT_JSON is not set, so the bundle was not uploaded to Google Play. Upload it by hand from the store release."
