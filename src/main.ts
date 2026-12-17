@@ -15,6 +15,7 @@ import * as CU from './cloudui';
 import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
+import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
@@ -528,6 +529,11 @@ function intro(){const d=document.createElement('div');d.id='intro';d.innerHTML=
  <h1>${'MUTATE'.split('').map((c,k)=>`<i style="animation-delay:${1.6+k*.08}s">${c}</i>`).join('')}</h1><p>From one cell to a cosmic mind</p><span class="go">Tap to start</span></div>`;document.body.appendChild(d);
  const end=()=>{if(d.classList.contains('out'))return;d.classList.add('out');AU.sfx('era');setTimeout(()=>d.remove(),600)};d.addEventListener('click',end);setTimeout(end,9000)}
 intro();
+/* what's new: once after an update, when nothing else is open (a brand new player just gets marked as up to date) */
+function whatsNew(){const list=WN.unseen();if(!list.length)return;if(!(S().total>0)){WN.markSeen();return}
+ const t=setInterval(()=>{if(modalOn()||document.querySelector('#intro,.intro'))return;clearInterval(t);WN.markSeen();ST.ev('whats_new_shown',{v:WN.LATEST});
+  msg(`<h2>${ic('gift','#ffd166')} What's new</h2>${list.map(n=>`<div class="wnv">v${n.v}</div><div class="wnl">${n.items.map(i=>`<div>${ic(i[0],'#9ef0ff')}<span>${i[1]}</span></div>`).join('')}</div>`).join('')}<button class="btn" data-a="close">OK</button>`)},1500)}
+setTimeout(whatsNew,3000);
 function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);return `<h2>Your organism</h2>
  <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${XU.ECHO} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  ${XU.menuTiles()}
