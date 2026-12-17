@@ -30,3 +30,11 @@
 
 # Firebase auth plugin: only Google sign-in is bundled; the Facebook handler is never used
 -dontwarn com.facebook.**
+
+# Capacitor plugins read their @CapacitorPlugin(permissions=...) annotation at runtime. Without these rules R8 strips it and
+# LocalNotifications.checkPermissions() throws a NullPointerException that closes the app.
+-keepattributes *Annotation*,InnerClasses,Signature,EnclosingMethod
+-keep @interface com.getcapacitor.annotation.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class com.capacitorjs.plugins.** { *; }
+-keep class com.getcapacitor.** { *; }

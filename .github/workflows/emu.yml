@@ -35,6 +35,13 @@ jobs:
             adb shell am start -n com.mutate.idle/.MainActivity
             sleep 20
             adb shell pidof com.mutate.idle || echo "APP NOT RUNNING"
+            echo "=== PID after launch: $(adb shell pidof com.mutate.idle)"
+            adb shell input keyevent KEYCODE_HOME
+            sleep 8
+            echo "=== PID after going to background: $(adb shell pidof com.mutate.idle)"
+            adb shell am start -n com.mutate.idle/.MainActivity
+            sleep 8
+            echo "=== PID after coming back: $(adb shell pidof com.mutate.idle)"
             echo "=== crash buffer"; adb logcat -d -b crash | cut -c1-300 | head -80
             echo "=== exit info"; adb shell dumpsys activity exit-info com.mutate.idle | cut -c1-400 | head -30
             adb logcat -d -b all > logcat.txt || true
