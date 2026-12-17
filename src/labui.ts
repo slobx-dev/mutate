@@ -70,7 +70,7 @@ function updGrid(){const B=lab().board,g=$('pgrid');if(!g)return;g.classList.tog
   if(i==mergedAt||(was>0&&v>was)){F.play(el,'merged');const b=el.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,b.width*1.6);F.sparks(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,10,50)}
   else if(!was){F.play(el,'drip');AU.sfx('drip');if(gd)F.sparksAt(el,'#ffd166',14,50)}}
  mergedAt=-1}
-function microHTML(){return `<p class="phint" style="margin-top:0">Recruit symbionts with ${DNA} DNA from merges, then grow them with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
+function microHTML(){return `<p class="phint" style="margin-top:0">Symbionts live in your eras and boost the main game. Recruit with ${DNA} DNA, grow with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><span class="symt">${H.ic(s.ic,'#ff9bd2')} ${s.t}</span><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
 const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stroke-width="4" fill="none" stroke-linecap="round"/>',
  film:'<rect x="-13" y="-8" width="26" height="16" rx="5" fill="#7cf2c4" opacity=".7"/><circle cx="-5" r="3" fill="#0d3b44"/><circle cx="5" cy="2" r="2.5" fill="#0d3b44"/>',
  tard:'<ellipse rx="12" ry="7" fill="#e8d6c0"/><path d="M-8 6 v4 M-3 7 v4 M3 7 v4 M8 6 v4" stroke="#e8d6c0" stroke-width="2.5"/><circle cx="9" cy="-2" r="1.5" fill="#333"/>',
@@ -115,7 +115,7 @@ function unlockTick(){const l=lab(),s=S();if(H.modalOn()||open||$('drawer').clas
   <div class="explain"><div><b>${CUL}</b><span><strong>Culture.</strong> Every strain makes Culture, even while you are away.</span></div><div><b>${H.ic('bolt')}</b><span><strong>Bonus.</strong> Your best strain ever boosts the income of every era.</span></div><div><b>${H.ic('shield')}</b><span><strong>Permanent.</strong> The Lab stays through every prestige.</span></div></div>
   <button class="btn" data-a="lab_petri">Open Petri Dish</button>`);return}
  for(const r of L2.ROOMS2)if(r.on()&&!(l.seen&L2.BIT[r.k])&&l.seen&1){l.seen|=L2.BIT[r.k];H.save();H.msg(L2.introHTML(r.k));return}
- if(l.mic&&!(l.seen&2)&&l.seen&1){l.seen|=2;H.save();H.msg(`<h2>New: Microbiome</h2><p>Your colony brought friends. Recruit symbionts with DNA from merges, and grow them with Culture. They speed up the dish and boost your eras.</p><button class="btn" data-a="lab_micro">Open Microbiome</button>`)}}
+ if(l.mic&&!(l.seen&2)&&l.seen&1){l.seen|=2;H.save();H.msg(`<h2>New: Microbiome</h2><p>Your colony brought friends. Recruit symbionts with DNA from merges and grow them with Culture. Each one powers part of your evolution: cheaper parts, golden cells, offline time, mutations, income and auto-taps.</p><button class="btn" data-a="lab_micro">Open Microbiome</button>`)}}
 
 export function init(h){H=h;L2.init(h);
  const tab=document.createElement('button');tab.id='labTab';tab.setAttribute('aria-label','Open the Lab');

@@ -1,5 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
-import {labM,labTick,clearDish,labUnlocks} from './lab';
+import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto} from './lab';
 import * as X from './lab2';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
@@ -49,7 +49,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
-export const freshLab=()=>({on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any,
+export const freshLab=()=>({mv:2,on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any,
  gen:{on:0,lv:{} as any,job:'',t:0,need:0,ph:0,tg:.5,streak:0,cool:0},
  amb:{on:0,picks:0,pt:0,grid:[] as number[],rev:[] as number[],sp:'',bones:0,layer:0,amber:0,amberTot:0,spec:{} as any,tools:{} as any,hint:[] as number[]},
  mut:{on:0,p:20,tank:0,mg:0,mgTot:0,ser:{} as any,bt:0},
@@ -59,7 +59,7 @@ export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
- S.lab=Object.assign(freshLab(),S.lab||{});S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});
+ S.lab=Object.assign(freshLab(),{mv:0},S.lab||{});migrateLab();S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});
  for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0)}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
@@ -149,14 +149,14 @@ export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.
 export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
 export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1)/pace();
 /* auto-taps belong to the era whose mutation gave them */
-export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto()+(perks.auto?10:0);
+export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto()+symAuto()+(perks.auto?10:0);
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
 export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
 
 /* costs */
-export function costN(g,k){const b=g.c*1.15**lv(g);return b*(1.15**k-1)/.15}
-export function maxN(g,frac=1){const b=g.c*1.15**lv(g);return Math.max(0,Math.floor(Math.log(S[g.cur]*frac*.15/b+1)/Math.log(1.15)))}
+export function costN(g,k){const b=g.c*symPart()*1.15**lv(g);return b*(1.15**k-1)/.15}
+export function maxN(g,frac=1){const b=g.c*symPart()*1.15**lv(g);return Math.max(0,Math.floor(Math.log(S[g.cur]*frac*.15/b+1)/Math.log(1.15)))}
 export const divCost=()=>(S.div<10?GOALS.divB*GOALS.divM**S.div:1e8*3**(S.div-10))*S.divDisc;
 export const goalOf=i=>[GOAL,GOALS.g2,GOALS.g3,0,0][i];
 /* era 4: biomes. Each one doubles Population; populating all 5 completes the era */
@@ -349,7 +349,7 @@ export function extinct(){const g=echoGain();const keep:any={};for(const k of ME
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -392,7 +392,7 @@ export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
 export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
 
 /* random events */
-export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1));
+export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold());
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
  if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold();gainNow(v);return{kind:'gain',v}}
@@ -420,7 +420,7 @@ export function tick(dt){
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
-export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH())*3600);
+export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
@@ -457,13 +457,40 @@ G='Amber Dig';add(T('dig1','Dig in','Dig 100 tiles',()=>lab().amb.digs||0,100),T
 G='Mutagen';add(T('mg1','Mad scientist','Brew 100 Mutagen',()=>lab().mut.mgTot||0,100),T('mg2','Toxic waste','Brew 10K Mutagen',()=>lab().mut.mgTot||0,1e4),T('vent','Steam valve','Vent 500 times',()=>lab().mut.vents||0,500),T('spill','Oops','Spill the tank',()=>lab().mut.spills||0,1),
  T('ser','Pharmacist','Reach 25 serum levels',()=>sumO(lab().mut.ser),25));
 G='Panspermia';add(T('pod1','Seeded','Land a seed pod',()=>lab().pan.lands||0,1),T('pod2','Life finds a way','Land 50 seed pods',()=>lab().pan.lands||0,50),T('pl','Gardener of worlds','Seed all 7 planets',()=>Object.keys(lab().pan.pl||{}).length,7),T('pl2','Terraformer','Reach 50 planet levels',()=>sumO(lab().pan.pl),50));
-export const ACH_PER=.005;
+export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
+/* v0.21: more achievements (the person asked for 200+) */
+G='Tapping';add(T('tap6','Ten million taps','Tap 10,000,000 times',()=>S.lifeTaps,1e7),T('crit4','Critical legend','Land 100,000 crits',()=>ac('crits'),1e5));
+G='Mutations';add(T('mut5','Shape of things','Pick 5,000 mutations',()=>S.lifeMuts,5e3),T('epic3','Epic saga','Pick 1,000 Epic or better cards',()=>ac('epics'),1e3),T('myth3','Living myth','Pick 100 Mythic mutations',()=>S.ach.myth,100));
+const ERAW=[['Snack','Feast','Banquet'],['Clump','Mat','Reef'],['Spark','Pulse','Surge'],['Village','Herd','Swarm'],['Idea','Lore','Wisdom'],['Coin','Vault','Treasury'],['Byte','Server','Cloud'],['Glow','Shine','Blaze'],['Voice','Envoy','Empire'],['Chaos','Void','Heat death']];
+G='Era wealth';add(...[0,1,2,3,4,5,6,7,8,9].flatMap(i=>[1e6,1e12,1e18].map((g,j)=>T(`w${i}_${j}`,ERAW[i][j],`Earn ${['1M','1T','1Qi'][j]} ${UNIT[i]} in one run`,()=>S[TOT[i]],g))));
+G='Era parts';add(...[0,1,2,3,4,5,6,7,8,9].flatMap(i=>[T(`pa${i}`,`${ERA_NAME[i]} builder`,`Get every ${PARTN[i]} to level 100`,()=>Math.min(...ERAS[i].map(g=>lv(g))),100),T(`pb${i}`,`${ERA_NAME[i]} master`,`Get one ${PARTN[i]} to level 300`,()=>Math.max(...ERAS[i].map(g=>lv(g))),300)]));
+G='Era prestiges';add(...[0,1,2,3,4,5,6,7,8,9].flatMap(i=>[T(`ep${i}`,`${EP[i].n} x5`,`${EP[i].n} 5 times`,()=>S.resets[i],5),T(`eq${i}`,`${EP[i].n} x25`,`${EP[i].n} 25 times`,()=>S.resets[i],25)]));
+G='Deep time';add(T('tree','Full tree','Buy every Echo tree node',()=>Object.keys(S.tree).length,TREE.length),T('echo3','Echo of eternity','Own 10,000 DNA Echoes',()=>S.echoes,1e4),
+ T('fos2','Bone yard','Own 500 Fossils',()=>S.fossils,500),T('fshop','Fossil hoard','Buy every Fossil perk',()=>FOSSILS.filter(f=>S.fshop[f.k]).length,FOSSILS.length),T('const','Law maker','Reach 10 constant levels',()=>sumO(S.consts),10),
+ ...LINEAGES.map(l=>T('lin_'+l.k,l.n,`Live as the ${l.n} lineage`,()=>(S.ach.lins||{})[l.k]?1:0,1)),
+ T('fast1','Quick life','Finish a run in under 6 hours',()=>S.bestRun&&S.bestRun<6*3600?1:0,1),T('fast2','Fast forward','Finish a run in under 3 hours',()=>S.bestRun&&S.bestRun<3*3600?1:0,1),T('fast3','Speedrun','Finish a run in under 1 hour',()=>S.bestRun&&S.bestRun<3600?1:0,1));
+G='Events';add(T('gold4','Gold standard','Catch 10,000 golden cells',()=>S.ach.gold,1e4),T('vir2','Antibody','Pop 250 viruses',()=>ac('viruses'),250),T('pred2','Apex','Fight off 250 predators',()=>ac('preds'),250),T('dis2','Unbreakable','Face 250 disasters',()=>ac('disasters'),250),
+ T('rit2','High priest','Roll 500 luck rituals',()=>ac('rituals'),500),T('rock2','Space program','Launch 250 rockets',()=>ac('launches'),250),T('alien2','Galactic friend','Answer 250 alien calls',()=>ac('contacts'),250));
+G='Petri Dish';add(T('mrg5','Merge god','Merge 250,000 strains',()=>lab().merges,25e4),T('stir2','Whirlpool','Stir the dish 10,000 times',()=>lab().stirs||0,1e4),T('stir3','Maelstrom','Stir the dish 100,000 times',()=>lab().stirs||0,1e5),
+ T('gstr3','Golden hoard','Find 250 golden strains',()=>lab().golds||0,250),T('cul3','Culture empire','Make 1Qi Culture in total',()=>lab().culTot,1e18),T('dna2','DNA bank','Collect 1M DNA in total',()=>lab().dnaTot,1e6),
+ T('dish','Big plate','Max out Bigger dish',()=>(lab().up||{}).dish||0,12),T('pip','Hands free','Max out Auto pipette',()=>(lab().up||{}).pip||0,10),T('agar','Rich soup','Rich agar level 50',()=>(lab().up||{}).agar||0,50));
+G='Microbiome';add(T('sym1','Gut feeling','Gut flora level 10',()=>(lab().sym||{}).gut||0,10),T('sym2','Slick film','Biofilm level 10',()=>(lab().sym||{}).film||0,10),T('sym3','Water bear','Tardigrade level 10',()=>(lab().sym||{}).tard||0,10),
+ T('sym4','Gene swap','Plasmid level 10',()=>(lab().sym||{}).plas||0,10),T('sym5','Powerhouse','Mitochondria level 10',()=>(lab().sym||{}).mito||0,10),T('sym6','Ooze','Slime mold level 10',()=>(lab().sym||{}).slime||0,10),
+ T('mito2','Power plant','Mitochondria level 50',()=>(lab().sym||{}).mito||0,50),T('mito3','Power grid','Mitochondria level 100',()=>(lab().sym||{}).mito||0,100),
+ T('symx1','Bargain hunter','Max out Gut flora',()=>(lab().sym||{}).gut||0,20),T('symx2','Gold magnet','Max out Biofilm',()=>(lab().sym||{}).film||0,20),T('symx3','Unkillable','Max out Tardigrade',()=>(lab().sym||{}).tard||0,16),
+ T('symx4','Gene machine','Max out Plasmid',()=>(lab().sym||{}).plas||0,25),T('symx5','Slime army','Max out Slime mold',()=>(lab().sym||{}).slime||0,20));
+G='Genome';add(T('gen4','Genetic engineer','Reach 150 gene levels',()=>sumO(lab().gen.lv),150),T('ghit3','Metronome','Hit the sequencer window 10,000 times',()=>lab().gen.hits||0,1e4),
+ ...[['grip','Iron grip'],['luck','Lucky charm'],['sleep','Deep sleeper'],['spark','Live wire'],['memo','Total recall'],['cult','Culture vulture']].map(([k,n])=>T('gx_'+k,n,`Max out the ${k=='cult'?'Culture':k[0].toUpperCase()+k.slice(1)} gene`,()=>(lab().gen.lv||{})[k]||0,({grip:25,luck:25,sleep:10,spark:20,memo:20,cult:30} as any)[k])));
+G='Amber Dig';add(T('dig3','Excavator','Dig 20,000 tiles',()=>lab().amb.digs||0,2e4),T('lay2','Bedrock','Reach layer 200',()=>lab().amb.layer||0,200),T('spec4','Grand museum','Complete 100 fossils',()=>lab().amb.specs||0,100),T('amb2','Amber baron','Collect 100K Amber in total',()=>lab().amb.amberTot||0,1e5));
+G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Pressure master','Vent 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Butterfingers','Spill the tank 25 times',()=>lab().mut.spills||0,25));
+G='Panspermia';add(T('pod3','Seed storm','Land 500 seed pods',()=>lab().pan.lands||0,500),T('pl3','World builder','Reach 150 planet levels',()=>sumO(lab().pan.pl),150),T('sent','Sower','Send 1,000 pods',()=>lab().pan.sent||0,1e3));
+G='Collector';add(T('ach50','Trophy shelf','Earn 50 achievements',()=>achN(),50),T('ach100','Trophy room','Earn 100 achievements',()=>achN(),100),T('ach150','Hall of fame','Earn 150 achievements',()=>achN(),150),T('ach200','Living legend','Earn 200 achievements',()=>achN(),200));
+export const ACH_PER=.004;
 export const achN=()=>Object.keys(S.ach.done).length;
 export const achM=()=>(1+ACH_PER*achN())*starM();
 export function checkAch(){const got:any[]=[];if(S.lineage)(S.ach.lins=S.ach.lins||{})[S.lineage]=1;for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
 
 /* ===== Era steps: 4 per era. Each step pays 2 minutes of that era's income; all 4 give a star (+3% all income, forever) ===== */
-export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
 export const STEPS=(i:number)=>[
  {k:'b',n:`Buy every ${PARTN[i]} once`,ok:()=>ERAS[i].every(g=>lv(g)>0),pct:()=>ERAS[i].filter(g=>lv(g)>0).length/ERAS[i].length},
  {k:'l',n:`Get one ${PARTN[i]} to level 25`,ok:()=>ERAS[i].some(g=>lv(g)>=25),pct:()=>Math.max(...ERAS[i].map(g=>lv(g)))/25},

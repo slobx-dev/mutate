@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.20.4';
+export const VER='0.21.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -525,7 +525,7 @@ function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;AU.sfx('ach');const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
  setTimeout(()=>{const b=t.getBoundingClientRect();F.sparks(b.left+24,b.top+b.height/2,'#ffd166',12,60)},250);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>{t.remove();nextToast()},3000)}
 setInterval(()=>{for(const g of C.checkSteps()){toast(`${ic('star','#ffd166')}<div><b>${g.star?ERA_NAME[g.i]+' star!':'Era step done!'}</b><span>${g.st.n}${g.v>0?` · +${fmt(g.v)} ${UNIT[g.i]}`:''}${g.star?' · all income +2%':''}</span></div>`);save();hud()}},1000);
-setInterval(()=>{const got=C.checkAch();if(!got.length)return;save();if(got.length>2){toast(`${ic('trophy','#ffd166')}<div><b>${got.length} achievements!</b><span>All income +${got.length}% · see the menu</span></div>`);return}for(const a of got)toast(`${ic('trophy','#ffd166')}<div><b>${a.n}</b><span>${a.d} · all income +1%</span></div>`)},1000);
+setInterval(()=>{const got=C.checkAch();if(!got.length)return;save();if(got.length>2){toast(`${ic('trophy','#ffd166')}<div><b>${got.length} achievements!</b><span>All income +${+(got.length*C.ACH_PER*100).toFixed(1)}% · see the menu</span></div>`);return}for(const a of got)toast(`${ic('trophy','#ffd166')}<div><b>${a.n}</b><span>${a.d} · all income +${+(C.ACH_PER*100).toFixed(1)}%</span></div>`)},1000);
 /* feedback: opens the player's mail app with game details and recent errors filled in */
 const FEEDBACK_TO='slobx.dev@gmail.com';
 function feedbackLink(){const s=S();let errs:string[]=[];try{errs=JSON.parse(localStorage.getItem(ERRK)||'[]')}catch(e){}
@@ -561,7 +561,7 @@ async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>
  $('mMsg').classList.remove('on');pulse=2;save();hud();renderShop()}
 function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pending();
  const free=(k,i,t,d)=>`<div class="srow"><span class="sic">${ic(i)}</span><div><b>${t}</b>${d?`<span>${d}</span>`:''}</div><button class="btn sm gold" data-a="ad_${k}" ${left?'':'disabled'}>${sup?'Free':ic('play')+' Ad'}</button></div>`;
- const PIC:any={mutate_pro:'trophy',mutate_supporter:'star',mutate_lucky:'dna',mutate_offline:'clock',mutate_auto:'auto',mutate_starter:'gift',mutate_warp3:'warp',mutate_warp10:'warp',skin_neon:'bolt',skin_void:'globe'};
+ const PIC:any={mutate_pro:'trophy',mutate_supporter:'star',mutate_lucky:'dna',mutate_offline:'clock',mutate_auto:'auto',mutate_starter:'gift',mutate_warp3:'warp',mutate_warp10:'warp',skin_neon:'bolt',skin_void:'globe',skin_lava:'bolt',skin_frost:'globe',skin_toxic:'lab',skin_prism:'star'};
  const owned=p=>!p.cons&&M.owns(p.id)&&(p.grants||[]).every(g=>M.owns(g));
  const row=p=>{const w=M.bundleWorth(p);return `<div class="srow${p.tag&&!owned(p)?' hot':''}"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}${p.tag&&!owned(p)?` <i class="tag">${p.tag}</i>`:''}</b><span>${p.d}${w&&!M.NATIVE?` · <s>€${w.toFixed(2)}</s>`:''}</span></div>${owned(p)?`<em>${ic('star')} Owned</em>`:pend.includes(p.id)?'<em>Pending</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`};
  const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin);
@@ -573,11 +573,13 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  ${free('cap','gift','+'+CAP_MIN+' min of income','')}</div>
  <div class="shopsec">${ic('warp')} Time warps · ${st.warps}</div><div class="muts nomax"><div class="srow"><span class="sic">${ic('warp')}</span><div><b>${M.WARP_H}h of income now</b></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>Use</button></div>${cons.map(row).join('')}</div>
  <div class="shopsec">${ic('star')} Upgrades · forever</div><div class="muts nomax">${perm.map(row).join('')}</div>
- <div class="shopsec">${ic('globe')} Skins</div><div class="muts nomax">${skins.map(row).join('')}</div><div class="skinrow"><button data-skin="" class="${!st.skin?'on':''}">Normal</button>${Object.keys(M.SKINS).map(k=>`<button data-skin="${k}" class="${st.skin==k?'on':''}" ${M.ownsSkin(k)?'':'disabled'}>${M.SKINS[k].n}</button>`).join('')}</div>
+ <div class="shopsec">${ic('globe')} Skins</div><div class="muts nomax">${skins.map(row).join('')}</div><div class="skgrid">${['',...Object.keys(M.SKINS)].map(k=>{const sk=M.SKINS[k],own=!k||M.ownsSkin(k);return `<button data-skin="${k}" class="${(st.skin||'')==k?'on':''}${own?'':' lock'}" ${own?'':'disabled'}><span class="skdot${sk&&sk.anim?' prism':''}" style="filter:${sk?sk.f:'none'}"></span><b>${sk?sk.n:'Normal'}</b><small>${own?(st.skin||'')==k?'On':'':sk.req?ic('lock')+' '+sk.req:ic('bag')+' Shop'}</small></button>`}).join('')}</div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">${M.NATIVE?`<button class="btn ghost sm" data-a="restore">${ic('restart')} Restore purchases</button>`:''}</div>
  <p class="odds" style="margin-top:10px">Upgrades stay after every reset. Payments go through Google Play.</p>`}
 $('shopBtn').addEventListener('click',()=>msg(shopHTML2()));
-function applySkin(){const f=M.st.skin&&M.ownsSkin(M.st.skin)?M.SKINS[M.st.skin].f:'';for(const id of ['body','halo','clus','crit','kids','face'])$(id).style.filter=f}
+function applySkin(){const on=M.st.skin&&M.ownsSkin(M.st.skin)?M.SKINS[M.st.skin]:null;for(const id of ['body','halo','clus','crit','kids','face']){const e=$(id);e.style.filter=on?on.f:'';e.classList.toggle('prism',!!(on&&on.anim))}}
+/* earned skins: tell the player once when one unlocks */
+setInterval(()=>{const seen=M.st.skSeen||(M.st.skSeen={});for(const k in M.SKINS){const sk=M.SKINS[k];if(!sk.ok||seen[k]||!M.ownsSkin(k))continue;seen[k]=1;M.saveSt();toast(`${ic('globe','#7cf2c4')}<div><b>New skin: ${sk.n}</b><span>${sk.req} · pick it in the Shop</span></div>`)}},3000);
 applySkin();
 let buying=false;
 async function doBuy(id){if(buying)return;buying=true;const bt=document.querySelector(`[data-buy="${id}"]`) as HTMLButtonElement|null;if(bt){bt.disabled=true;bt.textContent='…'}

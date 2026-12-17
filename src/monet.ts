@@ -26,8 +26,31 @@ export const PRODUCTS:Product[]=[
  {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:3},
  {id:'mutate_warp10',n:'10 Time warps',d:'4h each · save 25%',test:'€2.49',cons:10},
  {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
- {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'}];
-export const SKINS:any={gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)'},neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)'},void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)'}};
+ {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'},
+ {id:'skin_lava',n:'Lava skin',d:'Looks only',test:'€0.99',skin:'lava'},
+ {id:'skin_frost',n:'Frost skin',d:'Looks only',test:'€0.99',skin:'frost'},
+ {id:'skin_toxic',n:'Toxic skin',d:'Looks only',test:'€0.99',skin:'toxic'},
+ {id:'skin_prism',n:'Prism skin',d:'Shifts through every colour',test:'€1.99',skin:'prism'}];
+/* skins: paid ones come from a product; earned ones (ok) unlock by playing and stay unlocked */
+const S_=()=>C.S;
+export const SKINS:any={
+ moss:{n:'Moss',f:'hue-rotate(-50deg) saturate(1.3)',req:'Reach the Colony era',ok:()=>S_().ach.maxEra>=2},
+ ember:{n:'Ember',f:'hue-rotate(-140deg) saturate(1.8)',req:'Reach the Creature era',ok:()=>S_().ach.maxEra>=3},
+ ocean:{n:'Ocean',f:'hue-rotate(40deg) saturate(1.5)',req:'Reach the Species era',ok:()=>S_().ach.maxEra>=4},
+ petri:{n:'Petri',f:'hue-rotate(-100deg) saturate(1.2)',req:'Grow a level 11 strain',ok:()=>(S_().lab.best||0)>=11},
+ fossil:{n:'Fossil',f:'sepia(.9) saturate(.8) brightness(.9)',req:'Complete a fossil in the Amber Dig',ok:()=>(S_().lab.amb.specs||0)>=1},
+ royal:{n:'Royal',f:'hue-rotate(100deg) saturate(1.6)',req:'Reach the Civilization era',ok:()=>S_().ach.maxEra>=6},
+ chrome:{n:'Chrome',f:'grayscale(1) brightness(1.3) contrast(1.2)',req:'Reach the Industry era',ok:()=>S_().ach.maxEra>=7},
+ trophy:{n:'Rose gold',f:'sepia(1) saturate(5) hue-rotate(-25deg) brightness(1.2) contrast(1.1)',req:'Earn 100 achievements',ok:()=>Object.keys(S_().ach.done).length>=100},
+ nebula:{n:'Nebula',f:'hue-rotate(120deg) saturate(2.5) brightness(1.15)',req:'Reach the Galactic era',ok:()=>S_().ach.maxEra>=9},
+ cosmic:{n:'Cosmic',f:'invert(1) hue-rotate(180deg) saturate(2)',req:'Start a Big Bang',ok:()=>(S_().bigBangs||0)>=1},
+ gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)',pay:'mutate_starter'},
+ neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)',pay:'skin_neon'},
+ void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)',pay:'skin_void'},
+ lava:{n:'Lava',f:'hue-rotate(-160deg) saturate(3) contrast(1.3)',pay:'skin_lava'},
+ frost:{n:'Frost',f:'hue-rotate(20deg) saturate(.5) brightness(1.4)',pay:'skin_frost'},
+ toxic:{n:'Toxic',f:'hue-rotate(-80deg) saturate(3) brightness(1.2)',pay:'skin_toxic'},
+ prism:{n:'Prism',f:'saturate(1.6)',anim:1,pay:'skin_prism'}};
 
 const KEY='mutate_store';
 export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
@@ -38,7 +61,7 @@ export function applyPerks(){C.perks.x2=owns('mutate_supporter')?1:0;C.perks.luc
 const today=()=>new Date().toISOString().slice(0,10);
 export const adsLeft=()=>ADS_PER_DAY;
 export const supporter=()=>!!st.owned.mutate_supporter;
-export const ownsSkin=k=>k=='gold'?!!st.owned.mutate_starter:!!st.owned['skin_'+k];
+export const ownsSkin=k=>{const s=SKINS[k];if(!s)return false;if(s.ok){try{return !!s.ok()}catch(e){return false}}return !!st.owned[s.pay]};
 export const price=p=>st.prices[p.id]||(NATIVE?'Buy':p.test);
 /* the price of the items a bundle unlocks, bought one by one (for the "save" label) */
 export const bundleWorth=p=>(p.grants||[]).reduce((a,id)=>a+parseFloat((PRODUCTS.find(x=>x.id==id)?.test||'0').replace(/[^0-9.]/g,'')),0);
