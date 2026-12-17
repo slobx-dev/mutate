@@ -2,6 +2,7 @@
 import * as C from './core';
 import * as K from './cloud';
 import * as ST from './stats';
+import * as X from './xtra';
 const {ERA_NAME,ERA_COL}=C;
 let H:any; // helpers from main.ts: ic, msg, save, modalOn, toast, close
 const $=(id:string):any=>document.getElementById(id);
@@ -108,7 +109,7 @@ export function init(h:any){H=h;if(!K.enabled)return;
  setTimeout(async()=>{try{await K.init();
    const c=await K.newerCloud();if(c){const tryAsk=()=>{if(H.modalOn())setTimeout(tryAsk,3000);else askPick(c)};tryAsk();return}
    const r=await K.checkReward().catch(()=>null);
-   if(r)H.toast(`${medal(r.tier)}<div><b>${r.tier==3?'#1 last week!':r.tier==2?'Top 10 last week!':'Top 10% last week!'}</b><span>New badge next to your name</span></div>`);
+   if(r){const n=X.rankPrize(r.tier);H.save();ST.ev('rank_prize',{tier:r.tier});H.toast(`${medal(r.tier)}<div><b>${r.tier==3?'#1 last week!':r.tier==2?'Top 10 last week!':'Top 10% last week!'}</b><span>Badge + ${n} Echoes + ${r.tier}h of income</span></div>`)}
    await K.post();
    if(K.cs.cc&&K.cs.show&&!C.S.ach.dev){const b=await K.board(K.boardId('w','c'));
     if(b.row)H.toast(`${POD()}<div><b>#${b.rank} in ${esc(K.ccName(K.cs.cc))}</b><span>${b.rank==1?'Top of the week!':`${num((b.above?.s||0)-b.row.s+1)} to pass #${b.rank-1} · this week`}</span></div>`)}}

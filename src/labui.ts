@@ -54,7 +54,7 @@ export function closeDrawer(){const d=$('drawer');d.classList.remove('in');setTi
 /* rooms */
 export function openRoom(k){open=k;sel=-1;rKey='';closeDrawer();$('room').classList.add('on');$('room').scrollTop=0;renderRoom()}
 function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)openDrawer()}
-function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>Culture</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
+function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>/s</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
  <button class="codexbtn" data-l="codex">${H.ic('star','#ffd166')} Strain codex <b id="p_codex"></b><span>Culture +2% per strain found</span></button>
  <div class="pdrip"><div><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div><button class="stirbtn" id="p_stir" data-l="stir" aria-label="Speed up">${H.ic('bolt','#03302a')}<b>Speed up</b><small id="p_stirs"></small></button></div>
  <div class="pgrid" id="pgrid"></div>
@@ -91,20 +91,20 @@ function updRoom(){const l=lab();chipUpd(l);
   $('p_best').innerHTML=l.best?`${strainSVG(l.best,30)} <b>${L.strainName(l.best)}</b> <i>Lv ${l.best}</i>`:'';
   $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.01*L.symLv('mito'))}`:''}`;
   $('p_codex').textContent=`${L.codexN()}/${L.STRAIN.length}`;
-  const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full! Merge to make room</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
+  const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full · merge</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
   $('p_bar').classList.toggle('full',f);$('p_stir').disabled=f;$('p_stirs').textContent=`-${(1+.5*L.upLv('stir'))*C.PACE.k}s`;
   for(const u of L.DUP){const b=$('ub_'+u.k);if(!b)continue;const lv=L.upLv(u.k),max=lv>=u.max;$('ul_'+u.k).textContent=lv?'Lv '+lv:'';$('ud_'+u.k).textContent=lv||u.k=='stir'?u.d(lv):'Level 1: '+u.d(1);
-   if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else{const c=L.upCost(u);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
+   if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else{const c=L.upCost(u);b.innerHTML=`${fmt(c)}<small>${CUL}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
  if(open!='petri'&&open!='micro')L2.upd(open);
  if(open=='micro')for(const p of L.PAIRS){const on=L.pairOn(p.k);$('pr_'+p.k)?.classList.toggle('on',on);const e=$('pr_'+p.k+'p');if(e)e.textContent=on?'Active':`${Math.min(p.need,L.symLv(p.a))}/${p.need} · ${Math.min(p.need,L.symLv(p.b))}/${p.need}`}
  if(open=='micro')for(const s of L.SYM){const b=$('sb_'+s.k);if(!b)continue;const rec=L.recruited(s.k),lv=L.symLv(s.k),max=lv>=s.max;
   $('sl_'+s.k).textContent=rec&&lv?'Lv '+lv:'';
   $('sd_'+s.k).textContent=!rec?s.d(1):s.d(lv)+(max?' · max':'');
-  if(!rec){b.innerHTML=`Recruit<small>${fmt(s.rec)} DNA</small>`;b.disabled=l.dna<s.rec;fill(b,s.rec,l.dna)}
+  if(!rec){b.innerHTML=`Recruit<small>${fmt(s.rec)} ${DNA}</small>`;b.disabled=l.dna<s.rec;fill(b,s.rec,l.dna)}
   else if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}
-  else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
+  else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>${CUL}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
 function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();chipUpd(l);
- for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.textContent=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
+ for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.innerHTML=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
 
 function codexHTML(){const n=L.codexN();return `<h2>Strain codex</h2><p>${n}/${L.STRAIN.length} found · Culture ${x2(1+L.LAB.codexP*n)}</p><div class="codex">${L.STRAIN.map((nm,k)=>k<n?`<div>${strainSVG(k+1,40)}<b>${nm}</b><small>Lv ${k+1} · ${fmt(L.strainCps(k+1))}/s</small></div>`:`<div class="unk"><span>?</span><b>???</b><small>Lv ${k+1}</small></div>`).join('')}</div>
  <p class="odds">Golden strains (1 in 100) make x3 Culture. Merge one with a plain strain to cash in 5 minutes of Culture at once.</p><button class="btn" data-a="close">Back to the dish</button>`}
@@ -136,9 +136,21 @@ export function init(h){H=h;L2.init(h);
  function doStir(i){const s=L.stir();const el=(i<0?$('p_stir'):document.querySelector(`#pgrid [data-slot="${i}"]`)) as any;if(!el)return;const b=el.getBoundingClientRect();if(!s){F.play(el,'nope');AU.sfx('nope');return}AU.sfx('stir');F.ring(b.left+b.width/2,b.top+b.height/2,'#9ef0ff',b.width*1.2);const p=document.createElement('div');p.className='mpop stir';p.textContent=`-${s}s`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
  function doScrub(i){const r=L.scrub(i);const el=document.querySelector(`#pgrid [data-slot="${i}"]`) as any;if(!r||!el)return;F.play(el,r.left?'nope':'merged');AU.sfx(r.left?'dig':'gold');if(!r.left){F.sparksAt(el,'#9be37c',18,60);const p=document.createElement('div');p.className='mpop jp';p.innerHTML=`+${fmt(r.c!)} ${CUL} +${r.d} ${DNA}`;el.appendChild(p);setTimeout(()=>p.remove(),1400);H.save()}sel=-1}
  const slotAt=(x,y)=>(document.elementFromPoint(x,y) as any)?.closest?.('#pgrid [data-slot]');
- function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){AU.sfx(was?(L.lastJackpot>0?'gold':'merge'):'drip');if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot];if(L.lastMile>0)setTimeout(()=>H.toast?.(`${strainSVG(r,30)}<div><b>New best: ${L.strainName(r)}!</b><span>+${L.lastMile} ${DNA} DNA</span></div>`),300)}H.save();H.renderShop()}return r}
+ function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){AU.sfx(was?(L.lastJackpot>0?'gold':'merge'):'drip');if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot];if(L.lastMile>0)setTimeout(()=>H.toast?.(`${strainSVG(r,30)}<div><b>New best: ${L.strainName(r)}!</b><span>+${L.lastMile} ${DNA}</span></div>`),300)}H.save();H.renderShop()}return r}
  let jp:any=null;
- function tapSlot(i){const B=lab().board;if(L.moldAt(i)){doScrub(i);return}if(sel<0&&!B[i]){doStir(i);return}if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
+ function tapSlot(i){const B=lab().board;if(L.moldAt(i)){doScrub(i);return}if(sel<0&&!B[i]){doStir(i);return}if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1;strainPop()}
+ /* tap a strain: a small sheet to raise it a level with Culture or an ad (merge still works with a second tap or a drag) */
+ function strainPop(){let p=$('spop');if(!p){p=document.createElement('div');p.id='spop';p.className='spop';document.body.appendChild(p);
+   p.addEventListener('click',async(e:any)=>{const b=e.target.closest('[data-sp]');if(!b)return;const i=sel,k=b.dataset.sp;if(k=='x'){sel=-1;strainPop();updRoom();return}if(i<0)return;
+    if(k=='cul'){if(L.upStrain(i)){AU.sfx('merge');F.sparksAt(b,'#9ef0ff',14,70);H.save()}else AU.sfx('nope')}
+    if(k=='ad'&&H.ad&&L.canUp(i)){const ok=await H.ad();if(ok&&L.upStrain(i,true)){AU.sfx('gold');H.save()}}
+    strainPop();updRoom()})}
+  const i=sel,B=lab().board,on=open=='petri'&&i>=0&&B[i]>0;p.classList.toggle('on',on);if(!on)return;
+  const v=B[i],can=L.canUp(i),c=L.strCost(i),ok=lab().cul>=c;
+  const key=v+'|'+can+'|'+ok+'|'+Math.floor(c);if(p.dataset.k==key)return;p.dataset.k=key;
+  p.innerHTML=`<button class="xbtn" data-sp="x" aria-label="Close">${H.ic('x')}</button><div class="sph">${strainSVG(v,46)}<div><b>${L.strainName(v)}</b><span>Lv ${v} · +${fmt(L.strainCps(v)*L.culM())}/s ${CUL}</span></div></div>
+  ${can?`<div class="spb"><button class="btn sm" data-sp="cul" ${ok?'':'disabled'}>${H.ic('up')} Lv ${v+1} · ${fmt(c)} ${CUL}</button><button class="btn sm gold" data-sp="ad">${H.ic('play')} Free</button></div>`:`<div class="sph"><span>${H.ic('lock')} Max Lv ${L.upCap()} · merge to go higher</span></div>`}`}
+ setInterval(()=>{if(open=='petri'||$('spop')?.classList.contains('on'))strainPop()},400)
  $('room').addEventListener('pointerdown',(e:PointerEvent)=>{const sl=(e.target as any).closest('#pgrid [data-slot]');if(!sl)return;const i=+sl.dataset.slot;
   drag={i,x:e.clientX,y:e.clientY,on:false,v:lab().board[i],el:sl,g:null,over:null}});
  addEventListener('pointermove',(e:PointerEvent)=>{if(!drag)return;

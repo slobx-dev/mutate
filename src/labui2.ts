@@ -3,6 +3,7 @@ import * as C from './core';
 import * as X from './lab2';
 import * as F from './fx';
 import * as AU from './audio';
+import {DNA as DNAI,CUL as CULI} from './labui';
 const {fmt}=C;
 const lab=()=>C.S.lab;
 let H:any;
@@ -52,9 +53,9 @@ export const COD=`<svg class="i" viewBox="-12 -12 24 24"><path d="M-6 -10 C6 -5 
 export function chips2(){const l=lab();return `${l.gen.on?`<span class="lchip">${COD} <b data-v="cod">${fmt(l.gen.cod||0)}</b></span>`:''}${l.amb.on?`<span class="lchip">${AMB} <b data-v="amb">${fmt(l.amb.amber)}</b></span>`:''}${l.mut.on?`<span class="lchip">${MGN} <b data-v="mg">${fmt(l.mut.mg)}</b></span>`:''}`}
 export function chipUpd2(){const l=lab();const set=(k,v)=>document.querySelectorAll(`[data-v="${k}"]`).forEach(e=>e.textContent=fmt(v));set('cod',l.gen.cod||0);set('amb',l.amb.amber);set('mg',l.mut.mg)}
 export function status(k){const l=lab();
- if(k=='genome')return `${l.gen.gt>0?'Glowing! · ':''}+${fmt(X.codPs())} Codons/s · ${X.SEQ.filter((_,i)=>X.sqLv(i)).length}/${X.SEQ.length} sequencers`;
+ if(k=='genome')return `${l.gen.gt>0?'Glowing! · ':''}+${fmt(X.codPs())} ${COD}/s · ${X.SEQ.filter((_,i)=>X.sqLv(i)).length}/${X.SEQ.length} sequencers`;
  if(k=='amber')return `Layer ${l.amb.layer||1} · ${fmt(X.dps())} dmg/s`;
- if(k=='mutagen')return `+${fmt(X.vatPs())} Mutagen/s · ${X.VATS.filter(v=>X.vatLv(v.k)).length}/${X.VATS.length} vats`;
+ if(k=='mutagen')return `+${fmt(X.vatPs())} ${MGN}/s · ${X.VATS.filter(v=>X.vatLv(v.k)).length}/${X.VATS.length} vats`;
  if(k=='pansp')return `${X.cometOn()?'Comet! · ':''}${X.podsOut()}/${X.bays()} pods flying · ${X.PLANETS.filter(p=>X.plLv(p.k)).length}/${X.PLANETS.length} planets`;return ''}
 
 /* buy amount for the producer rooms: x1, x10 or Max */
@@ -68,19 +69,19 @@ const SQC=['#9ef0ff','#7cf2c4','#9be37c','#ffd166','#ffb86b','#ff9bd2','#c88bff'
 const rockCol=l=>{const c=[['#8a6a4a','#6b4f35'],['#7a6a5a','#5a4a3a'],['#6a5a7a','#4a3a5a'],['#5a6a7a','#3a4a5a'],['#7a4a3a','#5a2a1a']];return c[Math.floor((l-1)/10)%c.length]};
 const ROCK=(l)=>{const [a,b]=rockCol(l),g=X.geodeLayer(l);return `<svg viewBox="-60 -40 120 80" width="100%" height="100%"><path d="M-55 30 L-48 -18 L-25 -34 L8 -30 L40 -36 L56 -8 L52 32Z" fill="${a}" stroke="${b}" stroke-width="3"/><path d="M-48 -2 Q-10 -12 52 4 M-50 14 Q0 6 52 20" stroke="${b}" stroke-width="2.5" fill="none"/>${g?'<path d="M-10 -14 L0 -24 L10 -14 L6 0 H-6Z" fill="#ffd166" stroke="#ffb84d"/><path d="M14 4 L22 -4 L28 6 L22 12Z" fill="#ffb84d"/>':'<circle cx="-22" cy="-8" r="3" fill="#ffb84d"/><circle cx="20" cy="10" r="2.5" fill="#ffb84d"/>'}<g class="cracks"></g></svg>`};
 export function html(k){
- if(k=='genome')return `<div class="pstat"><div>${COD}<b id="g_ps"></b><span>Codons</span></div><div>${bmBtn()}</div></div>
+ if(k=='genome')return `<div class="pstat"><div>${COD}<b id="g_ps"></b><span>${COD}</span></div><div>${bmBtn()}</div></div>
   <div class="sqgrid" id="g_grid">${X.SEQ.map((q,i)=>`<button class="sq" data-sq="${i}" style="--c:${SQC[i]}"><span class="sqi">${svg(helix(SQC[i]),34)}</span><b>${q.n}</b><em id="sq${i}l"></em><small id="sq${i}p"></small><span class="sqc" id="sq${i}c"></span><i class="sqf" id="sq${i}f"></i></button>`).join('')}</div>
-  <h3 class="sub">${svg(helix('#c88bff'),20)} Gene boosts <small>paid with Codons</small></h3>${X.GENES.map(g=>itemRow('g_'+g.k,svg(helix(GCOL[g.k])),g.n).replace('class="buy"',`class="buy" data-gene="${g.k}"`)).join('')}
+  <h3 class="sub">${svg(helix('#c88bff'),20)} Gene boosts <small>paid with ${COD}</small></h3>${X.GENES.map(g=>itemRow('g_'+g.k,svg(helix(GCOL[g.k])),g.n).replace('class="buy"',`class="buy" data-gene="${g.k}"`)).join('')}
   <p class="phint">Sequencers make Codons by themselves, even while you are away. Tap one to level it up. Unlock new ones with ${'DNA'} from Petri merges. When one glows, tap it for a minute of Codons at once.</p>`;
  if(k=='amber')return `<div class="pstat"><div>${svg(DRI,22)}<b id="a_dps"></b><span>drill damage</span></div><div>${bmBtn()}</div></div>
   <button class="rock" id="a_rock" data-rock="1"><span class="rlay" id="a_lay"></span><span class="rimg" id="a_img"></span><span class="rhp"><i id="a_hp"></i></span><span class="rhpt" id="a_hpt"></span><span class="rrw" id="a_rw"></span></button>
   <div class="fos" id="a_fos"></div>
-  <h3 class="sub">${svg(DRI,20)} Drills <small>paid with Amber</small></h3>${X.DRILLS.map((d,i)=>itemRow('d_'+d.k,svg(drillIco(i)),d.n).replace('class="buy"',`class="buy" data-drill="${d.k}"`)).join('')}
+  <h3 class="sub">${svg(DRI,20)} Drills <small>paid with ${AMB}</small></h3>${X.DRILLS.map((d,i)=>itemRow('d_'+d.k,svg(drillIco(i)),d.n).replace('class="buy"',`class="buy" data-drill="${d.k}"`)).join('')}
   <h3 class="sub">${svg(BONE,20,20)} Fossils <small>3 bones each</small></h3><div class="specs">${X.SPEC.map(s=>`<div class="spec" id="s_${s.k}">${svg(SPI[s.k],38)}<b>${s.n} <i id="s_${s.k}l"></i></b><small id="s_${s.k}d"></small></div>`).join('')}</div>
   <p class="phint">Drills break rock layers by themselves, even while you are away. Tap the rock to hit it too. Every layer pays Amber and a bone; every 10th layer is a geode worth 5x. Three bones complete a fossil and boost your eras forever.</p>`;
- if(k=='mutagen')return `<div class="pstat"><div>${MGN}<b id="m_ps"></b><span>Mutagen</span></div><div>${bmBtn()}</div></div>
+ if(k=='mutagen')return `<div class="pstat"><div>${MGN}<b id="m_ps"></b><span>${MGN}</span></div><div>${bmBtn()}</div></div>
   <div class="vats">${X.VATS.map((v,i)=>`<div class="item vat" id="v_${v.k}"><button class="vflask" data-stir="${v.k}" aria-label="Stir">${svg(`<path d="M-6 -14 H6 M-5 -14 V-5 L-13 12 H13 L5 -5 V-14" fill="none" stroke="${VCOL[i]}" stroke-width="2.4" stroke-linejoin="round"/>`,44)}<i class="vliq" id="v_${v.k}q" style="--c:${VCOL[i]}"></i></button><div><h3>${v.n} <span class="lv" id="v_${v.k}l"></span></h3><p id="v_${v.k}d"></p><div class="bar"><i id="v_${v.k}bar"></i></div></div><button class="buy" id="v_${v.k}b" data-vat="${v.k}"></button></div>`).join('')}</div>
-  <h3 class="sub">${MGN} Serums <small>paid with Mutagen</small></h3>${X.SERUM.map(s=>itemRow('m_'+s.k,svg(flask(SCOL[s.k])),s.n).replace('class="buy"',`class="buy" data-ser="${s.k}"`)).join('')}
+  <h3 class="sub">${MGN} Serums <small>paid with ${MGN}</small></h3>${X.SERUM.map(s=>itemRow('m_'+s.k,svg(flask(SCOL[s.k])),s.n).replace('class="buy"',`class="buy" data-ser="${s.k}"`)).join('')}
   <p class="phint">Each vat brews a batch on its timer, even while you are away. Level up for bigger batches; at level 10, 25, 50... it brews twice as fast. Tap a flask to stir it. 1 batch in 10 comes out triple.</p>`;
  if(k=='pansp')return `<button class="btn comet" id="p2_comet" data-p3="comet" style="display:none">${svg('<circle cx="6" cy="-6" r="5" fill="#ffd166"/><path d="M2 -2 L-12 12 M4 0 L-8 12 M0 -4 L-12 8" stroke="#b9a6ff" stroke-width="2" stroke-linecap="round"/>',26)} <b>Catch the comet!</b> <span id="p2_ct"></span></button><div class="pods" id="p2_pods"></div>
   <div class="atools"><button class="btn ghost sm" id="p2_bay" data-p3="bay"></button><button class="btn ghost sm" id="p2_auto" data-p3="auto"></button></div>
@@ -97,7 +98,7 @@ export function upd(k){const l=lab();
  document.querySelectorAll('[data-bm]').forEach((e:any)=>e.classList.toggle('on',String(bm)==e.dataset.bm));
  if(k=='genome'){const G=l.gen;$('g_ps').textContent='+'+fmt(X.codPs())+'/s';
   X.SEQ.forEach((q,i)=>{const lv=X.sqLv(i),el=$('sq'+i+'l').parentElement;const prevOn=i==0||X.sqLv(i-1)>0;el.classList.toggle('locked',!lv);el.classList.toggle('glow',G.glow===i&&G.gt>0);el.classList.toggle('hidden',!lv&&!prevOn);
-   if(!lv){$('sq'+i+'l').textContent='';$('sq'+i+'p').textContent=prevOn?'Unlock':'';$('sq'+i+'c').innerHTML=prevOn?`${fmt(q.dna)} DNA`:'';el.classList.toggle('can',prevOn&&l.dna>=q.dna);$('sq'+i+'f').style.width=prevOn?Math.min(100,l.dna/Math.max(1,q.dna)*100)+'%':'0';return}
+   if(!lv){$('sq'+i+'l').textContent='';$('sq'+i+'p').textContent=prevOn?'Unlock':'';$('sq'+i+'c').innerHTML=prevOn?`${fmt(q.dna)} ${DNAI}`:'';el.classList.toggle('can',prevOn&&l.dna>=q.dna);$('sq'+i+'f').style.width=prevOn?Math.min(100,l.dna/Math.max(1,q.dna)*100)+'%':'0';return}
    const n=qty(X.sqMax(i)),c=X.sqCost(i,n);$('sq'+i+'l').textContent='Lv '+lv;$('sq'+i+'p').textContent='+'+fmt(X.sqProd(i))+'/s';$('sq'+i+'c').innerHTML=`${n>1?'x'+n+' ':''}${fmt(c)}`;el.classList.toggle('can',(G.cod||0)>=c);$('sq'+i+'f').style.width=Math.min(100,(G.cod||0)/c*100)+'%'});
   for(const g of X.GENES){const b=$('g_'+g.k+'b');if(!b)continue;const lv=X.genLv(g.k),max=lv>=g.max;$('g_'+g.k+'l').textContent=lv?'Lv '+lv:'';$('g_'+g.k+'d').textContent=lv?g.d(lv)+(max?' · max':''):'Level 1: '+g.d(1);buyBtn(b,X.geneCost(g),G.cod||0,'Codons',max)}}
  if(k=='amber'){const A=l.amb,lay=A.layer||1;$('a_dps').textContent=fmt(X.dps())+'/s';
@@ -111,7 +112,7 @@ export function upd(k){const l=lab();
   X.VATS.forEach((v,i)=>{const b=$('v_'+v.k+'b');if(!b)return;const lv=X.vatLv(v.k),op=X.vatOpen(i);$('v_'+v.k).classList.toggle('locked',!op);$('v_'+v.k+'l').textContent=lv?'Lv '+lv:'';
    $('v_'+v.k+'d').textContent=lv?`+${fmt(X.vatYield(v))} every ${tm(X.vatTime(v))} · next x2 speed at ${X.nextStep(lv)}`:op?`Brews +${fmt(X.vatYield(v,1))} every ${tm(X.vatTime(v,1))}`:'Open the vat above first';
    const p=lv?X.vatProg(v):0;$('v_'+v.k+'bar').style.width=(p*100).toFixed(1)+'%';$('v_'+v.k+'q').style.height=(p*70).toFixed(0)+'%';
-   const n=qty(X.vatMax(v));if(!op){b.innerHTML='Locked';b.disabled=true;fill(b,1,0)}else buyBtn(b,X.vatCost(v,n),M.mg,lv?(n>1?`x${n} Mutagen`:'Mutagen'):'Open')});
+   const n=qty(X.vatMax(v));if(!op){b.innerHTML='Locked';b.disabled=true;fill(b,1,0)}else buyBtn(b,X.vatCost(v,n),M.mg,lv?(n>1?`x${n} ${MGN}`:`${MGN}`):'Open')});
   for(const s of X.SERUM){const b=$('m_'+s.k+'b');if(!b)continue;const lv=X.serLv(s.k),max=lv>=s.max;$('m_'+s.k+'l').textContent=lv?'Lv '+lv:'';$('m_'+s.k+'d').textContent=lv?s.d(lv):'Level 1: '+s.d(1);buyBtn(b,X.serCost(s),M.mg,'Mutagen',max)}}
  if(k=='pansp'){const P=l.pan,c=X.podCost(),full=P.pods.filter(p=>!p.c).length>=X.bays();document.querySelectorAll('[data-v="podc"]').forEach(e=>e.textContent=fmt(c));
   {const cb=$('p2_comet');cb.style.display=X.cometOn()?'flex':'none';$('p2_ct').textContent=X.cometOn()?Math.ceil(P.comet)+'s':'';const bb=$('p2_bay'),nb=P.bays||0;if(nb>=X.BAYMAX)bb.style.display='none';else{const bc=X.bayCost();bb.innerHTML=`+1 pod bay · ${fmt(bc)}`;bb.disabled=l.cul<bc}
@@ -119,7 +120,7 @@ export function upd(k){const l=lab();
   $('p2_pods').innerHTML=[...Array(Math.max(X.bays(),P.pods.length))].map((_,j)=>{const p=P.pods[j];if(!p)return `<div class="pod empty">${svg('<path d="M0 -10 Q7 0 0 10 Q-7 0 0 -10Z" fill="none" stroke="#b9a6ff" stroke-dasharray="2 2"/>',26)}<span>Pod bay free</span></div>`;const pl=X.PLANETS.find(x=>x.k==p.k)!;
    return `<div class="pod">${svg(planet(pl.col,pl.k),26)}<div><b>${pl.n} <i>+${p.s}</i></b><div class="bar"><i style="width:${(100-p.t/p.T*100).toFixed(1)}%"></i></div></div><span>${tm(p.t)}</span></div>`}).join('');
   for(const p of X.PLANETS){const b=$('pl_'+p.k+'b');if(!b)continue;const lv=X.plLv(p.k),max=lv>=p.max;$('pl_'+p.k+'l').textContent=lv?'Lv '+lv:'';$('pl_'+p.k+'d').textContent=(lv?p.d(lv):'Seed it: '+p.d(1))+` · ${tm(p.t*C.PACE.k)} flight`;
-   if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else if(full){b.innerHTML=`Bays full<small>${fmt(c)}</small>`;b.disabled=true;fill(b,1,0)}else{b.innerHTML=`Launch<small>${fmt(c)} Culture</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}}
+   if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else if(full){b.innerHTML=`Bays full<small>${fmt(c)}</small>`;b.disabled=true;fill(b,1,0)}else{b.innerHTML=`Launch<small>${fmt(c)} ${CULI}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}}
 
 export function frame(k,now){}
 

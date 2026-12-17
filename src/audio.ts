@@ -1,7 +1,7 @@
 // Sound effects and background music, all made live with Web Audio (no sound files, nothing copyrighted).
 // Settings live in localStorage so a reset of the game keeps them.
 const KEY='mutate_audio';
-export const set:{m:number,s:number}=(()=>{try{return Object.assign({m:1,s:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1}}})();
+export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
 let ctx:AudioContext|null=null,master:GainNode,sfxG:GainNode,musG:GainNode,verb:ConvolverNode,noiseBuf:AudioBuffer;
 let era=1;
@@ -20,7 +20,7 @@ export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden)ctx
 addEventListener('pointerdown',unlock,{capture:true});
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume()});
 
-export function toggle(k:'m'|'s'){set[k]=set[k]?0:1;saveSet();unlock();if(!ctx)return;const t=ctx.currentTime;
+export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;saveSet();if(k=='h'){buzz(set.h?30:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
  if(k=='s')sfxG.gain.setTargetAtTime(set.s?.55:0,t,.05);else musG.gain.setTargetAtTime(set.m?.32:0,t,.3)}
 export function setEra(n:number){era=Math.max(1,Math.min(10,n||1))}
 
@@ -64,8 +64,14 @@ export const SFX:any={
  spill:()=>{noise(.6,{f:600,to:150,vol:.2,type:'lowpass'});tone(300,.5,{type:'sawtooth',vol:.05,to:80})},
  bottle:()=>{tone(500,.1,{vol:.12,to:800});tone(800,.15,{vol:.1,delay:.08,to:1200})},
  launch:()=>{noise(1.2,{f:200,to:3000,vol:.16,q:.8,at:.2});tone(120,1,{vol:.12,to:600,type:'triangle'})},
- land:()=>{bell(72,0,.1);bell(79,.15,.1)}};
-export function sfx(k:string){if(!ctx||!set.s)return;try{SFX[k]?.()}catch(e){}}
+ land:()=>{bell(72,0,.1);bell(79,.15,.1)},
+ mission:()=>{bell(79,0,.12);bell(84,.1,.12);bell(91,.2,.1)},
+ chest:()=>{[72,76,79,84,91].forEach((m,i)=>tone(mtof(m),.5,{type:'triangle',vol:.1,delay:i*.08,wet:.5}));noise(.6,{f:7000,vol:.04,delay:.3,type:'highpass'})},
+ combo:()=>{tone(700,.1,{type:'triangle',vol:.1,to:1400});tone(1400,.1,{vol:.06,delay:.05})}};
+/* vibration (Android WebView supports it): short, only for moments that matter */
+const BUZZ:any={crit:10,merge:18,gold:[15,40,15],ach:[20,50,20],era:[30,60,30,60,50],prestige:[40,80,60],boom:70,card:14,epic:[20,40,40],ready:[12,40,12],mission:[15,40,25],chest:[30,50,30,50,60],buy:6,land:20,hit:8,fossil:[15,40,15]};
+export function buzz(p:number|number[]){if(!set.h||!p)return;try{navigator.vibrate?.(p)}catch(e){}}
+export function sfx(k:string){if(set.h&&BUZZ[k])buzz(BUZZ[k]);if(!ctx||!set.s)return;try{SFX[k]?.()}catch(e){}}
 
 /* ---------- music: a slow generative piece, a different mood per era ---------- */
 /* root note, scale and tempo for each era: warm and watery early, bigger and stranger later */
