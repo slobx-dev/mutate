@@ -18,7 +18,7 @@ const env=process.env;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){cons
 const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
 let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 let t=0;C.clock.now=()=>t*1000;
-function bestBuy(list){let best=null,bc=Infinity;for(const g of list){const lvl=C.lv(g);const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=g.c*1.15**lvl;const gain=g.p*C.mile(lvl+1)*(lvl+1)-g.p*C.mile(lvl)*lvl;const r=c/Math.max(1e-9,gain);if(c<=C.S[g.cur]&&r<bc){bc=r;best=g}}return best}
+function bestBuy(list){let best=null,bc=Infinity;for(const g of list){const lvl=C.lv(g);const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=C.costN(g,1);const gain=g.p*C.mile(lvl+1)*(lvl+1)-g.p*C.mile(lvl)*lvl;const r=c/Math.max(1e-9,gain);if(c<=C.S[g.cur]&&r<bc){bc=r;best=g}}return best}
 export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:Array(10).fill(0)};let nextDis=120,nextCon=120;const NAMES=C.ERA_NAME;
  for(t=0;t<maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
@@ -55,6 +55,6 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
   if(t%10==0)for(let i=0;i<S.era;i++){const g=C.ptsGain(i);const cur=C.ptsM(i),nxt=1+C.EP[i].per*(S.pts[i]+g);if(g>=1&&nxt/cur>=2&&C.canPrestige(i)){C.prestige(i);stats.resets[i]++}}
  }
  log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));
- console.log(label,'lab best',C.S.lab.best,'mito',Lb.symLv('mito'),'labM',Lb.labM().toFixed(2),'dna',Math.round(C.S.lab.dna),'sym',JSON.stringify(C.S.lab.sym));console.log(label,'lab2 gen',JSON.stringify(C.S.lab.gen.lv),'dna',Math.round(C.S.lab.dna),'amb',JSON.stringify(C.S.lab.amb.spec),'layer',C.S.lab.amb.layer,'amber',Math.round(C.S.lab.amb.amber),JSON.stringify(C.S.lab.amb.tools),'mut',Math.round(C.S.lab.mut.mgTot),JSON.stringify(C.S.lab.mut.ser),'pan',JSON.stringify(C.S.lab.pan.pl),'sent',C.S.lab.pan.sent,'cul',C.fmt(C.S.lab.cul),'podc',C.fmt(X.podCost()));console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain());}
+ console.log(label,'lab best',C.S.lab.best,'mito',Lb.symLv('mito'),'labM',Lb.labM().toFixed(2),'dna',Math.round(C.S.lab.dna),'sym',JSON.stringify(C.S.lab.sym));console.log(label,'lab2 gen',JSON.stringify(C.S.lab.gen.lv),'dna',Math.round(C.S.lab.dna),'amb',JSON.stringify(C.S.lab.amb.spec),'layer',C.S.lab.amb.layer,'amber',Math.round(C.S.lab.amb.amber),JSON.stringify(C.S.lab.amb.tools),'mut',Math.round(C.S.lab.mut.mgTot),JSON.stringify(C.S.lab.mut.ser),'pan',JSON.stringify(C.S.lab.pan.pl),'sent',C.S.lab.pan.sent,'cul',C.fmt(C.S.lab.cul),'podc',C.fmt(X.podCost()));console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain(),'ach',C.achN());}
 C.reset();play(`run1 tps${tps}`);
 if(process.argv[5]=='2'){const g=C.extinct();C.buyTree('head');C.buyTree('fast');C.S.lineage='pred';console.log('echoes',g);play('run2')}
