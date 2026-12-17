@@ -480,3 +480,44 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 /* the dish grows with Biofilm and Bigger dish: rounded corners that never clip slots */
 .pgrid{border-radius:56px}
 .pgrid.big{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border-radius:48px}
+/* v0.19: achievement groups */
+.achl h4.achg{margin:12px 2px 4px;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:16px;color:#ffd166;display:flex;justify-content:space-between;background:none;border:0;padding:0}
+.achl h4.achg span{color:var(--dim);font-size:14px}
+/* v0.19: sound toggles */
+.sndrow{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
+.sndrow .btn{display:flex;align-items:center;gap:6px}
+.sndrow .btn.off{opacity:.55}
+.sndrow svg.i{width:16px;height:16px}
+/* v0.19: intro */
+#intro{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(90% 70% at 50% 40%,#0b5a5c,#031a1d 70%);transition:opacity .6s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .ib{text-align:center;width:min(92vw,420px)}
+#intro svg{width:100%;height:auto;overflow:visible}
+#intro .ic0{transform-origin:0 0;animation:icIn .9s cubic-bezier(.2,1.6,.4,1) both,icOut .3s 1s forwards}
+#intro .ic1{opacity:0;animation:icSplit 1.4s .95s cubic-bezier(.3,1.4,.5,1) forwards}
+#intro .ic1.k0{--x:-34px;--y:-14px}#intro .ic1.k1{--x:34px;--y:-14px}#intro .ic1.k2{--x:-34px;--y:22px;animation-delay:1.25s}#intro .ic1.k3{--x:34px;--y:22px;animation-delay:1.25s}
+@keyframes icIn{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes icOut{to{transform:scale(1.25);opacity:0}}
+@keyframes icSplit{0%{opacity:1;transform:translate(0,0) scale(.6)}100%{opacity:1;transform:translate(var(--x),var(--y)) scale(1)}}
+#intro .ic1 circle:first-child{animation:icWob 2.4s ease-in-out infinite}
+@keyframes icWob{50%{r:16.5}}
+#intro h1{margin:6px 0 0;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:64px;letter-spacing:4px;color:#7cf2c4;text-shadow:0 0 24px #7cf2c488,0 4px 0 #0a3b37}
+#intro h1 i{display:inline-block;font-style:normal;opacity:0;animation:letter .5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes letter{from{opacity:0;transform:translateY(30px) scale(.5)}to{opacity:1;transform:none}}
+#intro p{margin:6px 0 0;color:#bfe9df;font-size:16px;opacity:0;animation:fadeIn .6s 2.3s forwards}
+#intro .go{display:inline-block;margin-top:28px;padding:10px 26px;border-radius:99px;background:#7cf2c4;color:#03302a;font-family:'Lilita One',Nunito,sans-serif;font-size:20px;opacity:0;animation:fadeIn .5s 2.7s forwards,goPulse 1.4s 3.2s ease-in-out infinite}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes goPulse{50%{transform:scale(1.07);box-shadow:0 0 20px #7cf2c4}}
+/* v0.19: Genome boost meter and cap */
+.seqfoot{display:flex;align-items:center;justify-content:center;gap:8px}
+.seqfoot .bk{display:inline-block;width:70px;height:6px;border-radius:3px;background:#2b1b52;overflow:hidden}
+.seqfoot .bk b{display:block;height:100%;background:linear-gradient(90deg,#c88bff,#ffd166)}
+.seq.maxed .track .win,.seq.maxed .track .cur{opacity:.25}.seq.maxed .track{filter:saturate(.6)}
+.track span{position:absolute;inset:0;display:grid;place-items:center;font-family:'Lilita One',Nunito,sans-serif;font-size:18px;color:#ffd166;text-shadow:0 1px 3px #000;pointer-events:none}
+/* shop v0.20 */
+#capsule{position:absolute;width:52px;height:52px;border-radius:16px;display:none;z-index:5;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e9fdff,#5fd8ef 55%,#1b7f9a);box-shadow:0 0 22px #5fd8efaa;animation:bob 1.8s ease-in-out infinite}
+#capsule svg.i{position:absolute;inset:12px;width:28px;height:28px;color:#08303b}
+.srow.hot{border:1px solid #ffd16688;background:#ffd16612}
+.srow .tag{font-style:normal;font-size:11px;font-weight:800;background:var(--gold);color:#2a1d00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.srow s{opacity:.6}
+.srow em{white-space:nowrap}

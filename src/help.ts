@@ -32,7 +32,7 @@ export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[
  if(s.era==8)return s.dyson<C.DYSON?g(`Launch Dyson panel ${s.dyson+1} · need ${fmt(C.launchCost())}`,C.launchCost(),'b_launch'):{t:'Evolve: Galactic',pct:1,id:'b_goal8',tab:8,col,icon:'up'};
  if(s.era==9)return s.allies<C.ALLY_GOAL?g(`Save for an alliance · need ${fmt(C.allyCost())}`,C.allyCost(),''):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
  return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:'Big Bang: a new universe',pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
-function stepGoal(i,st):Goal{const b=st.k=='b'||st.k=='l'?bestBuy():null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
+function stepGoal(i,st):Goal{const list=ERAS[i];const b=st.k=='b'?list.find(g=>C.lv(g)==0):st.k=='l'?list.reduce((m,g)=>C.lv(g)>C.lv(m)?g:m,list[0]):null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
 let gKey='';
 function goalTick(){const el=$('goalbar');if(!el)return;if(H.guideOn()){el.style.display='none';return}el.style.display='flex';
  const g=nextGoal();const k=g.t+g.icon;if(k!==gKey){gKey=k;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';F.play(el,'newgoal')}

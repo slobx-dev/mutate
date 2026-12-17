@@ -4,6 +4,7 @@ import * as L from './lab';
 import * as F from './fx';
 import * as L2 from './labui2';
 import * as X from './lab2';
+import * as AU from './audio';
 const {fmt}=C;
 const S=()=>C.S;
 const lab=()=>C.S.lab;
@@ -67,7 +68,7 @@ function updGrid(){const B=lab().board,g=$('pgrid');if(!g)return;g.classList.tog
   el.querySelector('.st')!.innerHTML=v?strainSVG(v)+`<em>${v}</em>`:'';
   if(was<0||!v)continue;
   if(i==mergedAt||(was>0&&v>was)){F.play(el,'merged');const b=el.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,b.width*1.6);F.sparks(b.left+b.width/2,b.top+b.height/2,`hsl(${hue(v)} 80% 68%)`,10,50)}
-  else if(!was){F.play(el,'drip');if(gd)F.sparksAt(el,'#ffd166',14,50)}}
+  else if(!was){F.play(el,'drip');AU.sfx('drip');if(gd)F.sparksAt(el,'#ffd166',14,50)}}
  mergedAt=-1}
 function microHTML(){return `<p class="phint" style="margin-top:0">Recruit symbionts with ${DNA} DNA from merges, then grow them with ${CUL} Culture.</p>`+L.SYM.map(s=>`<div class="item"><div class="ic">${symIco(s.k)}</div><div><h3>${s.n} <span class="lv" id="sl_${s.k}"></span></h3><p id="sd_${s.k}"></p></div><button class="buy" id="sb_${s.k}" data-sym="${s.k}"></button></div>`).join('')}
 const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -126,13 +127,13 @@ export function init(h){H=h;L2.init(h);
   if(open!='petri'&&open!='micro'&&L2.click(t,()=>{rKey='';renderRoom()}))return;
   if(t.closest('[data-l="codex"]')){H.msg(codexHTML());return}
   if(t.closest('[data-l="stir"]')){doStir(-1);return}
-  const du=t.closest('[data-dup]');if(du&&!du.disabled){if(L.buyUp(du.dataset.dup)){H.save();H.renderShop();const card=du.closest('.item');F.play(card,'flash');F.sparksAt(du,'#9ef0ff',10);updRoom()}return}
-  const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
+  const du=t.closest('[data-dup]');if(du&&!du.disabled){if(L.buyUp(du.dataset.dup)){AU.sfx('buy');H.save();H.renderShop();const card=du.closest('.item');F.play(card,'flash');F.sparksAt(du,'#9ef0ff',10);updRoom()}return}
+  const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){AU.sfx(rec?'buy':'card');H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
  /* Petri Dish: tap one strain then another, or drag one onto another */
  let drag:any=null;
- function doStir(i){const s=L.stir();const el=(i<0?$('p_stir'):document.querySelector(`#pgrid [data-slot="${i}"]`)) as any;if(!el)return;const b=el.getBoundingClientRect();if(!s){F.play(el,'nope');return}F.ring(b.left+b.width/2,b.top+b.height/2,'#9ef0ff',b.width*1.2);const p=document.createElement('div');p.className='mpop stir';p.textContent=`-${s}s`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
+ function doStir(i){const s=L.stir();const el=(i<0?$('p_stir'):document.querySelector(`#pgrid [data-slot="${i}"]`)) as any;if(!el)return;const b=el.getBoundingClientRect();if(!s){F.play(el,'nope');AU.sfx('nope');return}AU.sfx('stir');F.ring(b.left+b.width/2,b.top+b.height/2,'#9ef0ff',b.width*1.2);const p=document.createElement('div');p.className='mpop stir';p.textContent=`-${s}s`;el.appendChild(p);setTimeout(()=>p.remove(),800)}
  const slotAt=(x,y)=>(document.elementFromPoint(x,y) as any)?.closest?.('#pgrid [data-slot]');
- function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot]}H.save();H.renderShop()}return r}
+ function doMerge(a,b){const B=lab().board,was=B[b];const r=L.merge(a,b);if(r){AU.sfx(was?(L.lastJackpot>0?'gold':'merge'):'drip');if(was){mergedAt=b;pp=[b,r];if(L.lastJackpot>0)jp=[b,L.lastJackpot]}H.save();H.renderShop()}return r}
  let jp:any=null;
  function tapSlot(i){const B=lab().board;if(sel<0&&!B[i]){doStir(i);return}if(sel<0){if(B[i])sel=i}else if(sel==i)sel=-1;else if(!doMerge(sel,i))sel=B[i]?i:-1;else sel=-1}
  $('room').addEventListener('pointerdown',(e:PointerEvent)=>{const sl=(e.target as any).closest('#pgrid [data-slot]');if(!sl)return;const i=+sl.dataset.slot;

@@ -2,6 +2,7 @@
 import * as C from './core';
 import * as X from './lab2';
 import * as F from './fx';
+import * as AU from './audio';
 const {fmt}=C;
 const lab=()=>C.S.lab;
 let H:any;
@@ -57,7 +58,7 @@ export function html(k){
  if(k=='genome')return `<div class="seq" id="g_seq"><div class="seqtop"><b id="g_job"></b><span id="g_left"></span></div><div class="bar"><i id="g_bar"></i></div>
   <button class="track" id="g_track" data-g2="tap" aria-label="Sequence"><i class="win" id="g_win"></i><i class="cur" id="g_cur"></i><span id="g_hint"></span></button><div class="seqfoot"><span id="g_streak"></span></div></div>
   <h3 class="sub">${svg(helix('#c88bff'),20)} Genes <small>paid with DNA</small></h3>${X.GENES.map(g=>itemRow('g_'+g.k,svg(helix(GCOL[g.k])),g.n).replace('class="buy"',`class="buy" data-gene="${g.k}"`)).join('')}
-  <p class="phint">A gene sequences by itself over time. Tap the strip when the white line is inside the lit window to skip ahead. Hit several in a row for bigger skips.</p>`;
+  <p class="phint">A gene sequences by itself over time. Tap the strip when the white line is inside the lit window to skip ahead. Hit several in a row for bigger skips. Tapping can cut up to half of the time; after that the gene finishes by itself.</p>`;
  if(k=='amber')return `<div class="pstat"><div>${PICK}<b id="a_picks"></b><span id="a_next"></span></div><div><span class="pbest" id="a_look"></span><span id="a_lay"></span></div></div>
   <div class="agrid" id="agrid"></div><button class="btn ghost sm" id="a_new" data-a2="layer">New layer</button>
   <h3 class="sub">${svg(BONE,20,20)} Fossils <small>find 3 bones in one layer</small></h3><div class="specs">${X.SPEC.map(s=>`<div class="spec" id="s_${s.k}">${svg(SPI[s.k],38)}<b>${s.n} <i id="s_${s.k}l"></i></b><small id="s_${s.k}d"></small></div>`).join('')}</div>
@@ -82,7 +83,8 @@ export function upd(k){const l=lab();
  if(k=='genome'){const G=l.gen,job=G.job&&X.GENES.find(x=>x.k==G.job);
   $('g_job').innerHTML=job?`${svg(helix(GCOL[job.k]),18)} Sequencing ${job.n} · Lv ${X.genLv(job.k)+1}`:'Pick a gene to sequence';
   $('g_left').textContent=job?tm(Math.max(0,G.need-G.t)):'';$('g_bar').style.width=job?(G.t/G.need*100).toFixed(1)+'%':'0%';
-  $('g_seq').classList.toggle('idle',!job);$('g_hint').textContent=job?'':'';$('g_streak').innerHTML=job&&G.streak>1?`Streak x${G.streak}`:job?'Tap when the line is in the window':'';
+  const sk=job?Math.min(1,(G.skip||0)/(G.need*X.GEN.skipMax)):0,maxed=job&&sk>=.999;$('g_seq').classList.toggle('idle',!job);$('g_seq').classList.toggle('maxed',!!maxed);$('g_hint').textContent=maxed?'Max boost reached':'';
+  $('g_streak').innerHTML=!job?'':maxed?'The rest sequences by itself':`${G.streak>1?`Streak x${G.streak} · `:''}Boost ${Math.round(sk*100)}%<i class="bk"><b style="width:${(sk*100).toFixed(0)}%"></b></i>`;
   const w=$('g_win');w.style.left=((G.tg-X.GEN.zone/2)*100).toFixed(1)+'%';w.style.width=(X.GEN.zone*100)+'%';
   for(const g of X.GENES){const b=$('g_'+g.k+'b');if(!b)continue;const lv=X.genLv(g.k),max=lv>=g.max;$('g_'+g.k+'l').textContent=lv?'Lv '+lv:'';$('g_'+g.k+'d').textContent=lv?g.d(lv)+(max?' · max':''):'Level 1: '+g.d(1);
    if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else if(G.job){b.innerHTML=G.job==g.k?'Working<small>…</small>':`Busy<small>${fmt(X.geneCost(g))} DNA</small>`;b.disabled=true;fill(b,1,0)}
@@ -117,25 +119,25 @@ export function frame(k,now){const l=lab();
 function pop(el,html,cls=''){if(!el)return;const p=document.createElement('div');p.className='mpop '+cls;p.innerHTML=html;el.appendChild(p);setTimeout(()=>p.remove(),900)}
 export function click(t:any,re:()=>void):boolean{const l=lab();
  if(t.closest('[data-g2="tap"]')){const tr=$('g_track'),c=$('g_cur');if(c&&c._ph!=null)l.gen.ph=((c._ph%2)+2)%2;const r=X.seqTap();if(!r)return true;
-  if(r.ok){F.play(tr,'flash');const b=c.getBoundingClientRect();F.sparks(b.left,b.top+b.height/2,'#c88bff',10,40);pop(tr,`-${tm(r.s!)}${r.streak!>1?` x${r.streak}`:''}`);if(!l.gen.job){F.sparksAt(tr,'#ffd166',24,90);re()}}
+  if((r as any).maxed){F.play(tr,'nope');pop(tr,'Max boost');upd('genome');return true}AU.sfx(r.ok?(l.gen.job?'hit':'fossil'):'miss');if(r.ok){F.play(tr,'flash');const b=c.getBoundingClientRect();F.sparks(b.left,b.top+b.height/2,'#c88bff',10,40);pop(tr,`-${tm(r.s!)}${r.streak!>1?` x${r.streak}`:''}`);if(!l.gen.job){F.sparksAt(tr,'#ffd166',24,90);re()}}
   else F.play(tr,'nope');H.save();upd('genome');return true}
- const ge=t.closest('[data-gene]');if(ge){if(!ge.disabled&&X.startGene(ge.dataset.gene)){H.save();F.sparksAt(ge,'#c88bff',12);upd('genome')}return true}
- const dg=t.closest('[data-dig]');if(dg){const i=+dg.dataset.dig;if(lab().amb.picks<1){F.play(dg,'nope');pop(dg,'No picks');return true}const r=X.dig(i);if(!r)return true;H.save();aShown='';upd('amber');
+ const ge=t.closest('[data-gene]');if(ge){if(!ge.disabled&&X.startGene(ge.dataset.gene)){AU.sfx('card');H.save();F.sparksAt(ge,'#c88bff',12);upd('genome')}return true}
+ const dg=t.closest('[data-dig]');if(dg){const i=+dg.dataset.dig;if(lab().amb.picks<1){F.play(dg,'nope');AU.sfx('nope');pop(dg,'No picks');return true}const r=X.dig(i);if(!r)return true;AU.sfx(r.done?'fossil':r.v?'find':'dig');H.save();aShown='';upd('amber');
   const el=document.querySelector(`[data-dig="${i}"]`) as any;if(el){F.play(el,'merged');if(r.v)F.sparksAt(el,r.v==2?'#efe6d4':'#ffb84d',r.v==3?24:10,r.v==3?80:40);if(r.am)pop(el,`+${fmt(r.am)} ${AMB}`)}
   if(r.done){const sp=X.SPEC.find(s=>s.k==r.sp)!;setTimeout(()=>H.msg(`<h2>${sp.n} complete!</h2><div class="bigico">${svg(SPI[sp.k],72)}</div><p>Level ${X.specLv(sp.k)}: ${sp.d(X.specLv(sp.k))}</p><button class="btn" data-a="close">Keep digging</button>`),350)}return true}
  if(t.closest('[data-a2="layer"]')){X.newLayer();aShown='';H.save();F.play($('agrid'),'flash');upd('amber');return true}
- const tl=t.closest('[data-tool]');if(tl){if(!tl.disabled&&X.buyTool(tl.dataset.tool)){H.save();F.sparksAt(tl,'#ffb84d',10);if(tl.dataset.tool=='sonar')aShown='';upd('amber')}return true}
- if(t.closest('[data-m2="vent"]')){X.vent();const b=$('m_vent');F.play(b,'flash');F.sparksAt($('m_liq'),'#9be37c',6,30);upd('mutagen');return true}
- if(t.closest('[data-m2="bottle"]')){const v=X.bottle();if(v){pop($('m_tube'),`+${fmt(v)}`);H.save()}upd('mutagen');return true}
- const se=t.closest('[data-ser]');if(se){if(!se.disabled&&X.buySerum(se.dataset.ser)){H.save();F.sparksAt(se,'#9be37c',10);upd('mutagen')}return true}
- const pl=t.closest('[data-pl]');if(pl){if(pl.disabled)return true;const c=$('p2_cur');if(c&&c._ph!=null)l.pan.ph=((c._ph%2)+2)%2;const r=X.launchPod(pl.dataset.pl);if(r){H.save();F.sparksAt(pl,'#b9a6ff',16,70);pop($('p2_q').parentElement,`${X.AIMQ[r.q].n}! ${tm(r.t)}`,'q'+r.q);H.renderShop?.();upd('pansp')}return true}
+ const tl=t.closest('[data-tool]');if(tl){if(!tl.disabled&&X.buyTool(tl.dataset.tool)){AU.sfx('buy');H.save();F.sparksAt(tl,'#ffb84d',10);if(tl.dataset.tool=='sonar')aShown='';upd('amber')}return true}
+ if(t.closest('[data-m2="vent"]')){X.vent();AU.sfx('vent');const b=$('m_vent');F.play(b,'flash');F.sparksAt($('m_liq'),'#9be37c',6,30);upd('mutagen');return true}
+ if(t.closest('[data-m2="bottle"]')){const v=X.bottle();if(v){AU.sfx('bottle');pop($('m_tube'),`+${fmt(v)}`);H.save()}upd('mutagen');return true}
+ const se=t.closest('[data-ser]');if(se){if(!se.disabled&&X.buySerum(se.dataset.ser)){AU.sfx('buy');H.save();F.sparksAt(se,'#9be37c',10);upd('mutagen')}return true}
+ const pl=t.closest('[data-pl]');if(pl){if(pl.disabled)return true;const c=$('p2_cur');if(c&&c._ph!=null)l.pan.ph=((c._ph%2)+2)%2;const r=X.launchPod(pl.dataset.pl);if(r){AU.sfx('launch');H.save();F.sparksAt(pl,'#b9a6ff',16,70);pop($('p2_q').parentElement,`${X.AIMQ[r.q].n}! ${tm(r.t)}`,'q'+r.q);H.renderShop?.();upd('pansp')}return true}
  return false}
 
 /* watcher: spills and landings */
 let lastSpill=0;
 export function tick2(open){X.LIVE.mut=open=='mutagen'&&!document.hidden;
- if(X.spilled&&X.spilled!=lastSpill){lastSpill=X.spilled;if(open=='mutagen'){const t=$('m_tube');F.play(t,'nope');pop(t,'Spilled!','bad')}}
- const ld=X.takeLanded();if(ld.length&&H&&!H.modalOn()){const names=ld.map(p=>X.PLANETS.find(x=>x.k==p.k)!.n);H.toast?.(`Pod landed on ${names.join(', ')}`)}}
+ if(X.spilled&&X.spilled!=lastSpill){lastSpill=X.spilled;AU.sfx('spill');if(open=='mutagen'){const t=$('m_tube');F.play(t,'nope');pop(t,'Spilled!','bad')}}
+ const ld=X.takeLanded();if(ld.length)AU.sfx('land');if(ld.length&&H&&!H.modalOn()){const names=ld.map(p=>X.PLANETS.find(x=>x.k==p.k)!.n);H.toast?.(`Pod landed on ${names.join(', ')}`)}}
 
 /* first-time popups */
 const INTRO:any={
