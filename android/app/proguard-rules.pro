@@ -27,3 +27,6 @@
 # Readable crash stacks in Play Console (Android vitals).
 -keepattributes SourceFile,LineNumberTable
 -dontwarn com.google.errorprone.annotations.**
+
+# Firebase auth plugin: only Google sign-in is bundled; the Facebook handler is never used
+-dontwarn com.facebook.**
