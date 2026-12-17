@@ -1,0 +1,52 @@
+rules_version = '2';
+// Mutate: cloud saves and rankings. Paste into Firebase console > Firestore > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // weeks run Monday 00:00 UTC to Monday (1970-01-05 was a Monday)
+    function nowMs() { return request.time.toMillis(); }
+    function week() { return int(math.floor((nowMs() - 345600000) / 604800000)); }
+    function weekStartMs() { return week() * 604800000 + 345600000; }
+    // basic anti-cheat: a score may grow by at most 400 points plus 2 per second since the last write
+    function cap(sinceMs) { return 400 + 2 * ((nowMs() - sinceMs) / 1000); }
+
+    function okEntry(d) {
+      return d.keys().hasOnly(['n', 'c', 's', 't', 'b', 'e'])
+        && d.n is string && d.n.size() >= 2 && d.n.size() <= 24 && !d.n.matches('.*[<>&"`\\\\].*')
+        && d.c is string && d.c.matches('^([A-Z]{2})?$')
+        && d.s is int && d.s >= 0 && d.s <= 2000000
+        && d.b is int && d.b >= 0 && d.b <= 3
+        && d.e is int && d.e >= 1 && d.e <= 10
+        && d.t == request.time;
+    }
+    // board ids: a_W (all time, world), a_RS (all time, Serbia), w2920_W (this week, world), w2920_RS ...
+    function okBoard(board, d) {
+      let parts = board.split('_');
+      return board.matches('^(a|w[0-9]+)_([A-Z]{2}|W)$')
+        && (parts[0] == 'a' || parts[0] == 'w' + string(week()))
+        && (parts[1] == 'W' || parts[1] == d.c);
+    }
+    function okGain(board, d) {
+      return resource == null
+        ? (board.split('_')[0] == 'a' ? d.s <= 150000 : d.s <= cap(weekStartMs()))
+        : (request.time > resource.data.t + duration.value(60, 's')
+           && d.s <= resource.data.s + cap(resource.data.t.toMillis()));
+    }
+
+    match /boards/{board}/e/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && okEntry(request.resource.data)
+        && okBoard(board, request.resource.data)
+        && okGain(board, request.resource.data);
+    }
+
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['save', 'at', 'era', 'sc', 'dev', 'v'])
+        && request.resource.data.save is string && request.resource.data.save.size() < 900000
+        && request.resource.data.at == request.time;
+    }
+  }
+}

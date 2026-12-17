@@ -9,12 +9,19 @@ a{color:#7fd8ff}p,li{color:#d4efe9}.muted{color:#93c9c0;font-size:14px}
 table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid #14636a;padding:8px;text-align:left;vertical-align:top}th{background:#0b4a50}
 </style></head><body><main>
 <h1>Privacy Policy for Mutate</h1>
-<p class="muted">Developer: Slobx Games · App: Mutate (com.mutate.idle) · Last updated: December 16, 2026</p>
+<p class="muted">Developer: Slobx Games · App: Mutate (com.mutate.idle) · Last updated: December 17, 2026</p>
 
-<p>Mutate is an idle evolution game for Android. This policy explains what information is handled when you play it. In short: we do not ask you to create an account, we do not collect your name or contact details inside the app, and your game progress stays on your device. The game shows optional ads through Google AdMob, and Google collects some device data to serve those ads.</p>
+<p>Mutate is an idle evolution game for Android. This policy explains what information is handled when you play it. In short: you can play without an account. The game keeps a small anonymous game account for the rankings, and if you choose to sign in with Google, a copy of your game progress is kept in the cloud so you can move to a new phone. We never show your Google name to other players. The game shows optional ads through Google AdMob, and Google collects some device data to serve those ads.</p>
 
 <h2>1. Information we collect ourselves</h2>
-<p>None that leaves your device. Your game progress, settings and purchase status are saved only in the app's local storage on your phone. We have no servers and no user accounts, and we cannot see your save.</p>
+<p>Your game progress, settings and purchase status are saved in the app's local storage on your phone. In addition, the game uses Google Firebase (Firebase Authentication and Cloud Firestore, run by Google) for two features:</p>
+<table>
+<tr><th>Feature</th><th>What is stored</th><th>Why</th></tr>
+<tr><td>Rankings (on by default, can be turned off)</td><td>A random anonymous account ID, the game name you play under (a made-up name such as "Swift Amoeba 42" that you can change), your country, your Evolution score, your highest era and any ranking badges.</td><td>To show the Country and World rankings, which other players can see. Your country comes from your phone's region setting (not GPS or your IP address) and you can change it.</td></tr>
+<tr><td>Cloud save (only if you tap <i>Sign in with Google</i>)</td><td>Your Google account ID and email address (used only to sign you in and shown only to you), a copy of your game progress, your highest era and score, the time of the last save and a random ID for your phone.</td><td>So you can keep your progress and continue on another phone.</td></tr>
+</table>
+<p>Firebase also processes technical data such as your IP address to run these services and protect them against abuse; see <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a>. Data is stored on Google Cloud servers, which may be outside your country. We do not use this data for advertising, and other players only ever see your game name, country, score, era and badges.</p>
+<p>You can hide yourself from the rankings at any time with the eye button on the Rankings screen; this removes your entries.</p>
 
 <h2>2. Advertising (Google AdMob)</h2>
 <p>Mutate shows <b>rewarded video ads</b> only when you choose to watch one (for example to double an offline reward). The ads are provided by Google AdMob (Google Mobile Ads SDK). To show and measure ads and to prevent fraud, Google may automatically collect and process:</p>
@@ -35,16 +42,17 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid 
 <p>If you tap <i>Send feedback</i>, your own email app opens with a pre-filled message to slobx.dev@gmail.com. It includes the game version, your current era, your device's browser/system description and recent game error messages, so we can fix problems. Nothing is sent unless you press send yourself. If you email us, we receive your email address and message and use them only to reply and improve the game. We do not sell or share them, and you can ask us to delete them at any time.</p>
 
 <h2>5. Data sharing and selling</h2>
-<p>We do not sell personal information. Apart from the ad data that Google collects as described in section 2, and purchase processing by Google Play, no data is shared with third parties.</p>
+<p>We do not sell personal information. Apart from the ad data that Google collects as described in section 2, purchase processing by Google Play, and Google Firebase storing the ranking and cloud save data for us (section 1), no data is shared with third parties.</p>
 
 <h2>6. Children</h2>
 <p>Mutate is intended for players aged 13 and over and is not directed at children under 13. We do not knowingly collect personal information from children. If you believe a child has sent us personal information, contact us and we will delete it.</p>
 
-<h2>7. Data retention and deletion</h2>
+<h2 id="delete">7. Data retention and deletion</h2>
+<p><b>Deleting your account and cloud data.</b> In the game, open the menu, tap <i>Cloud save</i>, then <i>Delete cloud data</i> (tap twice). This deletes your cloud save, your ranking entries and your account at once. You can also email <a href="mailto:slobx.dev@gmail.com?subject=Mutate%20delete%20my%20data">slobx.dev@gmail.com</a> with the subject "Mutate delete my data" and the game name shown on your Rankings screen; we delete everything within 30 days. Otherwise your cloud save and ranking entries are kept until you delete them or the game is shut down.</p>
 <p>Your game data stays on your device until you delete it. You can erase it with <i>Restart</i> in the game menu (tap it twice), by clearing the app's storage in Android settings, or by uninstalling the app. Data collected by Google for advertising is kept according to Google's policies. Feedback emails are deleted on request.</p>
 
 <h2>8. Security</h2>
-<p>All network traffic from the ad and billing services uses encrypted connections (TLS). The app does not request access to your contacts, photos, camera, microphone or precise location.</p>
+<p>All network traffic from the ad, billing, ranking and cloud save services uses encrypted connections (TLS). The app does not request access to your contacts, photos, camera, microphone or precise location.</p>
 
 <h2>9. Changes to this policy</h2>
 <p>If this policy changes, the new version will be posted on this page with a new "Last updated" date.</p>

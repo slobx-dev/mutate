@@ -60,7 +60,8 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
  S.lab=Object.assign(freshLab(),{mv:0},S.lab||{});migrateLab();S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});
- for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0)}
+ for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
+ lifeInit()}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
@@ -237,7 +238,7 @@ export const unlockedFor=(list,i)=>i===0||lv(list[i-1])>0||S[TOT[CUR.indexOf(lis
 export const PEXP={e:1/3};
 export const ptsGain=i=>Math.max(0,Math.floor((S.run[i]/EP[i].base)**PEXP.e*X.genePts()));
 export const canPrestige=i=>S.era>i&&ptsGain(i)>=1;
-export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.resets[i]++;S.run[i]=0;S[CUR[i]]=0;
+export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.resets[i]++;S.ach.pr=(S.ach.pr||0)+1;S.run[i]=0;S[CUR[i]]=0;
  for(const gg of ERAS[i])S.lv[gg.id]=0;
  if(i==0){const keepCells=S.era>=2;S.cells=keepCells?Math.max(GOAL,S.cells>=GOAL?GOAL:S.cells):startCells();S.div=keepCells?10:0;if(keepCells)S.cells=GOAL}
  return g}
@@ -301,7 +302,7 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach};
+export function bigBang(){const g=cptsGain();if(!g)return 0;S.ach.bb=(S.ach.bb||0)+1;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
@@ -314,7 +315,7 @@ export const FOSSILS=[
  {k:'fEcho',n:'Deep roots',d:'Each DNA Echo gives +5% more',c:4},
  {k:'fSkip',n:'Living fossil',d:'Every run starts in the Colony era with 1,024 cells',c:6}];
 export function buyFossil(k){const f=FOSSILS.find(x=>x.k==k);if(!f)return false;const l=S.fshop[k]||0;const max=k=='fEcho'?4:1;if(l>=max||S.fossils-S.fossilSpent<f.c)return false;S.fossilSpent+=f.c;S.fshop[k]=l+1;return true}
-export function massExtinct(){const g=fossilGain();if(!g)return 0;const keep:any={};for(const k of DEEP)keep[k]=S[k];
+export function massExtinct(){const g=fossilGain();if(!g)return 0;S.ach.me=(S.ach.me||0)+1;const keep:any={};for(const k of DEEP)keep[k]=S[k];
  Object.assign(keep,{lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,seenLineage:S.seenLineage,extinctions:S.extinctions,bestRun:S.bestRun});keep.fossils+=g;keep.massExt++;
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* where a new run starts */
@@ -343,7 +344,7 @@ export const TREE=[
 export function buyTree(k){const t=TREE.find(x=>x.k==k);if(!t||has(k)||S.echoes-S.echoSpent<t.c)return false;S.echoSpent+=t.c;S.tree[k]=1;if(k=='head'&&S.era==1&&S.cells<4)S.cells=4;return true}
 /* extra Echoes from the post-Extinction ad bonus */
 export function addEchoes(n){S.echoes+=n}
-export function extinct(){const g=echoGain();const keep:any={};for(const k of META)keep[k]=S[k];
+export function extinct(){const g=echoGain();S.ach.ex=(S.ach.ex||0)+1;const keep:any={};for(const k of META)keep[k]=S[k];
  const run=(Date.now()-S.runStart)/1000;keep.bestRun=keep.bestRun?Math.min(keep.bestRun,run):run;keep.echoes+=g;keep.extinctions++;keep.runStart=Date.now();keep.lineage='';
  S=fresh();Object.assign(S,keep);const rs=keep.runStart;startRun();S.runStart=rs;return g}
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
@@ -504,3 +505,11 @@ export const starM=()=>1+STAR_PER*stars();
 export function checkSteps(){const got:any[]=[];if(!S.ach.steps)S.ach.steps={};
  for(let i=0;i<S.era;i++)for(const st of STEPS(i)){if(stepDone(i,st.k)||!st.ok())continue;S.ach.steps[i+st.k]=1;const v=INC[i]()*120;if(v>0)gainE(i,v);got.push({i,st,v,star:starOf(i)})}
  return got}
+
+/* ===== Evolution score: one number for the rankings. It only goes up, survives every reset,
+   and grows on a log scale so a new player can still climb a weekly board. ===== */
+function lifeInit(){const a=S.ach;if(!a.best)a.best=Array(NE).fill(0);while(a.best.length<NE)a.best.push(0);
+ if(a.pr==null)a.pr=S.resets.reduce((x,y)=>x+y,0);if(a.ex==null)a.ex=S.extinctions||0;if(a.me==null)a.me=S.massExt||0;if(a.bb==null)a.bb=S.bigBangs||0}
+export function evoScore(){lifeInit();const a=S.ach;let sc=0;
+ for(let i=0;i<NE;i++){a.best[i]=Math.max(a.best[i]||0,S[TOT[i]]||0);sc+=Math.floor(100*Math.log10(1+a.best[i]))}
+ return Math.max(0,Math.floor(sc+300*(a.maxEra-1)+20*a.pr+200*a.ex+1500*a.me+5000*a.bb+5*achN()))}

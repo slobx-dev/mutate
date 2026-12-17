@@ -2,5 +2,15 @@
   "appId": "com.mutate.idle",
   "appName": "Mutate",
   "webDir": "dist",
-  "android": { "backgroundColor": "#04232a" }
+  "android": {
+    "backgroundColor": "#04232a"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
 }
