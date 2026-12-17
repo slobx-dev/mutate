@@ -10,7 +10,7 @@ export const NATIVE=Capacitor.isNativePlatform();
    so we never click our own real ads. Only a release build (VITE_RELEASE=1) shows real ads. */
 export const AD_UNIT='ca-app-pub-6023063381636762/2868127799';
 export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
-export const ADS_PER_DAY=15;
+export const ADS_PER_DAY=Infinity; // no daily limit
 export const AD_BOOST_H=.25,AD_BOOST_MAX_H=2,WARP_H=4;
 
 export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string};
@@ -30,13 +30,13 @@ export const PRODUCTS:Product[]=[
 export const SKINS:any={gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)'},neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)'},void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)'}};
 
 const KEY='mutate_store';
-export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{}};
+export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
 function loadSt(){try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}}
 export function saveSt(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 export const owns=id=>!!st.owned[id];
 export function applyPerks(){C.perks.x2=owns('mutate_supporter')?1:0;C.perks.lucky=owns('mutate_lucky')?1:0;C.perks.off=owns('mutate_offline')?1:0;C.perks.auto=owns('mutate_auto')?1:0;C.perks.adUntil=st.adUntil||0}
 const today=()=>new Date().toISOString().slice(0,10);
-export const adsLeft=()=>st.adDay==today()?Math.max(0,ADS_PER_DAY-st.adCount):ADS_PER_DAY;
+export const adsLeft=()=>ADS_PER_DAY;
 export const supporter=()=>!!st.owned.mutate_supporter;
 export const ownsSkin=k=>k=='gold'?!!st.owned.mutate_starter:!!st.owned['skin_'+k];
 export const price=p=>st.prices[p.id]||(NATIVE?'Buy':p.test);
@@ -56,11 +56,11 @@ export async function init(){loadSt();applyPerks();if(!NATIVE)return;
   if(ci.isConsentFormAvailable&&ci.status==AdmobConsentStatus.REQUIRED)await AdMob.showConsentForm();
   privacyNeeded=String(ci.privacyOptionsRequirementStatus)=='REQUIRED';
   loadAd()}catch(e){}
- try{const {products}=await NativePurchases.getProducts({productIdentifiers:PRODUCTS.map(p=>p.id),productType:PURCHASE_TYPE.INAPP});
+ try{const {products}=await bq(()=>NativePurchases.getProducts({productIdentifiers:PRODUCTS.map(p=>p.id),productType:PURCHASE_TYPE.INAPP}));
   for(const p of products)st.prices[p.identifier]=p.priceString;saveSt()}catch(e){}
  restore(true).then(n=>{if(n)hook(n)});
  /* a pending purchase can finish while the game is in the background: check again when the player comes back */
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&pending().length)restore(true).then(n=>{if(n)hook(n)})})}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&(pending().length||st.fin.length))restore(true).then(n=>{if(n)hook(n)})})}
 let hook=(n:number)=>{};
 /* the UI sets this to show a "purchase arrived" message */
 export function onRestored(f:(n:number)=>void){hook=f}
@@ -97,6 +97,28 @@ export function claimDaily(x=1){const n=dailyNext();if(!n)return null;const r=DA
  st.dDay=dayKey();st.dStreak=n;saveSt();return {n,r,v}}
 export function useWarp(){if(st.warps<1)return null;st.warps--;saveSt();const s=WARP_H*3600;const v=C.INC.map(f=>f()*s);v.forEach((x,i)=>{if(x)C.gainE(i,x)});return v}
 
+/* The billing plugin keeps one Google Play connection, and every call opens a new one and closes the last,
+   so native billing calls must run one at a time. */
+let bqp:Promise<any>=Promise.resolve();
+function bq<T>(f:()=>Promise<T>):Promise<T>{const r=bqp.then(f,f);bqp=r.catch(()=>{});return r}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* Finish a purchase with Google Play: consume a consumable (so it can be bought again), acknowledge anything else.
+   Google refunds a purchase that is not finished (3 days, or 5 minutes for test cards).
+   The plugin's own auto-finish closes its connection before Google answers, so we do it ourselves
+   and keep the token in st.fin until Google confirms, retrying on start and resume. */
+async function finish(tok:string,cons:boolean){
+ if(!st.fin.some(f=>f.tok==tok)){st.fin.push({tok,cons});saveSt()}
+ for(let k=0;k<3;k++){
+  try{await bq(()=>cons?NativePurchases.consumePurchase({purchaseToken:tok}):NativePurchases.acknowledgePurchase({purchaseToken:tok}));
+   st.fin=st.fin.filter(f=>f.tok!=tok);saveSt();return true}
+  catch(e:any){const m=String(e?.message||e);
+   /* already done earlier, or Google no longer knows it: nothing left to finish */
+   if(/already|not owned|ITEM_NOT_OWNED|invalid|not found/i.test(m)){st.fin=st.fin.filter(f=>f.tok!=tok);saveSt();return true}
+   await wait(1500*(k+1))}}
+ return false}
+async function finishAll(){for(const f of [...st.fin])await finish(f.tok,f.cons)}
+
 /* Give the player what they bought. tok: the Google Play purchase token, so one purchase is never granted twice. */
 function grant(id,tok?:string){const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;
  if(tok){if(st.toks.includes(tok))return false;st.toks.push(tok);if(st.toks.length>60)st.toks=st.toks.slice(-60)}
@@ -109,13 +131,13 @@ export const pending=()=>Object.keys(st.pend).filter(id=>Date.now()-st.pend[id]<
 export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return 'Unknown item';
  if(!p.cons&&st.owned[id])return 'Already owned';
  if(!NATIVE){grant(id);return 'ok'}
- try{const t:any=await NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:!!p.cons,quantity:1});
-  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){grant(id,t?.purchaseToken);return 'ok'}
+ try{const t:any=await bq(()=>NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:false,autoAcknowledgePurchases:false}));
+  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!p.cons);return 'ok'}
   st.pend[id]=Date.now();saveSt();return 'pending'}
  catch(e:any){const m=String(e?.message||e);
   if(/pending/i.test(m)){st.pend[id]=Date.now();saveSt();return 'pending'}
   if(/cancel/i.test(m))return 'cancel';
-  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]?'ok':m}
+  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons?'ok':m}
   if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return 'Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.';
   if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return 'This item is not available yet. Try again later.';
   return m}}
@@ -125,12 +147,12 @@ export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id)
    Returns how many items were added. */
 let checking=false;
 export async function restore(quiet=false):Promise<number>{if(!NATIVE||checking)return 0;checking=true;let n=0;
- try{const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP});
+ try{await finishAll();const {purchases}=await bq(()=>NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP}));
   for(const t of purchases as any[]){const p=PRODUCTS.find(x=>x.id==t.productIdentifier);if(!p)continue;
    if(t.purchaseState&&t.purchaseState!='1'){st.pend[p.id]=st.pend[p.id]||Date.now();continue}
    const tok=t.purchaseToken||t.transactionId;
-   if(p.cons){if(grant(p.id,tok))n++;if(tok)try{await NativePurchases.consumePurchase({purchaseToken:tok})}catch(e){}}
+   if(p.cons){if(grant(p.id,tok))n++;if(tok)await finish(tok,true)}
    else{const had=st.owned[p.id]&&(p.grants||[]).every(g=>st.owned[g]);if(!had){grant(p.id,tok);n++}
-    if(tok&&t.isAcknowledged===false)try{await NativePurchases.acknowledgePurchase({purchaseToken:tok})}catch(e){}}}
+    if(tok&&t.isAcknowledged!==true)await finish(tok,false)}}
   saveSt();applyPerks()}catch(e){}
  checking=false;return n}

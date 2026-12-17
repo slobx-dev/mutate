@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.20.1';
+export const VER='0.20.2';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -557,7 +557,7 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin);
  return `<h2>${ic('bag')} Shop</h2>${M.NATIVE?'':'<p class="odds"><b style="color:#ffd166">Test mode</b> · free in the browser</p>'}
  ${pend.length?`<p class="odds">${ic('clock')} Waiting for Google Play to confirm a payment. It arrives by itself.</p>`:''}
- <div class="shopsec">${ic('play')} Free · ${left}/${M.ADS_PER_DAY} today</div><div class="muts nomax">
+ <div class="shopsec">${ic('play')} Free</div><div class="muts nomax">
  ${free('boost','bolt','x2 income · 15 min',C.adBoostOn()?`${ic('clock')} ${tm((C.perks.adUntil-Date.now())/1000)}`:'')}
  ${free('mut','dna','Mutation now','')}
  ${free('cap','gift','+'+CAP_MIN+' min of income','')}</div>
