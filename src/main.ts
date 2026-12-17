@@ -15,6 +15,7 @@ import * as CU from './cloudui';
 import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
+if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
 import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
