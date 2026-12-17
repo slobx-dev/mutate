@@ -10,11 +10,12 @@ import * as HP from './help';
 import {labOffline} from './lab';
 import * as X from './lab2';
 import * as AU from './audio';
+import {App as CapApp} from '@capacitor/app';
 import * as CU from './cloudui';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.22.0';
+export const VER='0.23.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -183,7 +184,7 @@ function renderShop(){const s=S();
   b.innerHTML=`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`;b.disabled=have<c;fill(b,c,have);
   $('l_'+g.id).textContent=l?'Lv '+l:'';
   if(l){const sy=C.synM(g);$('p_'+g.id).textContent=`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`}
-  const nm=nextMile(l),pm=l>=200?Math.floor(l/100)*100:[0,25,50,100].filter(x=>x<=l).pop();$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
+  const nm=nextMile(l),pm=C.prevMile(l);$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
  const db=$('b_div');if(db){const dc=C.divCost();if(s.era==1&&s.cells>=C.GOAL){db.textContent='Evolve';db.disabled=false;fill(db,1,1)}else{db.innerHTML=`x${s.divX}<br>${fmt(dc)}${need(dc,s.nut)}`;db.disabled=s.nut<dc;fill(db,dc,s.nut)}}
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
   if(s[d]){const ev=(d=='done2'&&s.era==2)||(d=='done3'&&s.era==3);gb.textContent=ev?'Evolve':'Done';gb.disabled=!ev;fill(gb,1,1)}else{gb.innerHTML=`${fmt(G)}${need(G,s[cur])}`;gb.disabled=s[cur]<G;fill(gb,G,s[cur])}}
@@ -376,7 +377,15 @@ function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
  $('mut').classList.toggle('ready',!!s.evoReady)}
 let evoWas=false;
 let lastT=performance.now(),acc=0,acc2=0;
-setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
+/* away tracking. The game stops while the app is hidden; on return the time away is paid as offline income
+   (with the x2 ad offer). Three signals, whichever comes first: Android pause/resume, page visibility,
+   and a wall-clock gap in this loop (the WebView can freeze timers without telling us). */
+let hiddenAt=0,lastWall=Date.now();
+function goAway(){if(hiddenAt)return;hiddenAt=Date.now();save()}
+function comeBack(){if(!hiddenAt)return;const away=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();lastWall=Date.now();returned(away)}
+setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hiddenAt){lastT=performance.now();return}
+ {const w=Date.now(),gap=(w-lastWall)/1000;lastWall=w;if(gap>5){lastT=performance.now();returned(gap);return}}
+ const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
  const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy();abShow()}},100);
 /* auto-taps: a chip says how many, and small taps pop on the creature so you can see them work */
 let autoAcc=0;
@@ -387,8 +396,8 @@ function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=n>0;ch.style.d
  const p=document.createElement('div');p.className='pop auto';p.innerHTML=`${HAND}+${fmt(v)}`;p.style.left=(b.width/2+Math.cos(a)*d*1.4-20)+'px';p.style.top=(b.height/2+Math.sin(a)*d-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);
  pulse=Math.max(pulse,.35);ch.classList.remove('tick');void ch.offsetWidth;ch.classList.add('tick')}
 const HAND=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-2 4 V-8 a2 2 0 0 1 4 0 V1 M2 -1 a2 2 0 0 1 4 0 V3 M6 1 a2 2 0 0 1 4 0 V5 q0 6 -7 7 h-2 q-4 0 -7 -5 l-3 -5 a2 2 0 0 1 3 -2 l3 3"/></svg>`;
-function save(){S().last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S()))}catch(e){}}
-setInterval(save,10000);addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+function save(){S().last=hiddenAt||Date.now();try{localStorage.setItem(KEY,JSON.stringify(S()))}catch(e){}}
+setInterval(save,10000);addEventListener('pagehide',()=>goAway());
 
 /* modals */
 function msg(html,noX=false){$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
@@ -537,10 +546,18 @@ function feedbackLink(){const s=S();let errs:string[]=[];try{errs=JSON.parse(loc
 let offV:number[]=[];
 /* welcome back: runs on start, and also when the app comes back from the background
    (Android pauses the game there, so without this a backgrounded app earned nothing and showed no x2 offer) */
-function welcomeBack(){const s=S(),away=(Date.now()-s.last)/1000;if(s.total>0&&away>60){const v=C.offline(away);const cul=labOffline(away);
- if(v.some(x=>x>0))msg(`<h2>Welcome back</h2><p>${ic('clock')} ${tm(away)} away</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
+/* short gaps (an ad, a quick app switch) just catch up quietly; longer ones get the welcome back screen */
+function returned(away){if(away<=0)return;if(away<60||!(S().total>0)){for(let t=0;t<away;t+=1)C.tick(Math.min(1,away-t));save();hud();return}welcomeBack(away);save();hud();renderShop()}
+let offCul=0;
+function welcomeBack(away=(Date.now()-S().last)/1000){const s=S();if(s.total>0&&away>60){const v0=C.offline(away);const cul0=labOffline(away);
+ /* still unclaimed from an earlier return: add them up into one screen */
+ if(!(modalOn()&&document.querySelector('#msg [data-off]'))){offV=[];offCul=0}
+ const v=v0.map((x,k)=>x+(offV[k]||0)),cul=cul0+offCul;offCul=cul;
+ if(v.some(x=>x>0))msg(`<h2 data-off>Welcome back</h2><p>${ic('clock')} ${tm(away)} away</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
 welcomeBack();
-addEventListener('visibilitychange',()=>{if(!document.hidden){welcomeBack();save();hud();renderShop()}});
+addEventListener('visibilitychange',()=>{if(document.hidden)goAway();else if(!pausedNative)comeBack()});
+let pausedNative=false;
+if(M.NATIVE){CapApp.addListener('pause',()=>{pausedNative=true;goAway()});CapApp.addListener('resume',()=>{pausedNative=false;comeBack()})}
 renderShop();hud();
 if(S().migrated){delete S().migrated;save();msg(`<h2>New balance</h2><p>This version changes how fast the game plays, so your old save was reset. Mutations now come on a timer, and every era has its own prestige.</p><button class="btn" data-a="close">Start evolving</button>`)}
 else if(S().era==1&&S().cells>=C.GOAL&&!modalOn())setTimeout(win,600);

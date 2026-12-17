@@ -5,7 +5,7 @@ import {S,PACE} from './core';
 import * as X from './lab2';
 export {freshLab} from './core';
 
-export const LAB={drip:60,slots0:12,prod:.1,prodG:2.5,bestB:1.03,dnaPerMerge:1,off:0,goldP:.01,goldX:3,jackpot:300,codexP:.02};
+export const LAB={drip:60,slots0:12,prod:.1,prodG:2.5,bestB:1.015,dnaPerMerge:1,off:0,goldP:.01,goldX:3,jackpot:300,codexP:.02,moldT:300,moldTaps:3,mileDna:4};
 const L=()=>S.lab;
 
 /* names for strain levels (shown on the board and as "best strain") */
@@ -18,7 +18,7 @@ export const SYM=[
  {k:'film',n:'Biofilm',t:'Golden cells',ic:'star',d:l=>`Golden cells appear ${pct(.05*l)} more often`,rec:5,c:150,g:2.8,max:20},
  {k:'tard',n:'Tardigrade',t:'Offline',ic:'clock',d:l=>`Offline time limit +${offH(l)}h`,rec:15,c:60,g:2.2,max:16},
  {k:'plas',n:'Plasmid',t:'Mutations',ic:'dna',d:l=>`Mutations come ${pct(.02*l)} faster`,rec:30,c:100,g:2.5,max:25},
- {k:'mito',n:'Mitochondria',t:'Income',ic:'bolt',d:l=>`All era income ${pct(.015*l)}`,rec:60,c:80,g:1.9,max:999},
+ {k:'mito',n:'Mitochondria',t:'Income',ic:'bolt',d:l=>`All era income ${pct(.01*l)}`,rec:60,c:80,g:1.9,max:999},
  {k:'slime',n:'Slime mold',t:'Auto-taps',ic:'auto',d:l=>`+${+(.25*l).toFixed(2)} auto-taps per second`,rec:120,c:400,g:2.7,max:20}];
 const partD=l=>.985**l,offH=l=>+(.5*l).toFixed(1);
 /* what the symbionts give the main game (read by core.ts) */
@@ -26,7 +26,14 @@ export const symPart=()=>L().mic?partD(symLv('gut')):1;
 export const symGold=()=>L().mic?1+.05*symLv('film'):1;
 export const symOffH=()=>L().mic?offH(symLv('tard')):0;
 export const symEvo=()=>L().mic?1+.02*symLv('plas'):1;
-export const symAuto=()=>L().mic&&recruited('slime')?.25*symLv('slime'):0;
+export const symAuto=()=>L().mic&&recruited('slime')?.25*symLv('slime')*(pairOn('swarm')?1.25:1):0;
+/* symbiont pairs: two symbionts that both reach level 10 unlock a bonus together */
+export const PAIRS=[
+ {k:'meta',n:'Metabolism',a:'gut',b:'mito',d:'All era income +5%',need:10},
+ {k:'swarm',n:'Swarm',a:'film',b:'slime',d:'Auto-taps +25%',need:10},
+ {k:'dorm',n:'Deep sleep',a:'tard',b:'plas',d:'Offline income +10 points',need:10}];
+export const pairOn=k=>{const p=PAIRS.find(x=>x.k==k)!;return !!L().mic&&recruited(p.a)&&recruited(p.b)&&symLv(p.a)>=p.need&&symLv(p.b)>=p.need};
+export const pairSleep=()=>pairOn('dorm')?.1:0;
 export const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
 export const symLv=k=>L().sym[k]||0;
 export const recruited=k=>!!L().rec[k]||k=='gut';
@@ -56,6 +63,7 @@ export const DUP=[
  {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:300,g:3.2,max:12},
  {k:'auto',n:'Magnetic stirrer',d:l=>l?`Stirs the dish by itself every ${+(10/l).toFixed(1)}s`:'Stirs the dish by itself',c:300,g:3,max:5},
  {k:'seed',n:'Strong spores',d:l=>`${Math.round(4*l)}% of strains arrive one level higher`,c:150,g:2.2,max:20},
+ {k:'base',n:'Starter strain',d:l=>`New strains arrive at Lv ${1+l}`,c:2000,g:8,max:8},
  {k:'pip',n:'Auto pipette',d:l=>l?`Merges a pair by itself every ${Math.round(60/l)}s`:'Merges pairs by itself',c:800,g:3,max:10}];
 export const upLv=k=>(L().up&&L().up[k])||0;
 export const upCost=u=>u.c*u.g**upLv(u.k);
@@ -75,33 +83,41 @@ export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
 export const dripRate=()=>(1+.1*(S.era-1))*(1+.15*upLv('warm')); // your era speeds up the drip
 export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
-export const full=()=>L().board.every(x=>x>0);
+export const full=()=>L().board.every((x,i)=>x>0||moldAt(i));
 export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};
-function drop(rng){const b=L().board,e:number[]=[];b.forEach((x,i)=>{if(!x)e.push(i)});if(!e.length)return-1;const i=e[Math.floor(rng()*e.length)];b[i]=rng()<.04*upLv('seed')?2:1;fixBoard();L().gold[i]=rng()<LAB.goldP*X.ambGold()?1:0;if(L().gold[i])L().golds=(L().golds||0)+1;if(b[i]>L().best)L().best=b[i];return i}
+export const baseLv=()=>1+upLv('base');
+function drop(rng){const b=L().board,e:number[]=[];b.forEach((x,i)=>{if(!x&&!moldAt(i))e.push(i)});if(!e.length)return-1;const i=e[Math.floor(rng()*e.length)];b[i]=baseLv()+(rng()<.04*upLv('seed')?1:0);fixBoard();L().gold[i]=rng()<LAB.goldP*X.ambGold()?1:0;if(L().gold[i])L().golds=(L().golds||0)+1;if(b[i]>L().best)L().best=b[i];return i}
 /* merge strain at a into b (same level), or move it to an empty slot */
 /* a golden strain merged with a plain one cashes in: 5 minutes of Culture at once. Two golden ones stay golden */
-export let lastJackpot=0;
+export let lastJackpot=0,lastMile=0;
 export function merge(a,b){const l=L(),B=l.board,G=l.gold||(l.gold=[]);if(a==b||!B[a])return false;
- if(!B[b]){B[b]=B[a];B[a]=0;G[b]=G[a]||0;G[a]=0;return true}
+ if(!B[b]){if(moldAt(b))return false;B[b]=B[a];B[a]=0;G[b]=G[a]||0;G[a]=0;return true}
  if(B[a]!=B[b])return false;const ga=G[a]||0,gb=G[b]||0;lastJackpot=0;
  if(ga!=gb){const j=cps()*LAB.jackpot;l.cul+=j;l.culTot+=j;lastJackpot=j}
- const n=B[a]+1;B[b]=n;B[a]=0;G[b]=ga&&gb?1:0;G[a]=0;l.merges++;if(n>l.best)l.best=n;const d=LAB.dnaPerMerge*(n-1)*X.panDna();l.dna+=d;l.dnaTot+=d;return n}
+ const n=B[a]+1;B[b]=n;B[a]=0;G[b]=ga&&gb?1:0;G[a]=0;l.merges++;lastMile=0;if(n>l.best){l.best=n;if(n>=5){lastMile=LAB.mileDna*n;l.dna+=lastMile;l.dnaTot+=lastMile}}const d=LAB.dnaPerMerge*(n-1)*X.panDna();l.dna+=d;l.dnaTot+=d;return n}
+/* contamination: now and then mold grows on an empty spot. It blocks that spot until you scrub it (tap it a few times).
+   Scrubbing pays 2 minutes of Culture and some DNA */
+export const moldAt=i=>!!(L().mold&&L().mold[i]);
+export const molds=()=>(L().mold||[]).filter(x=>x>0).length;
+function growMold(rng){const l=L(),b=l.board;if(!l.mold)l.mold=[];const e:number[]=[];b.forEach((x,i)=>{if(!x&&!moldAt(i))e.push(i)});if(e.length<2||molds()>=2)return-1;const i=e[Math.floor(rng()*e.length)];l.mold[i]=LAB.moldTaps;return i}
+export function scrub(i){const l=L();if(!moldAt(i))return null;l.mold[i]--;if(l.mold[i]>0)return{left:l.mold[i]};const c=Math.max(cps()*120,20),d=Math.max(1,Math.ceil(l.best/2));l.cul+=c;l.culTot+=c;l.dna+=d;l.dnaTot+=d;l.scrubs=(l.scrubs||0)+1;return{left:0,c,d}}
 /* lowest pair first */
 export function autoMerge(){const B=L().board;let lo=99,a=-1,b=-1;for(let i=0;i<B.length;i++){if(!B[i]||B[i]>=lo)continue;const j=B.indexOf(B[i],i+1);if(j>=0){lo=B[i];a=i;b=j}}return a>=0?merge(a,b):false}
 
 /* what the Lab gives back to the eras */
 export const bestM=()=>L().best>1?LAB.bestB**(L().best-1):1;
-export const labM=()=>L().on?bestM()*(1+.015*symLv('mito'))*X.panAll():1;
+export const labM=()=>L().on?bestM()*(1+.01*symLv('mito'))*(pairOn('meta')?1.05:1)*X.panAll():1;
 
 export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard();
  l.dt+=dt*dripRate();while(l.dt>=LAB.drip){if(drop(rng)<0){l.dt=LAB.drip;break}l.dt-=LAB.drip}
  const c=cps()*dt;l.cul+=c;l.culTot+=c;
+ l.mt=(l.mt||0)+dt;if(l.mt>=LAB.moldT*PACE.k){l.mt=0;if(rng()<.6)growMold(rng)}
  X.lab2Tick(dt,rng);
  const au=upLv('auto');if(au){l.as=(l.as||0)+dt;const p=10/au;while(l.as>=p){l.as-=p;stir()}}
  const sl=upLv('pip');if(sl){l.sl+=dt;const p=60/sl;while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}}
 /* offline: the dish keeps dripping and growing, up to 12 hours */
 export function labOffline(sec){const l=L();if(!l.on)return 0;const c0=l.culTot,s=Math.min(sec,12*3600),st=5;for(let t=0;t<s;t+=st)labTick(Math.min(st,s-t));return l.culTot-c0}
 /* Mass extinction and Big Bang clear the dish (symbionts, Culture, DNA and best strain stay) */
-export function clearDish(){const l=L();l.board=[];l.gold=[];fixBoard();if(l.on)l.board[0]=1;l.dt=0;l.sl=0}
+export function clearDish(){const l=L();l.board=[];l.gold=[];l.mold=[];fixBoard();if(l.on)l.board[0]=baseLv();l.dt=0;l.sl=0}
 /* something worth a look: the dish is full, or a symbiont can be recruited */
 export const labAlert=()=>{const l=L();if(!l.on)return false;if(full())return true;return !!(l.mic&&SYM.some(s=>!recruited(s.k)&&l.dna>=s.rec))};
