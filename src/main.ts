@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.19.0';
+export const VER='0.20.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -397,8 +397,9 @@ function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>DNA Echoes
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Lineages':'Choose a lineage'}</h2><p>${first?'Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.':'Pick the lineage for this run.'}</p>
  <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`,true)}
-function doExtinct(){const g=C.extinct();AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
- msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> DNA Echoes.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><button class="btn" data-a="tree">Open Echo tree</button>`)}
+let lastEcho=0;
+function doExtinct(){const g=C.extinct();lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
+ msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> DNA Echoes.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">Open Echo tree</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
@@ -536,29 +537,57 @@ else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
 
 /* shop, rewarded ads and skins */
 function fakeAd():Promise<void>{return new Promise(res=>{const m=$('mAd');m.classList.add('on');let n=3;$('adleft').textContent=n;const iv=setInterval(()=>{n--;$('adleft').textContent=n;if(n<=0){clearInterval(iv);m.classList.remove('on');res()}},1000)})}
+const adLbl=()=>M.supporter()?ic('star')+' Free':ic('play')+' Ad';
 async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.</p><button class="btn" data-a="close">OK</button>`);return}
  const ok=await M.watchAd(fakeAd);if(!ok){msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
  const s=S(),b=stage.getBoundingClientRect();
  if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 4 hours!','#ffd166',true)}
  if(kind=='mut'){s.evo=s.evoNeed;s.evoReady=1;popAt(b.width/2-50,b.height/2,'Mutation ready!','#c88bff',true)}
  if(kind=='offline'){offV.forEach((x,i)=>{if(x)C.gainE(i,x)});popAt(b.width/2-40,b.height/2,'Doubled!','#ffd166',true);offV=[]}
+ if(kind=='echo'&&lastEcho){const n=Math.ceil(lastEcho*.25);C.addEchoes(n);lastEcho=0;popAt(b.width/2-50,b.height/2,`+${n} DNA Echoes!`,'#ffd166',true)}
+ if(kind=='daily2'){claimDaily(2);return}
+ if(kind=='cap'){const v=capValue();v.forEach((x,i)=>{if(x)C.gainE(i,x)});F.sparks(b.left+b.width/2,b.top+b.height/2,'#9ef0ff',30,140);popAt(b.width/2-60,b.height/2,'Capsule: +'+CAP_MIN+' min of income!','#9ef0ff',true)}
  $('mMsg').classList.remove('on');pulse=2;save();hud();renderShop()}
-function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter();
+function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pending();
  const free=(k,i,t,d)=>`<div class="srow"><span class="sic">${ic(i)}</span><div><b>${t}</b>${d?`<span>${d}</span>`:''}</div><button class="btn sm gold" data-a="ad_${k}" ${left?'':'disabled'}>${sup?'Free':ic('play')+' Ad'}</button></div>`;
- const PIC:any={mutate_supporter:'star',mutate_lucky:'dna',mutate_starter:'gift',mutate_warp3:'warp',skin_neon:'bolt',skin_void:'globe'};
- return `<h2>Shop</h2>${M.NATIVE?'':'<p class="odds"><b style="color:#ffd166">Test mode</b> · free in the browser</p>'}
+ const PIC:any={mutate_pro:'trophy',mutate_supporter:'star',mutate_lucky:'dna',mutate_offline:'clock',mutate_auto:'auto',mutate_starter:'gift',mutate_warp3:'warp',mutate_warp10:'warp',skin_neon:'bolt',skin_void:'globe'};
+ const owned=p=>!p.cons&&M.owns(p.id)&&(p.grants||[]).every(g=>M.owns(g));
+ const row=p=>{const w=M.bundleWorth(p);return `<div class="srow${p.tag?' hot':''}"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}${p.tag&&!owned(p)?` <i class="tag">${p.tag}</i>`:''}</b><span>${p.d}${w&&!M.NATIVE?` · <s>€${w.toFixed(2)}</s>`:''}</span></div>${owned(p)?`<em>${ic('star')} Owned</em>`:pend.includes(p.id)?'<em>Pending</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`};
+ const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin);
+ return `<h2>${ic('bag')} Shop</h2>${M.NATIVE?'':'<p class="odds"><b style="color:#ffd166">Test mode</b> · free in the browser</p>'}
+ ${pend.length?`<p class="odds">${ic('clock')} Waiting for Google Play to confirm a payment. It arrives by itself.</p>`:''}
  <div class="shopsec">${ic('play')} Free · ${left}/${M.ADS_PER_DAY} today</div><div class="muts nomax">
  ${free('boost','bolt','x2 income · 4h',C.adBoostOn()?`${ic('clock')} ${tm((C.perks.adUntil-Date.now())/1000)}`:'')}
- ${free('mut','dna','Mutation now','')}</div>
- <div class="shopsec">${ic('warp')} Time warps · ${st.warps}</div><div class="muts nomax"><div class="srow"><span class="sic">${ic('warp')}</span><div><b>${M.WARP_H}h of income now</b></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>Use</button></div></div>
- <div class="shopsec">${ic('bag')} Items</div><div class="muts nomax">${M.PRODUCTS.map(p=>{const own=!p.cons&&st.owned[p.id];return `<div class="srow"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}</b><span>${p.d}</span></div>${own?'<em>Owned</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`}).join('')}</div>
- <div class="shopsec">${ic('star')} Skins</div><div class="skinrow"><button data-skin="" class="${!st.skin?'on':''}">Normal</button>${Object.keys(M.SKINS).map(k=>`<button data-skin="${k}" class="${st.skin==k?'on':''}" ${M.ownsSkin(k)?'':'disabled'}>${M.SKINS[k].n}</button>`).join('')}</div>
- <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">${M.NATIVE?`<button class="btn ghost sm" data-a="restore">${ic('restart')} Restore purchases</button>`:''}</div>`}
+ ${free('mut','dna','Mutation now','')}
+ ${free('cap','gift','+'+CAP_MIN+' min of income','')}</div>
+ <div class="shopsec">${ic('warp')} Time warps · ${st.warps}</div><div class="muts nomax"><div class="srow"><span class="sic">${ic('warp')}</span><div><b>${M.WARP_H}h of income now</b></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>Use</button></div>${cons.map(row).join('')}</div>
+ <div class="shopsec">${ic('star')} Upgrades · forever</div><div class="muts nomax">${perm.map(row).join('')}</div>
+ <div class="shopsec">${ic('globe')} Skins</div><div class="muts nomax">${skins.map(row).join('')}</div><div class="skinrow"><button data-skin="" class="${!st.skin?'on':''}">Normal</button>${Object.keys(M.SKINS).map(k=>`<button data-skin="${k}" class="${st.skin==k?'on':''}" ${M.ownsSkin(k)?'':'disabled'}>${M.SKINS[k].n}</button>`).join('')}</div>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">${M.NATIVE?`<button class="btn ghost sm" data-a="restore">${ic('restart')} Restore purchases</button>`:''}</div>
+ <p class="odds" style="margin-top:10px">Upgrades stay after every reset. Payments go through Google Play.</p>`}
 $('shopBtn').addEventListener('click',()=>msg(shopHTML2()));
 function applySkin(){const f=M.st.skin&&M.ownsSkin(M.st.skin)?M.SKINS[M.st.skin].f:'';for(const id of ['body','halo','clus','crit','kids','face'])$(id).style.filter=f}
 applySkin();
-async function doBuy(id){const r=await M.buy(id);if(r=='ok'){const p=M.PRODUCTS.find(x=>x.id==id);burst(p.n+'!');save();hud();shopKey='';renderShop();msg(shopHTML2())}
- else if(r!='cancel')msg(`<h2>Purchase not finished</h2><p>${r}</p><button class="btn" data-a="shop">Back to shop</button>`)}
+let buying=false;
+async function doBuy(id){if(buying)return;buying=true;const bt=document.querySelector(`[data-buy="${id}"]`) as HTMLButtonElement|null;if(bt){bt.disabled=true;bt.textContent='…'}
+ const r=await M.buy(id);buying=false;const p=M.PRODUCTS.find(x=>x.id==id)!;
+ if(r=='ok'){AU.sfx('gold');burst(p.n+'!');save();hud();shopKey='';renderShop();applySkin();
+  msg(`<h2>${ic('star')} Thank you!</h2><p><b>${p.n}</b> is yours.${p.cons?` You have <b>${M.st.warps}</b> Time warps.`:''}${p.skin?' Pick it under Skins.':''}</p><button class="btn" data-a="shop">Back to shop</button>`)}
+ else if(r=='pending')msg(`<h2>${ic('clock')} Payment pending</h2><p>Google Play is still waiting for your payment. <b>${p.n}</b> arrives by itself once it is paid.</p><button class="btn" data-a="shop">Back to shop</button>`);
+ else if(r=='cancel')msg(shopHTML2());
+ else msg(`<h2>Purchase not finished</h2><p>${r}</p><button class="btn" data-a="shop">Back to shop</button>`)}
+M.onRestored(n=>{save();hud();shopKey='';renderShop();applySkin();const t=`<h2>${ic('gift')} Purchase arrived</h2><p>${n} item${n>1?'s':''} from Google Play ${n>1?'are':'is'} now in your game.</p><button class="btn" data-a="shop">Open shop</button>`;if(!modalOn())msg(t);else toast('Purchase arrived!')});
+
+/* supply capsule: floats in now and then, opens with a rewarded ad */
+const CAP_MIN=30;
+const capValue=()=>C.INC.map(f=>f()*CAP_MIN*60);
+const capEl=document.createElement('div');capEl.id='capsule';capEl.innerHTML=ic('gift');stage.appendChild(capEl);
+let capAt=Date.now()+rnd(4,6)*60e3,capOn=0;
+setInterval(()=>{const now=Date.now();
+ if(!capOn&&now>capAt&&!modalOn()&&M.adsLeft()>0&&!(guide<GUIDE.length&&S().era==1)&&C.INC.some(f=>f()>0)){capOn=now;place(capEl,52,52)}
+ if(capOn&&now-capOn>20000){capOn=0;capEl.style.display='none';capAt=now+rnd(6,10)*60e3}},1000);
+capEl.addEventListener('pointerdown',e=>{e.stopPropagation();capOn=0;capEl.style.display='none';capAt=Date.now()+rnd(7,11)*60e3;AU.sfx('gold');
+ const v=capValue();msg(`<h2>${ic('gift')} Supply capsule</h2><p>${CAP_MIN} minutes of income, all at once.</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}</div><button class="btn gold" data-a="ad_cap">${M.supporter()?ic('star')+' Open':ic('play')+' Watch ad'}</button>`)});
 setInterval(()=>$('shopBtn').classList.toggle('glow',M.adsLeft()>0&&!C.adBoostOn()),3000);
 
 /* prestige explainers */
@@ -625,9 +654,9 @@ setInterval(guideTick,300);
 /* daily rewards: a 7-day login streak */
 function dailyHTML(n){return `<h2>Daily reward</h2><p>${ic('gift')} Day ${n}/7 · skip a day, start over</p>
  <div class="daily">${M.DAILY.map((r,k)=>`<div class="day ${k+1<n?'got':k+1==n?'now':''}"><b>${k+1<n?ic('star'):'Day '+(k+1)}</b><span class="dic">${ic(r.k=='boost'?'bolt':r.k=='inc'?'coin':'warp')}</span><span>${r.k=='boost'?'x2':r.k=='inc'?'Income':'Warp'}</span><em>${r.s}</em></div>`).join('')}</div>
- <button class="btn gold" data-a="daily">Claim</button>`}
-function claimDaily(){const r=M.claimDaily();$('mMsg').classList.remove('on');if(!r)return;const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',30,140);
- popAt(b.width/2-60,b.height/2,r.r.k=='warp'?'+1 Time warp! (in the shop)':r.r.k=='boost'?`Income x2 for ${r.r.s}!`:`+${r.r.s} of income!`,'#ffd166',true);pulse=2;save();hud();renderShop()}
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_daily2">${adLbl()} x2</button>`:''}<button class="btn" data-a="daily">Claim</button></div>`}
+function claimDaily(x=1){const r=M.claimDaily(x);$('mMsg').classList.remove('on');if(!r)return;const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',30,140);
+ popAt(b.width/2-60,b.height/2,r.r.k=='warp'?`+${x} Time warp${x>1?'s':''}! (in the shop)`:r.r.k=='boost'?`Income x2 for ${x>1?'double ':''}${r.r.s}!`:`+${x>1?'2x ':''}${r.r.s} of income!`,'#ffd166',true);pulse=2;save();hud();renderShop()}
 setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
 
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;

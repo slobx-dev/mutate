@@ -10,29 +10,38 @@ export const NATIVE=Capacitor.isNativePlatform();
    so we never click our own real ads. Only a release build (VITE_RELEASE=1) shows real ads. */
 export const AD_UNIT='ca-app-pub-6023063381636762/2868127799';
 export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
-export const ADS_PER_DAY=10;
+export const ADS_PER_DAY=15;
 export const AD_BOOST_H=4,AD_BOOST_MAX_H=8,WARP_H=4;
 
-export type Product={id:string,n:string,d:string,test:string,cons?:boolean,skin?:string};
+export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string};
+/* Product IDs must match the in-app products made in the Play Console (Monetize > Products > In-app products).
+   cons: consumable, the number of time warps it gives. grants: a bundle unlocks these items too. */
 export const PRODUCTS:Product[]=[
- {id:'mutate_supporter',n:'Supporter pack',d:'Income x2 forever · no ads needed',test:'€4.99'},
- {id:'mutate_lucky',n:'Lucky DNA',d:'Epic and Mythic cards x2 as likely',test:'€2.99'},
+ {id:'mutate_pro',n:'Pro bundle',d:'Supporter + Lucky + Offline',test:'€7.99',grants:['mutate_supporter','mutate_lucky','mutate_offline'],tag:'Best value'},
+ {id:'mutate_supporter',n:'Supporter pack',d:'x2 income · no ads needed',test:'€4.99',tag:'Popular'},
+ {id:'mutate_lucky',n:'Lucky DNA',d:'Epic & Mythic x2 as likely',test:'€2.99'},
+ {id:'mutate_offline',n:'Offline pro',d:'100% offline income · 24h',test:'€2.99'},
+ {id:'mutate_auto',n:'Auto-tapper',d:'+10 taps/sec in every era',test:'€2.99'},
  {id:'mutate_starter',n:'Starter pack',d:'3 Time warps + Golden skin',test:'€1.99'},
- {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:true},
+ {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:3},
+ {id:'mutate_warp10',n:'10 Time warps',d:'4h each · save 25%',test:'€2.49',cons:10},
  {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
  {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'}];
 export const SKINS:any={gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)'},neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)'},void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)'}};
 
 const KEY='mutate_store';
-export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0};
+export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{}};
 function loadSt(){try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}}
 export function saveSt(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-export function applyPerks(){C.perks.x2=st.owned.mutate_supporter?1:0;C.perks.lucky=st.owned.mutate_lucky?1:0;C.perks.adUntil=st.adUntil||0}
+export const owns=id=>!!st.owned[id];
+export function applyPerks(){C.perks.x2=owns('mutate_supporter')?1:0;C.perks.lucky=owns('mutate_lucky')?1:0;C.perks.off=owns('mutate_offline')?1:0;C.perks.auto=owns('mutate_auto')?1:0;C.perks.adUntil=st.adUntil||0}
 const today=()=>new Date().toISOString().slice(0,10);
 export const adsLeft=()=>st.adDay==today()?Math.max(0,ADS_PER_DAY-st.adCount):ADS_PER_DAY;
 export const supporter=()=>!!st.owned.mutate_supporter;
 export const ownsSkin=k=>k=='gold'?!!st.owned.mutate_starter:!!st.owned['skin_'+k];
-export const price=p=>st.prices[p.id]||(NATIVE?'…':p.test+' (test)');
+export const price=p=>st.prices[p.id]||(NATIVE?'Buy':p.test);
+/* the price of the items a bundle unlocks, bought one by one (for the "save" label) */
+export const bundleWorth=p=>(p.grants||[]).reduce((a,id)=>a+parseFloat((PRODUCTS.find(x=>x.id==id)?.test||'0').replace(/[^0-9.]/g,'')),0);
 
 let adReady=false,adLoading:Promise<any>|null=null;
 async function loadAd(){if(!NATIVE)return;if(adReady)return;if(adLoading)return adLoading;
@@ -49,7 +58,12 @@ export async function init(){loadSt();applyPerks();if(!NATIVE)return;
   loadAd()}catch(e){}
  try{const {products}=await NativePurchases.getProducts({productIdentifiers:PRODUCTS.map(p=>p.id),productType:PURCHASE_TYPE.INAPP});
   for(const p of products)st.prices[p.identifier]=p.priceString;saveSt()}catch(e){}
- restore(true)}
+ restore(true).then(n=>{if(n)hook(n)});
+ /* a pending purchase can finish while the game is in the background: check again when the player comes back */
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&pending().length)restore(true).then(n=>{if(n)hook(n)})})}
+let hook=(n:number)=>{};
+/* the UI sets this to show a "purchase arrived" message */
+export function onRestored(f:(n:number)=>void){hook=f}
 
 /* Watch a rewarded ad. Resolves true if the player earned the reward.
    fake: called in the browser to show the pretend ad (the UI shows an overlay). */
@@ -75,30 +89,48 @@ export const DAILY=[{k:'boost',h:.5,n:'x2 income',s:'30 min'},{k:'inc',h:1/3,n:'
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 /* the streak day that can be claimed now (1-7), or 0 if today's reward was already taken */
 export function dailyNext():number{if(st.dDay==dayKey())return 0;const y=new Date();y.setDate(y.getDate()-1);return st.dDay==dayKey(y)?(st.dStreak%7)+1:1}
-export function claimDaily(){const n=dailyNext();if(!n)return null;const r=DAILY[n-1];let v:number[]=[];
- if(r.k=='boost')adBoost(r.h,12);
- if(r.k=='inc'){v=C.INC.map(f=>f()*r.h*3600);v.forEach((x,i)=>{if(x)C.gainE(i,x)})}
- if(r.k=='warp')st.warps++;
+/* x: 2 when the player watched an ad to double it */
+export function claimDaily(x=1){const n=dailyNext();if(!n)return null;const r=DAILY[n-1];let v:number[]=[];
+ if(r.k=='boost')adBoost(r.h*x,12);
+ if(r.k=='inc'){v=C.INC.map(f=>f()*r.h*3600*x);v.forEach((x,i)=>{if(x)C.gainE(i,x)})}
+ if(r.k=='warp')st.warps+=x;
  st.dDay=dayKey();st.dStreak=n;saveSt();return {n,r,v}}
 export function useWarp(){if(st.warps<1)return null;st.warps--;saveSt();const s=WARP_H*3600;const v=C.INC.map(f=>f()*s);v.forEach((x,i)=>{if(x)C.gainE(i,x)});return v}
 
-function grant(id){const p=PRODUCTS.find(x=>x.id==id);if(!p)return;
- if(id=='mutate_warp3'){st.warps+=3}
- else{if(id=='mutate_starter'&&!st.owned[id])st.warps+=3;st.owned[id]=1}
- saveSt();applyPerks()}
+/* Give the player what they bought. tok: the Google Play purchase token, so one purchase is never granted twice. */
+function grant(id,tok?:string){const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;
+ if(tok){if(st.toks.includes(tok))return false;st.toks.push(tok);if(st.toks.length>60)st.toks=st.toks.slice(-60)}
+ if(p.cons)st.warps+=p.cons;
+ else{if(id=='mutate_starter'&&!st.owned[id])st.warps+=3;st.owned[id]=1;for(const g of p.grants||[])st.owned[g]=1}
+ delete st.pend[id];saveSt();applyPerks();return true}
+export const pending=()=>Object.keys(st.pend).filter(id=>Date.now()-st.pend[id]<7*864e5);
 
-/* Buy a product. In the browser this is a free test purchase. Returns 'ok', 'cancel' or an error text. */
+/* Buy a product. In the browser this is a free test purchase. Returns 'ok', 'cancel', 'pending' or an error text. */
 export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return 'Unknown item';
  if(!p.cons&&st.owned[id])return 'Already owned';
  if(!NATIVE){grant(id);return 'ok'}
- try{const t=await NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:!!p.cons});
-  if(t&&(!t.purchaseState||t.purchaseState=='PURCHASED'||t.purchaseState=='1'||t.purchaseState=='purchased')){grant(id);return 'ok'}
-  return 'The purchase is pending. It will arrive when Google Play confirms it.'}
- catch(e:any){const m=String(e?.message||e);return /cancel/i.test(m)?'cancel':m}}
+ try{const t:any=await NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:!!p.cons,quantity:1});
+  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){grant(id,t?.purchaseToken);return 'ok'}
+  st.pend[id]=Date.now();saveSt();return 'pending'}
+ catch(e:any){const m=String(e?.message||e);
+  if(/pending/i.test(m)){st.pend[id]=Date.now();saveSt();return 'pending'}
+  if(/cancel/i.test(m))return 'cancel';
+  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]?'ok':m}
+  if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return 'Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.';
+  if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return 'This item is not available yet. Try again later.';
+  return m}}
 
-/* Restore one-time purchases from Google Play (for a new phone or a reinstall). */
-export async function restore(quiet=false):Promise<number>{if(!NATIVE)return 0;let n=0;
+/* Check Google Play for purchases: restores one-time items (new phone or reinstall), and finishes
+   purchases that were pending (paid later, e.g. cash at a shop). A finished consumable is granted once, then consumed.
+   Returns how many items were added. */
+let checking=false;
+export async function restore(quiet=false):Promise<number>{if(!NATIVE||checking)return 0;checking=true;let n=0;
  try{const {purchases}=await NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP});
-  for(const t of purchases){const p=PRODUCTS.find(x=>x.id==t.productIdentifier);if(p&&!p.cons&&!st.owned[p.id]){st.owned[p.id]=1;if(p.id=='mutate_starter')st.warps+=3;n++}}
+  for(const t of purchases as any[]){const p=PRODUCTS.find(x=>x.id==t.productIdentifier);if(!p)continue;
+   if(t.purchaseState&&t.purchaseState!='1'){st.pend[p.id]=st.pend[p.id]||Date.now();continue}
+   const tok=t.purchaseToken||t.transactionId;
+   if(p.cons){if(grant(p.id,tok))n++;if(tok)try{await NativePurchases.consumePurchase({purchaseToken:tok})}catch(e){}}
+   else{const had=st.owned[p.id]&&(p.grants||[]).every(g=>st.owned[g]);if(!had){grant(p.id,tok);n++}
+    if(tok&&t.isAcknowledged===false)try{await NativePurchases.acknowledgePurchase({purchaseToken:tok})}catch(e){}}}
   saveSt();applyPerks()}catch(e){}
- return n}
+ checking=false;return n}
