@@ -51,7 +51,7 @@ jobs:
             echo "=== exit info"; adb shell dumpsys activity exit-info com.mutate.idle | cut -c1-400 | head -30
             adb logcat -d -b all > logcat.txt || true
             echo "=== app lines"; grep -i -E "mutate|capacitor|FATAL|AndroidRuntime|libc  *: Fatal|signal [0-9]+ " logcat.txt | cut -c1-300 | head -150 || true
-            cp logcat.txt $GITHUB_WORKSPACE/logcat.txt
+            cp -f logcat.txt "$GITHUB_WORKSPACE/logcat.txt" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

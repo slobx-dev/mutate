@@ -112,5 +112,5 @@ export function init(h){H=h;
  const o=document.createElement('div');o.id='tour';document.body.appendChild(o);
  o.addEventListener('click',e=>{if((e.target as any).closest('[data-tour]')){tStep++;showStep()}});
  setInterval(()=>{goalTick();tourTick();const s=S();
-  if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(s.era>=2&&document.querySelector('.steps'))tour('steps');if(s.era>=2)tour('era'+s.era);
+  if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(s.era>=2)tour('era'+s.era);
   if($('room')?.classList.contains('on')){if(document.querySelector('#pgrid .slot'))tour('petri');if(document.querySelector('[data-sym]'))tour('micro')}},500)}
