@@ -34,7 +34,7 @@ export const LINEAGES=[
  {k:'plant',n:'Plant',col:'#7ddf64',d:'All passive income x3, taps half as strong. Needs the Fossil unlock',fos:'fPlant'},
  {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
-const DEEP=['lab','ach','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
+const DEEP=['lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
 const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -47,7 +47,16 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
- lab:freshLab(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+ lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+/* extras (see xtra.ts): missions, card album, rival, stats, weekly event. Persistent, travels with the cloud save */
+export const freshX=()=>({m:{day:'',list:[] as any[],chest:0,streak:0,last:0,skipWk:-1,done:0,all:0},cards:{} as any,sets:{} as any,
+ rv:{n:'',cc:'',goal:0,base:0,t0:0,t1:0,real:0,state:0,wins:0,losses:0,cool:0,wk:-1},st:{play:0,days:0,d0:'',cmb:0,drops:0},ev:{wk:-1,got:0},c:{ads:0,pops:0}});
+/* hooks that xtra.ts fills in (kept here so core never imports it) */
+export const XH={inc:()=>1,tap:()=>1,evo:()=>1,cost:()=>1,gold:()=>1,onPick:(h:any)=>{},tick:(dt:number)=>{}};
+/* tap combo: quick taps build up to x1.1 */
+export const combo={n:0,at:0};
+export const COMBO={gap:1200,per:.005,max:.1};
+export const comboX=()=>clock.now()-combo.at>COMBO.gap?1:1+Math.min(COMBO.max,combo.n*COMBO.per);
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
 export const freshLab=()=>({mv:2,on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any,
  gen:{on:0,lv:{} as any,job:'',t:0,need:0,ph:0,tg:.5,streak:0,cool:0},
@@ -59,7 +68,7 @@ export let S:any=fresh();
 export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
- S.lab=Object.assign(freshLab(),{mv:0},S.lab||{});migrateLab();S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});
+ S.lab=Object.assign(freshLab(),{mv:0},S.lab||{});migrateLab();S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});S.x=Object.assign(freshX(),S.x||{});
  for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
  lifeInit()}
 export function reset(){S=fresh()}
@@ -103,7 +112,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 export const perks={x2:0,lucky:0,adUntil:0,off:0,auto:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
-export const gM=()=>echoM()*deepM()*labM()*achM()/pace();
+export const gM=()=>echoM()*deepM()*labM()*achM()*XH.inc()/pace();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
@@ -164,8 +173,8 @@ export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-tap
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
 
 /* costs */
-export function costN(g,k){const b=g.c*symPart()*1.15**lv(g);return b*(1.15**k-1)/.15}
-export function maxN(g,frac=1){const b=g.c*symPart()*1.15**lv(g);return Math.max(0,Math.floor(Math.log(S[g.cur]*frac*.15/b+1)/Math.log(1.15)))}
+export function costN(g,k){const b=g.c*symPart()*XH.cost()*1.15**lv(g);return b*(1.15**k-1)/.15}
+export function maxN(g,frac=1){const b=g.c*symPart()*XH.cost()*1.15**lv(g);return Math.max(0,Math.floor(Math.log(S[g.cur]*frac*.15/b+1)/Math.log(1.15)))}
 export const divCost=()=>(S.div<10?GOALS.divB*GOALS.divM**S.div:1e8*3**(S.div-10))*S.divDisc;
 export const goalOf=i=>[GOAL,GOALS.g2,GOALS.g3,0,0][i];
 /* era 4: biomes. Each one doubles Population; populating all 5 completes the era */
@@ -229,7 +238,7 @@ export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
 export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);const v=tapManualI(i)*(crit?critMul(i):1);gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>COMBO.gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap();gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -310,7 +319,7 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;S.ach.bb=(S.ach.bb||0)+1;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach};
+export function bigBang(){const g=cptsGain();if(!g)return 0;S.ach.bb=(S.ach.bb||0)+1;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
@@ -358,7 +367,7 @@ export function extinct(){const g=echoGain();S.ach.ex=(S.ach.ex||0)+1;const keep
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -398,10 +407,10 @@ function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights()
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
  if(hand.some(h=>h.r>=3))S.sinceEpic=0;else S.sinceEpic++;return hand}
-export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
+export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;XH.onPick(h);S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
 
 /* random events */
-export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold());
+export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold()*XH.gold());
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
  if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold();gainNow(v);return{kind:'gain',v}}
@@ -427,7 +436,7 @@ export function tick(dt){
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*X.serAuto()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt/pace());
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
- labUnlocks();labTick(dt);
+ labUnlocks();labTick(dt);XH.tick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
 export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}

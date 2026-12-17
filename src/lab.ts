@@ -104,6 +104,12 @@ export const molds=()=>(L().mold||[]).filter(x=>x>0).length;
 function growMold(rng){const l=L(),b=l.board;if(!l.mold)l.mold=[];const e:number[]=[];b.forEach((x,i)=>{if(!x&&!moldAt(i))e.push(i)});if(e.length<2||molds()>=2)return-1;const i=e[Math.floor(rng()*e.length)];l.mold[i]=LAB.moldTaps;return i}
 export function scrub(i){const l=L();if(!moldAt(i))return null;l.mold[i]--;if(l.mold[i]>0)return{left:l.mold[i]};const c=Math.max(cps()*120,20),d=Math.max(1,Math.ceil(l.best/2));l.cul+=c;l.culTot+=c;l.dna+=d;l.dnaTot+=d;l.scrubs=(l.scrubs||0)+1;return{left:0,c,d}}
 /* lowest pair first */
+/* tap a strain to raise it one level, with Culture or an ad. Never above the best strain minus 2, so merging stays the way to the top */
+export const upCap=()=>Math.max(baseLv(),L().best-2);
+export const strCost=(i:number)=>{const v=L().board[i]||0;return Math.max(30,strainCps(v+1)*culM()*240)};
+export const canUp=(i:number)=>{const v=L().board[i]||0;return v>0&&v<upCap()&&!moldAt(i)};
+export function upStrain(i:number,free=false){if(!canUp(i))return false;const l=L(),c=strCost(i);if(!free){if(l.cul<c)return false;l.cul-=c}
+ l.board[i]++;l.ups=(l.ups||0)+1;if(l.board[i]>l.best)l.best=l.board[i];return true}
 export function autoMerge(){const B=L().board;let lo=99,a=-1,b=-1;for(let i=0;i<B.length;i++){if(!B[i]||B[i]>=lo)continue;const j=B.indexOf(B[i],i+1);if(j>=0){lo=B[i];a=i;b=j}}return a>=0?merge(a,b):false}
 
 /* what the Lab gives back to the eras */

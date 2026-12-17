@@ -3,6 +3,7 @@
 import * as C from '../src/core';
 import * as Lb from '../src/lab';
 import * as X from '../src/lab2';
+import * as XT from '../src/xtra';
 if(process.env.NOLAB2)X.L2.off=1;if(process.env.NO2)X.L2.no=process.env.NO2;if(process.env.GENK){for(const kv of process.env.GENK.split(',')){const [k,v]=kv.split('=');(X.PAN as any)[k]=+v}}
 if(process.env.NOLAB)Lb.LAB.off=1;if(process.env.LABK){for(const kv of process.env.LABK.split(',')){const [k,v]=kv.split('=');(Lb.LAB as any)[k]=+v}}
 const LABEVERY=+(process.env.LABEVERY||120);
@@ -16,7 +17,7 @@ function playLab2(){const l=C.S.lab;
  if(l.mut.on){for(let k=0;k<20;k++){const t=cheapest(X.SERUM,X.serLv,X.serCost,l.mut.mg);if(!t||!X.buySerum(t.k))break}
   for(let n=0;n<60;n++){let bv=null,bc=Infinity;X.VATS.forEach((v,i)=>{if(!X.vatOpen(i))return;const lv=X.vatLv(v.k);const gain=(X.vatYield(v,lv+1)/X.vatTime(v,lv+1))-(lv?X.vatYield(v)/X.vatTime(v):0);const c=X.vatCost(v)/Math.max(1e-9,gain);if(c<bc){bc=c;bv=v}});if(!bv||!X.buyVat(bv.k,1))break}}
  if(l.pan.on){if(X.cometOn()&&rng()<catchRate)X.catchComet(rng);X.buyBay();X.buyAuto();while(X.podsOut()<X.bays()){const pl=X.PLANETS.filter(p=>X.plLv(p.k)<p.max).sort((a,b)=>X.plLv(a.k)*a.t-X.plLv(b.k)*b.t||a.t-b.t)[0];if(!pl)break;if(!X.launchPod(pl.k))break}}}
-const env=process.env;if(env.PACEE){const a=env.PACEE.split(',').map(Number);a.forEach((v,i)=>C.PACE.e[i]=v);for(let i=a.length;i<10;i++)C.PACE.e[i]=a[a.length-1]}if(env.MX)C.MILE.x=+env.MX;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.B4){const b=env.B4.split(',').map(Number);C.GOALS.bioB=b[0];C.GOALS.bioM=b[1]}if(env.LATE){for(const kv of env.LATE.split(',')){const [k,v]=kv.split('=');(C.LATE as any)[k]=+v}}if(env.TF)C.TECH.forEach(t=>t.c*=+env.TF);if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
+const env=process.env;if(env.CMB!=null)C.COMBO.max=+env.CMB;if(env.PACEE){const a=env.PACEE.split(',').map(Number);a.forEach((v,i)=>C.PACE.e[i]=v);for(let i=a.length;i<10;i++)C.PACE.e[i]=a[a.length-1]}if(env.MX)C.MILE.x=+env.MX;if(env.NOP)C.EP.forEach(e=>e.base=1e300);if(env.BASE){const b=env.BASE.split(',').map(Number);C.EP.forEach((e,i)=>e.base=b[i])}if(env.G){const g=env.G.split(',').map(Number);C.GOALS.g2=g[0];C.GOALS.g3=g[1];if(g[2])C.GOALS.divM=g[2]}if(env.B4){const b=env.B4.split(',').map(Number);C.GOALS.bioB=b[0];C.GOALS.bioM=b[1]}if(env.LATE){for(const kv of env.LATE.split(',')){const [k,v]=kv.split('=');(C.LATE as any)[k]=+v}}if(env.TF)C.TECH.forEach(t=>t.c*=+env.TF);if(env.PER)C.EP.forEach(e=>e.per=+env.PER);
 const tps=+(process.argv[2]||3),catchRate=+(process.argv[3]||.7);
 let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 let t=0;C.clock.now=()=>t*1000;
@@ -25,7 +26,7 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
  for(t=0;t<maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
   for(let j=0;j<3;j++){const u=C.TU[j],i=S.era-1;if(u.c(i,S[u.k][i])<S[C.CUR[i]]*.05)C.buyTap(j)}
-  C.tick(1);if(env.U2){const n=X.lab2Unlocks();}if(C.S.lab.pan.on&&!(globalThis as any).pl){(globalThis as any).pl=1;console.log(label,'pan unlock t',(t/60).toFixed(0),'cul',C.fmt(C.S.lab.cul),'cps',C.fmt(Lb.cps()))}if(C.S.lab.gen.on&&!(globalThis as any).gl){(globalThis as any).gl=1;console.log(label,'gen unlock t',(t/60).toFixed(0),'dna',C.fmt(C.S.lab.dna))}if(t%2==0)C.autoBuy();if(t%LABEVERY==0)playLab();
+  C.tick(1);if(env.XDAY&&t>0&&t%10800==0){XT.ensureDay();XT.grant({t:'inc',n:3+8+15},1);XT.grant({t:'inc',n:20},1)}if(env.U2){const n=X.lab2Unlocks();}if(C.S.lab.pan.on&&!(globalThis as any).pl){(globalThis as any).pl=1;console.log(label,'pan unlock t',(t/60).toFixed(0),'cul',C.fmt(C.S.lab.cul),'cps',C.fmt(Lb.cps()))}if(C.S.lab.gen.on&&!(globalThis as any).gl){(globalThis as any).gl=1;console.log(label,'gen unlock t',(t/60).toFixed(0),'dna',C.fmt(C.S.lab.dna))}if(t%2==0)C.autoBuy();if(t%LABEVERY==0)playLab();
   // era goals and transitions
   if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
   if(S.era==2&&C.goal2()){log.push(['Colony',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(3);eraStart=t;stats.cards=0}
