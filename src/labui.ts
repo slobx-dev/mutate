@@ -104,7 +104,7 @@ function updRoom(){const l=lab();chipUpd(l);
   else if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}
   else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>${CUL}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
 function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();chipUpd(l);
- for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e)e.innerHTML=status(r.k);const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
+ for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e){const h=status(r.k);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
 
 function codexHTML(){const n=L.codexN();return `<h2>Strain codex</h2><p>${n}/${L.STRAIN.length} found · Culture ${x2(1+L.LAB.codexP*n)}</p><div class="codex">${L.STRAIN.map((nm,k)=>k<n?`<div>${strainSVG(k+1,40)}<b>${nm}</b><small>Lv ${k+1} · ${fmt(L.strainCps(k+1))}/s</small></div>`:`<div class="unk"><span>?</span><b>???</b><small>Lv ${k+1}</small></div>`).join('')}</div>
  <p class="odds">Golden strains (1 in 100) make x3 Culture. Merge one with a plain strain to cash in 5 minutes of Culture at once.</p><button class="btn" data-a="close">Back to the dish</button>`}

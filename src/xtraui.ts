@@ -130,7 +130,7 @@ export function init(h:any){H=h;
   else if(k=='ntf'){const ok=await N.setOn(!N.on());ST.ev('notif_toggle',{on:ok?1:0});H.msg(misHTML())}
   else if(k=='rmyes'){const ok=await N.setOn(true);ST.ev('notif_toggle',{on:ok?1:0,first:1});m.classList.remove('on')}
   else if(k=='rmno'){N.setAsked();m.classList.remove('on')}
-  else if(k=='rmtest'){const ok=await N.test();H.msg(misHTML());if(ok)H.toast(`${H.ic('bell','#9ef0ff')}<div><b>Test sent</b><span>Leave the app, it arrives in a few seconds</span></div>`)}});
+  else if(k=='rmtest'){const ok=await N.test();H.msg(misHTML());if(ok)H.toast(`${H.ic('bell','#9ef0ff')}<div><b>Test sent</b><span>Press Home and wait 5 s. Clearing all recent apps can cancel it on some phones</span></div>`)}});
  setInterval(permAsk,20000);
  setInterval(()=>{X.rivalTick();dropTick();const d=dot(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);

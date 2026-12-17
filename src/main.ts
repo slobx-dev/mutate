@@ -15,11 +15,12 @@ import * as CU from './cloudui';
 import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
+if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
 import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.27.1';
+export const VER='0.27.2';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -323,7 +324,7 @@ function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.wi
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
 /* a full-screen popup, the Lab or a drawer hides the game: skip redrawing it underneath (less flicker and lag) */
-const covered=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on');
+const covered=()=>{const c=!!document.querySelector('.modal.on,#room.on,#drawer.on');if(c!==document.body.classList.contains('cov'))document.body.classList.toggle('cov',c);return c};
 const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
 const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(10,b.height-h-10)+'px';el.style.display='block'};
 

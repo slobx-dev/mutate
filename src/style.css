@@ -485,8 +485,8 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .achl h4.achg{margin:12px 2px 4px;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:16px;color:#ffd166;display:flex;justify-content:space-between;background:none;border:0;padding:0}
 .achl h4.achg span{color:var(--dim);font-size:14px}
 /* v0.19: sound toggles */
-.sndrow{display:flex;gap:8px;justify-content:center;margin:8px 0 2px}
-.sndrow .btn{display:flex;align-items:center;gap:6px}
+.sndrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}
+.sndrow .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}
 .sndrow .btn.off{opacity:.55}
 .sndrow svg.i{width:16px;height:16px}
 /* v0.19: intro */
@@ -706,3 +706,8 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .wnv{font-family:'Lilita One',Nunito,sans-serif;color:#ffd166;margin:10px 0 4px;text-align:left}
 .wnl{display:grid;gap:6px;margin-bottom:10px}.wnl div{display:flex;align-items:center;gap:10px;background:#063a3f;border-radius:12px;padding:8px 10px;text-align:left;font-size:15px}
 .wnl svg.i{width:22px;height:22px;flex:none}
+
+/* less flicker: a popup/drawer/room covers the game, so freeze its animations and give panels their own layer */
+body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
+.dpanel{will-change:transform;backface-visibility:hidden}
+.modal .box{will-change:transform}

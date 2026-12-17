@@ -12,6 +12,9 @@ jobs:
         with: {distribution: temurin, java-version: 21}
       - run: npm ci
       - run: npm run build
+        env: {VITE_DIAG: '1'}
+      - name: Enable Capacitor logs in this test build
+        run: node -e "const f='capacitor.config.json',c=require('./'+f);c.loggingBehavior='production';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
       - run: npx cap sync android
       - name: Build release APK (same as the store build, test key)
         working-directory: android
@@ -31,7 +34,11 @@ jobs:
             adb logcat -c
             adb shell pm grant com.mutate.idle android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n com.mutate.idle/.MainActivity
-            sleep 20
+            sleep 25
+            echo "=== DIAG"; adb logcat -d | grep -E 'DIAG|Capacitor' | cut -c1-400 | head -60
+            echo "=== ERRORS"; adb logcat -d | grep -iE 'AndroidRuntime|Exception|LocalNotif|TimedNotif|Haptic|Vibrat|AlarmManager.*mutate|gson|TypeToken' | cut -c1-400 | head -60
+            echo "=== vibrator"; adb shell dumpsys vibrator_manager | grep -i -E 'mutate|com.mutate|recent' | head -10
+            echo "=== alarms"; adb shell dumpsys alarm | grep -i mutate | head -10
             adb shell pidof com.mutate.idle || echo "APP NOT RUNNING"
             echo "=== PID after launch: $(adb shell pidof com.mutate.idle)"
             adb shell input keyevent KEYCODE_HOME

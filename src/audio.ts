@@ -1,7 +1,8 @@
 // Sound effects and background music, all made live with Web Audio (no sound files, nothing copyrighted).
 // Settings live in localStorage so a reset of the game keeps them.
 import {Capacitor} from '@capacitor/core';
-import {Haptics} from '@capacitor/haptics';
+import {registerPlugin} from '@capacitor/core';
+const Buzz=registerPlugin<{buzz(o:{ms:number}):Promise<void>}>('Buzz');
 const KEY='mutate_audio';
 export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
@@ -76,7 +77,7 @@ export const SFX:any={
 const BUZZ:any={crit:25,merge:35,gold:[30,50,30],ach:[35,60,35],era:[40,70,40,70,70],prestige:[50,90,70],boom:90,card:30,epic:[35,50,55],ready:[30,50,30],mission:[30,50,40],chest:[40,60,40,60,80],land:35,hit:20,fossil:[30,50,30]};
 /* native vibration through the Capacitor Haptics plugin (the WebView's navigator.vibrate often does nothing on phones); the browser build falls back to navigator.vibrate */
 const NATIVE=Capacitor.isNativePlatform();
-function pulse(ms:number){if(NATIVE)Haptics.vibrate({duration:Math.max(10,Math.round(ms))}).catch(()=>{});else try{navigator.vibrate?.(ms)}catch(e){}}
+function pulse(ms:number){if(NATIVE)Buzz.buzz({ms:Math.max(30,Math.round(ms))}).catch(()=>{});else try{navigator.vibrate?.(ms)}catch(e){}}
 export function buzz(p:number|number[]){if(!set.h||!p)return;
  if(!Array.isArray(p)){pulse(p);return}
  let t=0;p.forEach((ms,i)=>{if(i%2==0)setTimeout(()=>pulse(ms),t);t+=ms});}
