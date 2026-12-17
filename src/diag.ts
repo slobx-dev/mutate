@@ -1,11 +1,14 @@
 // Emulator diagnostics, only compiled in when VITE_DIAG=1 (never in store builds).
 import {Capacitor} from '@capacitor/core';
+import {registerPlugin} from '@capacitor/core';
+const Buzz=registerPlugin<any>('Buzz');
 import {Haptics} from '@capacitor/haptics';
 import {LocalNotifications as LN} from '@capacitor/local-notifications';
 const T=(p:Promise<any>)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('TIMEOUT 5s')),5000))]);
 const L=(...a:any[])=>console.log('DIAG',...a.map(x=>typeof x=='string'?x:JSON.stringify(x)));
 export async function run(){
  L('native',Capacitor.isNativePlatform(),'plugins',Capacitor.isPluginAvailable('Haptics'),Capacitor.isPluginAvailable('LocalNotifications'));
+ try{await T(Buzz.buzz({ms:300}));L('buzz ok')}catch(e:any){L('buzz ERR',String(e&&e.message||e))}
  try{await T(Haptics.vibrate({duration:300}));L('vibrate ok')}catch(e:any){L('vibrate ERR',String(e&&e.message||e))}
  try{L('check',await LN.checkPermissions())}catch(e:any){L('check ERR',String(e&&e.message||e))}
  try{L('request',await LN.requestPermissions())}catch(e:any){L('request ERR',String(e&&e.message||e))}

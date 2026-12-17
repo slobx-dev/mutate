@@ -13,6 +13,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(BuzzPlugin.class);
         super.onCreate(savedInstanceState);
         // Keep the game clear of the status bar, camera cutout and navigation bar.
         getWindow().getDecorView().setBackgroundColor(Color.parseColor("#04232a"));
