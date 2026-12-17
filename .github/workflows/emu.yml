@@ -1,0 +1,45 @@
+name: Emulator launch test
+on:
+  push:
+    branches: [claude/hotfix-startup-crash]
+  workflow_dispatch:
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build release APK (same as the store build, test key)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Launch on an emulator and read the log
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell pm grant com.mutate.idle android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n com.mutate.idle/.MainActivity
+            sleep 20
+            adb shell pidof com.mutate.idle || echo "APP NOT RUNNING"
+            adb logcat -d -t 3000 > logcat.txt || true
+            grep -n -E "FATAL|AndroidRuntime|Capacitor|chromium.*(ERROR|Uncaught)|E/|Process.*died" logcat.txt | head -80 || true
+            cp logcat.txt $GITHUB_WORKSPACE/logcat.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logcat
+          path: logcat.txt
