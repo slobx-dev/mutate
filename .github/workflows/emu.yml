@@ -1,7 +1,5 @@
 name: Emulator launch test
 on:
-  push:
-    branches: [claude/project-thread-zf7vlu]
   workflow_dispatch:
 jobs:
   emu:
