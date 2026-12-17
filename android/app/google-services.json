@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "180323023039",
+    "project_id": "mutate-2f4a1",
+    "storage_bucket": "mutate-2f4a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180323023039:android:97a89051b4bb7335f82e0a",
+        "android_client_info": {
+          "package_name": "com.mutate.idle"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "180323023039-vnajmq6tf4popaqtv3tqgfa75llofqmo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmfLg9obpeZ1sx93hWzcCRG06qVRsYxeY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "180323023039-vnajmq6tf4popaqtv3tqgfa75llofqmo.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
