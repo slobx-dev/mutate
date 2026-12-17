@@ -73,7 +73,7 @@ jobs:
           releaseFiles: mutate-${{ env.VERSION_NAME }}.aab
           mappingFile: mapping-${{ env.VERSION_NAME }}.txt
           releaseName: ${{ env.VERSION_NAME }} (${{ github.run_number }})
-          track: internal
+          tracks: internal
           status: completed
       # An app that was never published can only take draft releases: then upload as a draft
       # (roll it out by hand in Play Console, Testing > Internal testing).
@@ -86,7 +86,7 @@ jobs:
           releaseFiles: mutate-${{ env.VERSION_NAME }}.aab
           mappingFile: mapping-${{ env.VERSION_NAME }}.txt
           releaseName: ${{ env.VERSION_NAME }} (${{ github.run_number }})
-          track: internal
+          tracks: internal
           status: draft
       - name: No Play upload yet
         if: env.PLAY_JSON == ''
