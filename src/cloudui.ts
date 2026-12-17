@@ -84,9 +84,9 @@ async function act(a:string,el:any){
  if(a=='ctry'){H.msg(countryHTML());return}
  if(a=='ccok'){const v=$('ccSel')?.value;if(!v)return;K.setCountry(v);where='c';openRank();return}
  if(busy)return;
- if(a=='signin'){busy=true;el.disabled=true;try{const c=await K.signIn();if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>Cloud save on</b><span>Your game is safe</span></div>`)}}
+ if(a=='signin'){busy=true;el.disabled=true;(window as any).__extBusy?.(true);try{const c=await K.signIn();if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>Cloud save on</b><span>Your game is safe</span></div>`)}}
   catch(e:any){const m=String(e?.message||e);if(!/cancel/i.test(m))H.msg(`<h2>${CLOUD()} Cloud save</h2><p>Sign-in did not work. Check your connection and try again.</p><p class="odds">${esc(m.slice(0,120))}</p><button class="btn" data-cl="cloud">Back</button>`);else H.msg(cloudHTML())}
-  finally{busy=false}return}
+  finally{busy=false;(window as any).__extBusy?.(false)}return}
  if(a=='upnow'){busy=true;el.disabled=true;try{await K.upload(true);H.msg(cloudHTML())}catch(e){el.textContent='Offline'}finally{busy=false}return}
  if(a=='del'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to delete';return}busy=true;el.disabled=true;
   try{await K.deleteAll();H.msg(`<h2>${TRASH} Deleted</h2><p>Your cloud save, rankings and account are gone. The game on this phone stays.</p><button class="btn" data-a="close">OK</button>`)}
