@@ -711,3 +711,6 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .dpanel{will-change:transform;backface-visibility:hidden}
 .modal .box{will-change:transform}
+/* first minutes: the shop shows only what the next step needs */
+#shop.e0 .buyrow,#shop.e0 .conn,#shop.e0 .steps,#shop.e0 .divide,#shop.e0 .tapbox,#shop.e0 .item.locked,
+#shop.e1 .buyrow,#shop.e1 .conn,#shop.e1 .steps,#shop.e1 .tapbox,#shop.e1 .item.locked{display:none}
