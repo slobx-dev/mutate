@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.20.2';
+export const VER='0.20.3';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -528,8 +528,12 @@ function feedbackLink(){const s=S();let errs:string[]=[];try{errs=JSON.parse(loc
 
 /* offline */
 let offV:number[]=[];
-{const s=S(),away=(Date.now()-s.last)/1000;if(s.total>0&&away>60){const v=C.offline(away);const cul=labOffline(away);
+/* welcome back: runs on start, and also when the app comes back from the background
+   (Android pauses the game there, so without this a backgrounded app earned nothing and showed no x2 offer) */
+function welcomeBack(){const s=S(),away=(Date.now()-s.last)/1000;if(s.total>0&&away>60){const v=C.offline(away);const cul=labOffline(away);
  if(v.some(x=>x>0))msg(`<h2>Welcome back</h2><p>${ic('clock')} ${tm(away)} away</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
+welcomeBack();
+addEventListener('visibilitychange',()=>{if(!document.hidden){welcomeBack();save();hud();renderShop()}});
 renderShop();hud();
 if(S().migrated){delete S().migrated;save();msg(`<h2>New balance</h2><p>This version changes how fast the game plays, so your old save was reset. Mutations now come on a timer, and every era has its own prestige.</p><button class="btn" data-a="close">Start evolving</button>`)}
 else if(S().era==1&&S().cells>=C.GOAL&&!modalOn())setTimeout(win,600);

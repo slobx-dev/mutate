@@ -72,7 +72,7 @@ export async function watchAd(fake:()=>Promise<void>):Promise<boolean>{
  let ok=false;
  if(supporter())ok=true;
  else if(!NATIVE){await fake();ok=true}
- else{try{await loadAd();if(!adReady)return false;adReady=false;
+ else{try{await loadAd();if(!adReady){await new Promise(r=>setTimeout(r,2000));await loadAd()}if(!adReady)return false;adReady=false;
   /* the plugin only answers when a reward is earned, so a closed ad without reward is caught by the Dismissed event */
   ok=await new Promise<boolean>(res=>{let done=false;const fin=v=>{if(!done){done=true;res(v)}};
    AdMob.addListener(RewardAdPluginEvents.Dismissed,()=>setTimeout(()=>fin(false),600)).then(h=>setTimeout(()=>h.remove(),600000));
