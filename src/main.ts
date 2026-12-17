@@ -324,7 +324,7 @@ function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.wi
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
 /* a full-screen popup, the Lab or a drawer hides the game: skip redrawing it underneath (less flicker and lag) */
-const covered=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on');
+const covered=()=>{const c=!!document.querySelector('.modal.on,#room.on,#drawer.on');if(c!==document.body.classList.contains('cov'))document.body.classList.toggle('cov',c);return c};
 const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
 const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(10,b.height-h-10)+'px';el.style.display='block'};
 

@@ -36,6 +36,7 @@ jobs:
             adb shell am start -n com.mutate.idle/.MainActivity
             sleep 25
             echo "=== DIAG"; adb logcat -d | grep -E 'DIAG|Capacitor' | cut -c1-400 | head -60
+            echo "=== ERRORS"; adb logcat -d | grep -iE 'AndroidRuntime|Exception|LocalNotif|TimedNotif|Haptic|Vibrat|AlarmManager.*mutate|gson|TypeToken' | cut -c1-400 | head -60
             echo "=== vibrator"; adb shell dumpsys vibrator_manager | grep -i -E 'mutate|com.mutate|recent' | head -10
             echo "=== alarms"; adb shell dumpsys alarm | grep -i mutate | head -10
             adb shell pidof com.mutate.idle || echo "APP NOT RUNNING"

@@ -38,3 +38,8 @@
 -keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
 -keep class com.capacitorjs.plugins.** { *; }
 -keep class com.getcapacitor.** { *; }
+
+# Gson (used by the notifications plugin to store scheduled reminders) needs generic type info kept in R8 full mode
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep class com.google.gson.** { *; }
