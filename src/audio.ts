@@ -6,10 +6,12 @@ const KEY='mutate_audio';
 export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
 let ctx:AudioContext|null=null,master:GainNode,sfxG:GainNode,musG:GainNode,verb:ConvolverNode,noiseBuf:AudioBuffer;
-let era=1;
+let era=1,held=false;
+/* silence everything while a video ad plays (called by main.ts around every ad) */
+export function hold(on:boolean){held=on;if(!ctx)return;if(on)ctx.suspend();else if(!document.hidden)ctx.resume()}
 
 /* the audio context can only start after a tap */
-export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden)ctx.resume();return}
+export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden&&!held)ctx.resume();return}
  const AC=(window as any).AudioContext||(window as any).webkitAudioContext;if(!AC)return;ctx=new AC();const c=ctx!;
  master=c.createGain();master.gain.value=.9;master.connect(c.destination);
  sfxG=c.createGain();sfxG.gain.value=set.s?.55:0;sfxG.connect(master);
@@ -20,7 +22,7 @@ export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden)ctx
  noiseBuf=c.createBuffer(1,c.sampleRate,c.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
  startMusic()}
 addEventListener('pointerdown',unlock,{capture:true});
-document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else ctx.resume()});
+document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(!held)ctx.resume()});
 
 export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;saveSet();if(k=='h'){buzz(set.h?60:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
  if(k=='s')sfxG.gain.setTargetAtTime(set.s?.55:0,t,.05);else musG.gain.setTargetAtTime(set.m?.32:0,t,.3)}

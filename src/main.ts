@@ -598,7 +598,7 @@ else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
 function fakeAd():Promise<void>{return new Promise(res=>{const m=$('mAd');m.classList.add('on');let n=3;$('adleft').textContent=n;const iv=setInterval(()=>{n--;$('adleft').textContent=n;if(n<=0){clearInterval(iv);m.classList.remove('on');res()}},1000)})}
 const adLbl=()=>M.supporter()?ic('star')+' Free':ic('play')+' Ad';
 async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.</p><button class="btn" data-a="close">OK</button>`);return}
- extBusy++;let ok=false;try{ok=await M.watchAd(fakeAd)}finally{extUntil=Date.now()+3000;extBusy--}if(!ok){ST.ev('ad_failed',{kind});msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
+ extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(!ok){ST.ev('ad_failed',{kind});msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
  ST.ev('ad_reward',{kind});S().x.c.ads=(S().x.c.ads||0)+1;const s=S(),b=stage.getBoundingClientRect();
  if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 15 min!','#ffd166',true)}
  if(kind=='mut'){s.evo=s.evoNeed;s.evoReady=1;popAt(b.width/2-50,b.height/2,'Mutation ready!','#c88bff',true)}
@@ -723,7 +723,7 @@ setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M
 
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */
-async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;let ok=false;try{ok=await M.watchAd(fakeAd)}finally{extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
+async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
 LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});
 XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny});
 CU.init({ic,msg,save,modalOn,toast});
