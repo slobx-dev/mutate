@@ -1,0 +1,14 @@
+// "What's new" list. To announce a release, add an entry at the TOP of NEWS (newest first): the version and a few
+// short lines, each with an icon name from the IP list in main.ts (gift, trophy, bell, bolt, shield, up, lab, star, globe, dna, target, ...).
+// The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
+export type News={v:string,items:[string,string][]};
+export const NEWS:News[]=[
+ {v:'0.27',items:[['bell','Reminders ask for permission, plus a Test button'],['bolt','Real vibration on your phone'],['up','Smoother popups, Lab and merging'],['lab','Lab chips stay in place'],['play','Game sound pauses during ads']]},
+ {v:'0.26',items:[['gift','Daily missions with a bonus chest and streak'],['star','Card album: collect creatures from mutations'],['shield','Rival organism and weekly event'],['trophy','Stats page'],['lab','Tap a Petri strain to upgrade it'],['bolt','Tap combo']]}];
+export const LATEST=NEWS[0].v;
+const KEY='mutate_seen_ver';
+export const seen=()=>{try{return localStorage.getItem(KEY)||''}catch(e){return ''}};
+export const markSeen=()=>{try{localStorage.setItem(KEY,LATEST)}catch(e){}};
+const num=(v:string)=>v.split('.').reduce((a,x)=>a*100+(+x||0),0);
+/* entries newer than the last version this player saw (at most 2) */
+export const unseen=()=>{const s=seen();return NEWS.filter(n=>!s||num(n.v)>num(s)).slice(0,2)};

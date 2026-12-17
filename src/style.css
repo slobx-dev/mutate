@@ -698,3 +698,11 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .pbest{white-space:nowrap}.pbest b{overflow:hidden;text-overflow:ellipsis}
 #p_bestt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .pdrip{min-height:58px}.pdrip>div{min-width:0}#p_drip{display:block;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Lab currency chips: equal fixed cells, so changing amounts never move them */
+.dchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lchip{display:flex;min-width:0;height:34px;box-sizing:border-box;padding:0 10px;gap:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lchip b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.lchip svg.i{flex:none}
+.wnv{font-family:'Lilita One',Nunito,sans-serif;color:#ffd166;margin:10px 0 4px;text-align:left}
+.wnl{display:grid;gap:6px;margin-bottom:10px}.wnl div{display:flex;align-items:center;gap:10px;background:#063a3f;border-radius:12px;padding:8px 10px;text-align:left;font-size:15px}
+.wnl svg.i{width:22px;height:22px;flex:none}
