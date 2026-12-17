@@ -94,7 +94,7 @@ export const echoM=()=>(1+echoPer()*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(l
 export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 /* deep multipliers: Big Bang constants, automation, lineages */
 /* shop perks, kept outside the save so no reset removes them (set by monet.ts) */
-export const perks={x2:0,lucky:0,adUntil:0};
+export const perks={x2:0,lucky:0,adUntil:0,off:0,auto:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
 export const gM=()=>echoM()*deepM()*labM()*achM()/pace();
@@ -149,7 +149,7 @@ export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.
 export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
 export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1)/pace();
 /* auto-taps belong to the era whose mutation gave them */
-export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto();
+export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto()+(perks.auto?10:0);
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
 export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
@@ -341,6 +341,8 @@ export const TREE=[
  {k:'lucky',n:'Lucky genes',d:'Epic and Mythic cards twice as likely',c:6},
  {k:'autodiv',n:'Instinctive division',d:'Divide happens automatically when affordable',c:8}];
 export function buyTree(k){const t=TREE.find(x=>x.k==k);if(!t||has(k)||S.echoes-S.echoSpent<t.c)return false;S.echoSpent+=t.c;S.tree[k]=1;if(k=='head'&&S.era==1&&S.cells<4)S.cells=4;return true}
+/* extra Echoes from the post-Extinction ad bonus */
+export function addEchoes(n){S.echoes+=n}
 export function extinct(){const g=echoGain();const keep:any={};for(const k of META)keep[k]=S[k];
  const run=(Date.now()-S.runStart)/1000;keep.bestRun=keep.bestRun?Math.min(keep.bestRun,run):run;keep.echoes+=g;keep.extinctions++;keep.runStart=Date.now();keep.lineage='';
  S=fresh();Object.assign(S,keep);const rs=keep.runStart;startRun();S.runStart=rs;return g}
@@ -415,7 +417,7 @@ export function tick(dt){
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
-export function offline(sec){const rate=Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,((has('memory')?12:8)+X.panOffH())*3600);
+export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */

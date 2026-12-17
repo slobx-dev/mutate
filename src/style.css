@@ -514,3 +514,10 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .seqfoot .bk b{display:block;height:100%;background:linear-gradient(90deg,#c88bff,#ffd166)}
 .seq.maxed .track .win,.seq.maxed .track .cur{opacity:.25}.seq.maxed .track{filter:saturate(.6)}
 .track span{position:absolute;inset:0;display:grid;place-items:center;font-family:'Lilita One',Nunito,sans-serif;font-size:18px;color:#ffd166;text-shadow:0 1px 3px #000;pointer-events:none}
+/* shop v0.20 */
+#capsule{position:absolute;width:52px;height:52px;border-radius:16px;display:none;z-index:5;cursor:pointer;background:radial-gradient(circle at 35% 30%,#e9fdff,#5fd8ef 55%,#1b7f9a);box-shadow:0 0 22px #5fd8efaa;animation:bob 1.8s ease-in-out infinite}
+#capsule svg.i{position:absolute;inset:12px;width:28px;height:28px;color:#08303b}
+.srow.hot{border:1px solid #ffd16688;background:#ffd16612}
+.srow .tag{font-style:normal;font-size:11px;font-weight:800;background:var(--gold);color:#2a1d00;border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.srow s{opacity:.6}
+.srow em{white-space:nowrap}
