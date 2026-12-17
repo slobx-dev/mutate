@@ -1,6 +1,7 @@
 // Screens for cloud save and rankings. Logic lives in cloud.ts.
 import * as C from './core';
 import * as K from './cloud';
+import * as ST from './stats';
 const {ERA_NAME,ERA_COL}=C;
 let H:any; // helpers from main.ts: ic, msg, save, modalOn, toast, close
 const $=(id:string):any=>document.getElementById(id);
@@ -51,7 +52,7 @@ async function fillBoard(){const id=K.boardId(per,where),el=$('rkbody');if(!el)r
   el.innerHTML=rival+(b.rows.length?`<div class="rkl">${b.rows.map((r,k)=>R(r,k+1)).join('')}${b.row&&b.rank>100?`<div class="rkgap">⋯</div>${R(b.row,b.rank)}`:''}</div>`:`<div class="rkwait">No one here yet. Be the first!</div>`);
   el.querySelector('.rkr.me')?.scrollIntoView({block:'center'})}
  catch(e){const x=$('rkbody');if(x)x.innerHTML=`<div class="rkwait">${CLOUD('#93c9c0')} Offline? Try again later.</div>`}}
-export function openRank(){if(!K.enabled)return;editing=false;H.msg(rankHTML());fillBoard()}
+export function openRank(){if(!K.enabled)return;ST.ev('rank_open');editing=false;H.msg(rankHTML());fillBoard()}
 function countryHTML(first=false){const cs=K.cs;
  return `<h2>${GLOBE} Your country</h2><p>${first?'Pick where you play from. You can change it later.':'Rankings by country'}</p>
  <select id="ccSel" class="ccsel"><option value="">…</option>${K.countries().map(([c,n])=>`<option value="${c}" ${c==cs.cc?'selected':''}>${K.flag(c)} ${esc(n)}</option>`).join('')}</select>
@@ -84,7 +85,7 @@ async function act(a:string,el:any){
  if(a=='ctry'){H.msg(countryHTML());return}
  if(a=='ccok'){const v=$('ccSel')?.value;if(!v)return;K.setCountry(v);where='c';openRank();return}
  if(busy)return;
- if(a=='signin'){busy=true;el.disabled=true;(window as any).__extBusy?.(true);try{const c=await K.signIn();if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>Cloud save on</b><span>Your game is safe</span></div>`)}}
+ if(a=='signin'){busy=true;el.disabled=true;(window as any).__extBusy?.(true);try{const c=await K.signIn();ST.ev('cloud_signin');if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>Cloud save on</b><span>Your game is safe</span></div>`)}}
   catch(e:any){const m=String(e?.message||e);if(!/cancel/i.test(m))H.msg(`<h2>${CLOUD()} Cloud save</h2><p>Sign-in did not work. Check your connection and try again.</p><p class="odds">${esc(m.slice(0,120))}</p><button class="btn" data-cl="cloud">Back</button>`);else H.msg(cloudHTML())}
   finally{busy=false;(window as any).__extBusy?.(false)}return}
  if(a=='upnow'){busy=true;el.disabled=true;try{await K.upload(true);H.msg(cloudHTML())}catch(e){el.textContent='Offline'}finally{busy=false}return}
