@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.20.3';
+export const VER='0.20.4';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -126,7 +126,7 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  const tb=n=>n==cur?tapBox():'';
  if(s.era==1)return modes+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
  const tabs=`<div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div>`;
- const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
+ const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy <i id="abN" class="abn">${s.autoBuy?'buys with 25% of income':'off'}</i></span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
  const head=n=>tabs+modes+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
@@ -376,7 +376,7 @@ function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
 let evoWas=false;
 let lastT=performance.now(),acc=0,acc2=0;
 setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
- const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy()}},100);
+ const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy();abShow()}},100);
 /* auto-taps: a chip says how many, and small taps pop on the creature so you can see them work */
 let autoAcc=0;
 function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=n>0;ch.style.display=on?'flex':'none';if(!on)return;
@@ -392,7 +392,13 @@ setInterval(save,10000);addEventListener('visibilitychange',()=>{if(document.hid
 /* modals */
 function msg(html,noX=false){$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
 const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
-function toEra(n){C.toEra(n);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save()}
+/* auto-buy feedback: count what it bought in the last few seconds, show it on the toggle and pulse the era 1 tab */
+let abSum=0,abAt=0;
+function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
+ const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`+${abSum} bought`:S().autoBuy?'buys with 25% of income':'off';el.classList.toggle('hit',on)}
+ const t1=document.querySelector('.tabs [data-t="e1"]');if(t1&&n)t1.classList.remove('abp'),void (t1 as any).offsetWidth,t1.classList.add('abp')}
+function toEra(n){C.toEra(n);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
+ if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>Auto-buy is on</b><span>Era 1 parts buy themselves · switch on the era 1 tab</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>DNA Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.</p>
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Lineages':'Choose a lineage'}</h2><p>${first?'Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.':'Pick the lineage for this run.'}</p>

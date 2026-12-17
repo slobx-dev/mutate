@@ -259,7 +259,7 @@ export const MODS=[
  {k:'tap',n:'Robot fingers',d:'Auto-taps 20 times a second in every era'},
  {k:'gold',n:'Sensors',d:'Golden cells collect themselves'},
  {k:'proj',n:'Auto-builders',d:'Biomes, wonder stages and AI stages build themselves'},
- {k:'buy',n:'Smart factories',d:'Auto-buy spends 50% at a time instead of 10%'},
+ {k:'buy',n:'Smart factories',d:'Auto-buy spends 50% at a time instead of 25%'},
  {k:'rit',n:'Ritual drones',d:'Luck rituals roll themselves in every era'},
  {k:'mut',n:'Gene printer',d:'Mutations come 25% faster'}];
 export const modHas=k=>!!S.autoM[k];
@@ -404,11 +404,14 @@ export const predHits=()=>has('instinct')?8:15;
 export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps()*60+tapVs[2]()*20)*(lin('pred')?3:1);gainE(2,r);evoAdd(S.evoNeed*.15);return r}
 
 /* time */
+/* parts bought by auto-buy since the UI last looked (for the "+N" on the toggle) */
+export let autoBought=0;export function takeAutoBought(){const n=autoBought;autoBought=0;return n}
 export function autoBuy(){
  if(has('autodiv')&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
- const fr=modHas('buy')?.5:.1;
- for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,fr);if(k>0)buy(g,k)}
+ const fr=modHas('buy')?.5:.25;let n=0;
+ for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}
+ autoBought+=n;
  if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
 export function tick(dt){
