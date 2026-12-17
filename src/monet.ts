@@ -11,7 +11,7 @@ export const NATIVE=Capacitor.isNativePlatform();
 export const AD_UNIT='ca-app-pub-6023063381636762/2868127799';
 export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
 export const ADS_PER_DAY=15;
-export const AD_BOOST_H=4,AD_BOOST_MAX_H=8,WARP_H=4;
+export const AD_BOOST_H=.25,AD_BOOST_MAX_H=2,WARP_H=4;
 
 export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string};
 /* Product IDs must match the in-app products made in the Play Console (Monetize > Products > In-app products).

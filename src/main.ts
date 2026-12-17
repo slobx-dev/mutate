@@ -13,7 +13,7 @@ import * as AU from './audio';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.20.0';
+export const VER='0.20.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -421,7 +421,8 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='privacy'){$('mMsg').classList.remove('on');M.privacyOptions();return}
  if(a.startsWith('ad_')){adFor(a.slice(3));return}
  if(a=='daily'){claimDaily();return}
- if(a=='warp'){const v=M.useWarp();if(v){burst('Time warp!');save();hud();renderShop();msg(shopHTML2())}return}
+ if(a=='warp'){const v=M.useWarp();if(v){AU.sfx('gold');const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',40,160);burst('Time warp!');save();hud();renderShop();
+  msg(`<h2>${ic('warp')} Time warp</h2><p>${M.WARP_H} hours of income, right now.</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}</div><p class="odds">${M.st.warps} Time warp${M.st.warps==1?'':'s'} left</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.st.warps?`<button class="btn gold" data-a="warp">${ic('warp')} Use another</button>`:''}<button class="btn" data-a="shop">Back to shop</button></div>`)}return}
  if(a=='restore'){M.restore().then(n=>{applySkin();msg(`<h2>Restore purchases</h2><p>${n?`Restored ${n} item${n>1?'s':''}.`:'Nothing new to restore.'}</p><button class="btn" data-a="shop">Back to shop</button>`)});return}
  if(a=='dis_hide'||a=='dis_adapt'){disDone(a.slice(4));return}
  if(a=='era2')toEra(2);
@@ -541,7 +542,7 @@ const adLbl=()=>M.supporter()?ic('star')+' Free':ic('play')+' Ad';
 async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.</p><button class="btn" data-a="close">OK</button>`);return}
  const ok=await M.watchAd(fakeAd);if(!ok){msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
  const s=S(),b=stage.getBoundingClientRect();
- if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 4 hours!','#ffd166',true)}
+ if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 15 min!','#ffd166',true)}
  if(kind=='mut'){s.evo=s.evoNeed;s.evoReady=1;popAt(b.width/2-50,b.height/2,'Mutation ready!','#c88bff',true)}
  if(kind=='offline'){offV.forEach((x,i)=>{if(x)C.gainE(i,x)});popAt(b.width/2-40,b.height/2,'Doubled!','#ffd166',true);offV=[]}
  if(kind=='echo'&&lastEcho){const n=Math.ceil(lastEcho*.25);C.addEchoes(n);lastEcho=0;popAt(b.width/2-50,b.height/2,`+${n} DNA Echoes!`,'#ffd166',true)}
@@ -552,12 +553,12 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  const free=(k,i,t,d)=>`<div class="srow"><span class="sic">${ic(i)}</span><div><b>${t}</b>${d?`<span>${d}</span>`:''}</div><button class="btn sm gold" data-a="ad_${k}" ${left?'':'disabled'}>${sup?'Free':ic('play')+' Ad'}</button></div>`;
  const PIC:any={mutate_pro:'trophy',mutate_supporter:'star',mutate_lucky:'dna',mutate_offline:'clock',mutate_auto:'auto',mutate_starter:'gift',mutate_warp3:'warp',mutate_warp10:'warp',skin_neon:'bolt',skin_void:'globe'};
  const owned=p=>!p.cons&&M.owns(p.id)&&(p.grants||[]).every(g=>M.owns(g));
- const row=p=>{const w=M.bundleWorth(p);return `<div class="srow${p.tag?' hot':''}"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}${p.tag&&!owned(p)?` <i class="tag">${p.tag}</i>`:''}</b><span>${p.d}${w&&!M.NATIVE?` · <s>€${w.toFixed(2)}</s>`:''}</span></div>${owned(p)?`<em>${ic('star')} Owned</em>`:pend.includes(p.id)?'<em>Pending</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`};
+ const row=p=>{const w=M.bundleWorth(p);return `<div class="srow${p.tag&&!owned(p)?' hot':''}"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}${p.tag&&!owned(p)?` <i class="tag">${p.tag}</i>`:''}</b><span>${p.d}${w&&!M.NATIVE?` · <s>€${w.toFixed(2)}</s>`:''}</span></div>${owned(p)?`<em>${ic('star')} Owned</em>`:pend.includes(p.id)?'<em>Pending</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`};
  const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin);
  return `<h2>${ic('bag')} Shop</h2>${M.NATIVE?'':'<p class="odds"><b style="color:#ffd166">Test mode</b> · free in the browser</p>'}
  ${pend.length?`<p class="odds">${ic('clock')} Waiting for Google Play to confirm a payment. It arrives by itself.</p>`:''}
  <div class="shopsec">${ic('play')} Free · ${left}/${M.ADS_PER_DAY} today</div><div class="muts nomax">
- ${free('boost','bolt','x2 income · 4h',C.adBoostOn()?`${ic('clock')} ${tm((C.perks.adUntil-Date.now())/1000)}`:'')}
+ ${free('boost','bolt','x2 income · 15 min',C.adBoostOn()?`${ic('clock')} ${tm((C.perks.adUntil-Date.now())/1000)}`:'')}
  ${free('mut','dna','Mutation now','')}
  ${free('cap','gift','+'+CAP_MIN+' min of income','')}</div>
  <div class="shopsec">${ic('warp')} Time warps · ${st.warps}</div><div class="muts nomax"><div class="srow"><span class="sic">${ic('warp')}</span><div><b>${M.WARP_H}h of income now</b></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>Use</button></div>${cons.map(row).join('')}</div>
