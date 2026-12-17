@@ -1,7 +1,7 @@
 name: Emulator launch test
 on:
   push:
-    branches: [claude/hotfix-startup-crash]
+    branches: [claude/project-thread-zf7vlu]
   workflow_dispatch:
 jobs:
   emu:
