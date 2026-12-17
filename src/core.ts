@@ -1,5 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
-import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto} from './lab';
+import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto,pairSleep} from './lab';
 import * as X from './lab2';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
@@ -65,7 +65,7 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
-export const PACE={k:4,e:[1.5,3,5,5,5,5,5,5,5,5]};
+export const PACE={k:4,e:[2.5,5,16,16,16,16,16,16,16,16]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
 export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1];
 export const clock={now:()=>Date.now()};
@@ -74,9 +74,14 @@ export const clock={now:()=>Date.now()};
 const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
 export function fmt(x){x=+(+x).toPrecision(12);if(x<1000)return x<10&&x%1?x.toFixed(1):Math.floor(x).toString();const e=Math.floor(Math.log10(x)/3);if(e<SUF.length){const v=x/10**(e*3);return(v<100?v.toFixed(2):v.toFixed(1))+SUF[e]}return x.toExponential(2).replace('+','')}
 export const lv=g=>S.lv[g.id]||0;
-export function mile(l){let m=1;if(l>=25)m*=2;if(l>=50)m*=2;if(l>=100)m*=3;if(l>=200)m*=4;if(l>=300)m*=2**Math.floor((l-200)/100);return m}
-export function nextMile(l){const t=[25,50,100,200];for(const x of t)if(l<x)return x;return Math.floor(l/100)*100+100}
-export const mileX=l=>{const n=nextMile(l);return n==25||n==50?2:n==100?3:n==200?4:2};
+/* income doubling steps: x2 at level 10, 25, 50, 75, 100, then every 50 levels */
+const MILES=[10,25,50,75,100];
+export function mileN(l){let n=0;for(const x of MILES)if(l>=x)n++;if(l>=150)n+=Math.floor((l-100)/50);return n}
+export function mile(l){return MILE.x**mileN(l)}
+export const MILE={x:2};
+export function nextMile(l){for(const x of MILES)if(l<x)return x;return Math.floor(l/50)*50+50}
+export function prevMile(l){let p=0;for(const x of MILES)if(l>=x)p=x;return l>=150?Math.floor(l/50)*50:p}
+export const mileX=l=>MILE.x;
 export const has=k=>!!S.tree[k];
 export const lin=k=>S.lineage==k;
 export const eraI=()=>S.era-1;
@@ -358,31 +363,31 @@ export const gk=()=>GLOB[eraI()],tk=()=>TAPK[eraI()];
 const incName=()=>['All income','Biomass','Energy','Population','Knowledge','Gold','Data','Starlight','Influence','Entropy'][eraI()];
 function pickOwned(rng){const list=ERAS[eraI()];const o=list.filter(g=>lv(g)>0);return(o.length?o:[list[0]])[Math.floor(rng()*(o.length||1))]}
 export const POOL:any[]=[
- {r:0,mk:rng=>{const g=pickOwned(rng);return{t:`Stronger ${g.n}`,d:`${g.n} +50%`,v:1.15,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.5}}},
- {r:0,mk:()=>{const k=tk();return{t:'Sticky membrane',d:'Tap power +100%',v:1.05,f:()=>S[k]*=2}}},
- {r:0,mk:()=>{const k=gk();return{t:'Faster metabolism',d:incName()+' +20%',v:1.2,f:()=>S[k]*=1.2}}},
- {r:1,mk:rng=>{const g=pickOwned(rng);return{t:`Twin ${g.n}`,d:`${g.n} x2`,v:1.35,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*2}}},
- {r:1,mk:()=>{const k=tk();return{t:['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands','Iron tools','Robot arms','Laser drills','Tractor beams','Thought force'][eraI()],d:'Tap power x3',v:1.1,f:()=>S[k]*=3}}},
- {r:1,mk:()=>{const k=gk();return{t:'Efficient digestion',d:incName()+' +50%',v:1.5,f:()=>S[k]*=1.5}}},
- {r:1,mk:()=>({t:'Nutrient pump',d:'Amoeba nutrients x3',v:1.15,f:()=>S.glob*=3}),e:2},
- {r:1,mk:()=>({t:'Colony bloom',d:'Biomass x3',v:1.15,f:()=>S.glob2*=3}),e:3},
- {r:1,mk:()=>({t:'Strong heart',d:'Energy x3',v:1.15,f:()=>S.glob3*=3}),e:4},
- {r:1,mk:()=>({t:'Big herds',d:'Population x3',v:1.15,f:()=>S.glob4*=3}),e:5},
- {r:1,mk:()=>({t:'Old wisdom',d:'Knowledge x3',v:1.15,f:()=>S.glob5*=3}),e:6},
- {r:1,mk:()=>({t:'Trade routes',d:'Gold x3',v:1.15,f:()=>S.glob6*=3}),e:7},
- {r:1,mk:()=>({t:'Big data',d:'Data x3',v:1.15,f:()=>S.glob7*=3}),e:8},
- {r:1,mk:()=>({t:'Star map',d:'Starlight x3',v:1.15,f:()=>S.glob8*=3}),e:9},
- {r:1,mk:()=>({t:'Universal language',d:'Influence x3',v:1.15,f:()=>S.glob9*=3}),e:10},
+ {r:0,mk:rng=>{const g=pickOwned(rng);return{t:`Stronger ${g.n}`,d:`${g.n} +30%`,v:1.1,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.3}}},
+ {r:0,mk:()=>{const k=tk();return{t:'Sticky membrane',d:'Tap power +50%',v:1.04,f:()=>S[k]*=1.5}}},
+ {r:0,mk:()=>{const k=gk();return{t:'Faster metabolism',d:incName()+' +12%',v:1.12,f:()=>S[k]*=1.12}}},
+ {r:1,mk:rng=>{const g=pickOwned(rng);return{t:`Twin ${g.n}`,d:`${g.n} +60%`,v:1.2,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.6}}},
+ {r:1,mk:()=>{const k=tk();return{t:['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands','Iron tools','Robot arms','Laser drills','Tractor beams','Thought force'][eraI()],d:'Tap power x2',v:1.07,f:()=>S[k]*=2}}},
+ {r:1,mk:()=>{const k=gk();return{t:'Efficient digestion',d:incName()+' +30%',v:1.3,f:()=>S[k]*=1.3}}},
+ {r:1,mk:()=>({t:'Nutrient pump',d:'Amoeba nutrients x2',v:1.1,f:()=>S.glob*=2}),e:2},
+ {r:1,mk:()=>({t:'Colony bloom',d:'Biomass x2',v:1.1,f:()=>S.glob2*=2}),e:3},
+ {r:1,mk:()=>({t:'Strong heart',d:'Energy x2',v:1.1,f:()=>S.glob3*=2}),e:4},
+ {r:1,mk:()=>({t:'Big herds',d:'Population x2',v:1.1,f:()=>S.glob4*=2}),e:5},
+ {r:1,mk:()=>({t:'Old wisdom',d:'Knowledge x2',v:1.1,f:()=>S.glob5*=2}),e:6},
+ {r:1,mk:()=>({t:'Trade routes',d:'Gold x2',v:1.1,f:()=>S.glob6*=2}),e:7},
+ {r:1,mk:()=>({t:'Big data',d:'Data x2',v:1.1,f:()=>S.glob7*=2}),e:8},
+ {r:1,mk:()=>({t:'Star map',d:'Starlight x2',v:1.1,f:()=>S.glob8*=2}),e:9},
+ {r:1,mk:()=>({t:'Universal language',d:'Influence x2',v:1.1,f:()=>S.glob9*=2}),e:10},
  {r:2,mk:()=>({t:'Thick fur',d:'Disasters: Adapt never loses',v:1.2,f:()=>S.fur=1}),e:4,maxE:4,once:'fur'},
  {r:2,mk:()=>({t:'Reflex twitch',d:'Auto-taps 3 times a second in this era',v:1.3,f:()=>S.autoE[eraI()]+=3})},
  {r:2,mk:()=>({t:'Golden sense',d:'Golden cells appear twice as often',v:1.2,f:()=>S.goldF*=2})},
  {r:2,mk:()=>({t:'Easy split',d:'Divide costs 40% less',v:1.25,f:()=>S.divDisc*=.6}),maxE:1},
  {r:2,mk:()=>({t:'Immune memory',d:'Viruses can no longer steal Biomass',v:1.1,f:()=>S.shield=1}),e:2,once:'shield'},
- {r:2,mk:()=>{const k=gk();return{t:'Camouflage',d:incName()+' +75%',v:1.75,f:()=>S[k]*=1.75}}},
- {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x2.5',v:2.5,f:()=>S[k]*=2.5}}},
+ {r:2,mk:()=>{const k=gk();return{t:'Camouflage',d:incName()+' +45%',v:1.45,f:()=>S[k]*=1.45}}},
+ {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x1.8',v:1.8,f:()=>S[k]*=1.8}}},
  {r:3,mk:()=>({t:'Hyper reflex',d:'Auto-taps 10 times a second in this era',v:1.8,f:()=>S.autoE[eraI()]+=10})},
  {r:4,mk:()=>({t:'Triple fission',d:'Divide triples cells instead of doubling',v:3,f:()=>S.divX=Math.max(S.divX,3)}),once:'divX',maxE:1},
- {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x3',v:3,f:()=>S[k]*=3}}}
+ {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x2',v:2,f:()=>S[k]*=2}}}
 ];
 const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
 export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1)*X.ambLuck()*X.serLuck());
@@ -421,7 +426,7 @@ export function tick(dt){
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
-export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
+export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
@@ -486,7 +491,7 @@ G='Amber Dig';add(T('dig3','Excavator','Dig 20,000 tiles',()=>lab().amb.digs||0,
 G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Pressure master','Vent 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Butterfingers','Spill the tank 25 times',()=>lab().mut.spills||0,25));
 G='Panspermia';add(T('pod3','Seed storm','Land 500 seed pods',()=>lab().pan.lands||0,500),T('pl3','World builder','Reach 150 planet levels',()=>sumO(lab().pan.pl),150),T('sent','Sower','Send 1,000 pods',()=>lab().pan.sent||0,1e3));
 G='Collector';add(T('ach50','Trophy shelf','Earn 50 achievements',()=>achN(),50),T('ach100','Trophy room','Earn 100 achievements',()=>achN(),100),T('ach150','Hall of fame','Earn 150 achievements',()=>achN(),150),T('ach200','Living legend','Earn 200 achievements',()=>achN(),200));
-export const ACH_PER=.004;
+export const ACH_PER=.003;
 export const achN=()=>Object.keys(S.ach.done).length;
 export const achM=()=>(1+ACH_PER*achN())*starM();
 export function checkAch(){const got:any[]=[];if(S.lineage)(S.ach.lins=S.ach.lins||{})[S.lineage]=1;for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
