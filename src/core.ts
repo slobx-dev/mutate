@@ -155,7 +155,10 @@ export function buyTap(j,i=eraI()){const u=TU[j],l=S[u.k][i],c=u.c(i,l);if(l>=u.
 export const tapVs=[()=>(S.tapM*cellM()*tapPow(0)+nps()*.03)*linTap(),()=>(S.tapM2*Math.log2(Math.max(2,S.cells))*tapPow(1)+bps()*.03)*linTap(),()=>(S.tapM3*10*conn.bioToEng()*tapPow(2)+eps()*.03)*linTap(),()=>(S.tapM4*10*conn.engToPop()*tapPow(3)+pps()*.03)*linTap()*(techHas('tools')?3:1),()=>(S.tapM5*10*conn.popToKno()*tapPow(4)+kps()*.03)*linTap()*(techHas('tools')?3:1),...[5,6,7,8,9].map(i=>()=>(S[TAPK[i]]*10*flow(i)*tapPow(i)+INC[i]()*.03)*linTap()*(S.path=='war'?5:1))];
 export const tapBase=()=>tapVs[eraI()]()*(boost.x>1?boost.x:1)/pace();
 /* auto-taps belong to the era whose mutation gave them */
-export const autoN=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto()+symAuto()+(perks.auto?10:0);
+/* auto-taps can be paused from the chip on the stage (kept outside the save resets) */
+export const autoCfg={off:false};
+export const autoN=()=>autoCfg.off?0:autoRaw();
+export const autoRaw=()=>S.autoE[eraI()]+(S.auto||0)+(modHas('tap')?20:0)+X.ambAuto()+symAuto()+(perks.auto?10:0);
 export const runTime=()=>PLAY.reduce((a,k)=>a+(S[k]||0),0);
 export const tapNow=()=>tapBase()*critAvg(eraI()); // average, used for auto-taps
 export const gmul=g=>{const i=CUR.indexOf(g.cur);const tot=INC[i]();const base=i==0?sum(G1):i==1?(S.era>=2?S.cells/GOAL+sum(G2):0):S.era>i?1+sum(ERAS[i]):0;return base?tot/base:0};
@@ -457,10 +460,10 @@ G='Petri Dish';add(T('mrg1','Lab hands','Merge 25 strains',()=>lab().merges,25),
  T('gstr','Golden find','Find a golden strain',()=>lab().golds||0,1),T('gstr2','Gold rush','Find 25 golden strains',()=>lab().golds||0,25),T('stir','Stirred, not shaken','Stir the dish 1,000 times',()=>lab().stirs||0,1e3),
  T('sym','Full house','Recruit all 6 symbionts',()=>Object.keys(lab().rec||{}).length+1,6),T('cul','Culture club','Make 1M Culture in total',()=>lab().culTot,1e6),T('cul2','Culture shock','Make 1T Culture in total',()=>lab().culTot,1e12),T('dna','Double helix','Collect 10K DNA in total',()=>lab().dnaTot,1e4));
 G='Genome';add(T('gen1','First gene','Sequence a gene',()=>sumO(lab().gen.lv),1),T('gen2','Gene pool','Reach 25 gene levels',()=>sumO(lab().gen.lv),25),T('gen3','Designer genes','Reach 75 gene levels',()=>sumO(lab().gen.lv),75),
- T('ghit1','In rhythm','Hit the sequencer window 100 times',()=>lab().gen.hits||0,100),T('ghit2','Perfect timing','Hit the sequencer window 1,000 times',()=>lab().gen.hits||0,1e3));
-G='Amber Dig';add(T('dig1','Dig in','Dig 100 tiles',()=>lab().amb.digs||0,100),T('dig2','Deep digger','Dig 2,000 tiles',()=>lab().amb.digs||0,2e3),T('lay','Strata','Reach layer 50',()=>lab().amb.layer||0,50),
+ T('ghit1','In rhythm','Level up sequencers 100 times',()=>lab().gen.hits||0,100),T('ghit2','Lab manager','Level up sequencers 1,000 times',()=>lab().gen.hits||0,1e3));
+G='Amber Dig';add(T('dig1','Dig in','Tap the rock 100 times',()=>lab().amb.digs||0,100),T('dig2','Deep digger','Tap the rock 2,000 times',()=>lab().amb.digs||0,2e3),T('lay','Strata','Reach layer 50',()=>lab().amb.layer||0,50),
  T('spec1','Paleontologist','Complete a fossil',()=>lab().amb.specs||0,1),T('spec2','Museum curator','Complete 25 fossils',()=>lab().amb.specs||0,25),T('spec3','Natural history','Find every kind of fossil',()=>Object.keys(lab().amb.spec||{}).length,6),T('amb','Amber trader','Collect 1,000 Amber in total',()=>lab().amb.amberTot||0,1e3));
-G='Mutagen';add(T('mg1','Mad scientist','Brew 100 Mutagen',()=>lab().mut.mgTot||0,100),T('mg2','Toxic waste','Brew 10K Mutagen',()=>lab().mut.mgTot||0,1e4),T('vent','Steam valve','Vent 500 times',()=>lab().mut.vents||0,500),T('spill','Oops','Spill the tank',()=>lab().mut.spills||0,1),
+G='Mutagen';add(T('mg1','Mad scientist','Brew 100 Mutagen',()=>lab().mut.mgTot||0,100),T('mg2','Toxic waste','Brew 10K Mutagen',()=>lab().mut.mgTot||0,1e4),T('vent','Stirrer','Stir vats 500 times',()=>lab().mut.vents||0,500),T('spill','Lucky batch','Brew a triple batch',()=>lab().mut.spills||0,1),
  T('ser','Pharmacist','Reach 25 serum levels',()=>sumO(lab().mut.ser),25));
 G='Panspermia';add(T('pod1','Seeded','Land a seed pod',()=>lab().pan.lands||0,1),T('pod2','Life finds a way','Land 50 seed pods',()=>lab().pan.lands||0,50),T('pl','Gardener of worlds','Seed all 7 planets',()=>Object.keys(lab().pan.pl||{}).length,7),T('pl2','Terraformer','Reach 50 planet levels',()=>sumO(lab().pan.pl),50));
 export const PARTN=['amoeba part','colony part','organ','species trait','tribe skill','building','machine','space work','star work','mind part'];
@@ -485,10 +488,10 @@ G='Microbiome';add(T('sym1','Gut feeling','Gut flora level 10',()=>(lab().sym||{
  T('mito2','Power plant','Mitochondria level 50',()=>(lab().sym||{}).mito||0,50),T('mito3','Power grid','Mitochondria level 100',()=>(lab().sym||{}).mito||0,100),
  T('symx1','Bargain hunter','Max out Gut flora',()=>(lab().sym||{}).gut||0,20),T('symx2','Gold magnet','Max out Biofilm',()=>(lab().sym||{}).film||0,20),T('symx3','Unkillable','Max out Tardigrade',()=>(lab().sym||{}).tard||0,16),
  T('symx4','Gene machine','Max out Plasmid',()=>(lab().sym||{}).plas||0,25),T('symx5','Slime army','Max out Slime mold',()=>(lab().sym||{}).slime||0,20));
-G='Genome';add(T('gen4','Genetic engineer','Reach 150 gene levels',()=>sumO(lab().gen.lv),150),T('ghit3','Metronome','Hit the sequencer window 10,000 times',()=>lab().gen.hits||0,1e4),
+G='Genome';add(T('gen4','Genetic engineer','Reach 150 gene levels',()=>sumO(lab().gen.lv),150),T('ghit3','Gene factory','Level up sequencers 10,000 times',()=>lab().gen.hits||0,1e4),
  ...[['grip','Iron grip'],['luck','Lucky charm'],['sleep','Deep sleeper'],['spark','Live wire'],['memo','Total recall'],['cult','Culture vulture']].map(([k,n])=>T('gx_'+k,n,`Max out the ${k=='cult'?'Culture':k[0].toUpperCase()+k.slice(1)} gene`,()=>(lab().gen.lv||{})[k]||0,({grip:25,luck:25,sleep:10,spark:20,memo:20,cult:30} as any)[k])));
-G='Amber Dig';add(T('dig3','Excavator','Dig 20,000 tiles',()=>lab().amb.digs||0,2e4),T('lay2','Bedrock','Reach layer 200',()=>lab().amb.layer||0,200),T('spec4','Grand museum','Complete 100 fossils',()=>lab().amb.specs||0,100),T('amb2','Amber baron','Collect 100K Amber in total',()=>lab().amb.amberTot||0,1e5));
-G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Pressure master','Vent 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Butterfingers','Spill the tank 25 times',()=>lab().mut.spills||0,25));
+G='Amber Dig';add(T('dig3','Excavator','Tap the rock 20,000 times',()=>lab().amb.digs||0,2e4),T('lay2','Bedrock','Reach layer 200',()=>lab().amb.layer||0,200),T('spec4','Grand museum','Complete 100 fossils',()=>lab().amb.specs||0,100),T('amb2','Amber baron','Collect 100K Amber in total',()=>lab().amb.amberTot||0,1e5));
+G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Master brewer','Stir vats 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Lucky streak','Brew 25 triple batches',()=>lab().mut.spills||0,25));
 G='Panspermia';add(T('pod3','Seed storm','Land 500 seed pods',()=>lab().pan.lands||0,500),T('pl3','World builder','Reach 150 planet levels',()=>sumO(lab().pan.pl),150),T('sent','Sower','Send 1,000 pods',()=>lab().pan.sent||0,1e3));
 G='Collector';add(T('ach50','Trophy shelf','Earn 50 achievements',()=>achN(),50),T('ach100','Trophy room','Earn 100 achievements',()=>achN(),100),T('ach150','Hall of fame','Earn 150 achievements',()=>achN(),150),T('ach200','Living legend','Earn 200 achievements',()=>achN(),200));
 export const ACH_PER=.003;

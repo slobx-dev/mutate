@@ -67,7 +67,9 @@ export const DUP=[
  {k:'pip',n:'Auto pipette',d:l=>l?`Merges a pair by itself every ${Math.round(60/l)}s`:'Merges pairs by itself',c:800,g:3,max:10}];
 export const upLv=k=>(L().up&&L().up[k])||0;
 export const upCost=u=>u.c*u.g**upLv(u.k);
-export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();return true}
+export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();if(k=='base')liftLow();return true}
+/* strains below the Starter strain level would never find a partner, so they grow up to it */
+export function liftLow(){const B=L().board,b=baseLv();let n=0;for(let i=0;i<B.length;i++)if(B[i]&&B[i]<b){B[i]=b;n++}if(b>L().best)L().best=b;return n}
 const stirSec=l=>(1+.5*l)*PACE.k;
 /* tapping the dish speeds up the drip */
 export function stir(){const l=L();if(!l.on||full())return 0;const s=stirSec(upLv('stir'));l.dt=Math.min(LAB.drip,l.dt+s*dripRate());l.stirs=(l.stirs||0)+1;return s}
@@ -108,7 +110,7 @@ export function autoMerge(){const B=L().board;let lo=99,a=-1,b=-1;for(let i=0;i<
 export const bestM=()=>L().best>1?LAB.bestB**(L().best-1):1;
 export const labM=()=>L().on?bestM()*(1+.01*symLv('mito'))*(pairOn('meta')?1.05:1)*X.panAll():1;
 
-export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard();
+export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard();if(upLv('base'))liftLow();
  l.dt+=dt*dripRate();while(l.dt>=LAB.drip){if(drop(rng)<0){l.dt=LAB.drip;break}l.dt-=LAB.drip}
  const c=cps()*dt;l.cul+=c;l.culTot+=c;
  l.mt=(l.mt||0)+dt;if(l.mt>=LAB.moldT*PACE.k){l.mt=0;if(rng()<.6)growMold(rng)}

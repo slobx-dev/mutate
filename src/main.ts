@@ -15,7 +15,7 @@ import * as CU from './cloudui';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.23.0';
+export const VER='0.24.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -35,7 +35,7 @@ const tm=s=>s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:s>=60?`${
 const x2=v=>'x'+(v>=100?fmt(v):v.toFixed(2));
 
 /* small UI icons (stroke, current color) */
-const IP:any={x:'<path d="M-6 -6 L6 6 M6 -6 L-6 6"/>',play:'<path d="M-4 -7 L7 0 L-4 7Z" fill="currentColor"/>',clock:'<circle r="8"/><path d="M0 -4 V0 L3 3"/>',
+const IP:any={x:'<path d="M-6 -6 L6 6 M6 -6 L-6 6"/>',pause:'<path d="M-4 -7 V7 M4 -7 V7"/>',play:'<path d="M-4 -7 L7 0 L-4 7Z" fill="currentColor"/>',clock:'<circle r="8"/><path d="M0 -4 V0 L3 3"/>',
  bolt:'<path d="M2 -9 L-5 1 H0 L-2 9 L5 -1 H0Z" fill="currentColor"/>',coin:'<circle r="8"/><circle r="4"/>',
  warp:'<path d="M-8 -6 L0 0 L-8 6Z M0 -6 L8 0 L0 6Z" fill="currentColor"/>',dna:'<path d="M-5 -9 C5 -4 -5 4 5 9 M5 -9 C-5 -4 5 4 -5 9 M-3 -5 h6 M-3 5 h6"/>',
  mail:'<rect x="-8" y="-6" width="16" height="12" rx="2"/><path d="M-8 -5 L0 1 L8 -5"/>',restart:'<path d="M-7 -1 A7 7 0 1 0 -4 -6 M-5 -10 V-5 H0"/>',
@@ -108,7 +108,7 @@ const EPI=[`<circle r="4" fill="#7cf2c4"/>${[0,1,2,3,4,5].map(a=>`<circle cx="${
 
 /* shop */
 function rowsHTML(list,era){return list.map((g,i)=>{const u=C.unlockedFor(list,i);return `<div class="item ${u?'':'locked'}"><div class="ic">${icon(i,era)}</div>
- <div><h3>${u?g.n:ic('lock')} <span class="lv" id="l_${g.id}"></span></h3><p id="p_${g.id}">${u?g.d:''}</p><div class="ms"><i id="m_${g.id}"></i></div></div>
+ <div><h3 class="${g.n.length>15?'long':''}">${u?g.n:ic('lock')} <span class="lv" id="l_${g.id}"></span></h3><p id="p_${g.id}">${u?g.d:''}</p><div class="ms"><i id="m_${g.id}"></i></div></div>
  <button class="buy" id="b_${g.id}" data-g="${ALL.indexOf(g)}"></button></div>`}).join('')}
 const goalRow=(id,title,desc,col)=>`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><circle r="12" fill="${col}" opacity=".3"/><circle cx="-5" cy="-3" r="5" fill="${col}"/><circle cx="5" cy="-3" r="5" fill="${col}"/><circle cy="6" r="5" fill="${col}"/></svg></div>
  <div><h3>${title}</h3>${PAST?'':`<p>${desc}</p>`}</div><button class="buy" id="${id}"></button></div>`;
@@ -380,7 +380,7 @@ let lastT=performance.now(),acc=0,acc2=0;
 /* away tracking. The game stops while the app is hidden; on return the time away is paid as offline income
    (with the x2 ad offer). Three signals, whichever comes first: Android pause/resume, page visibility,
    and a wall-clock gap in this loop (the WebView can freeze timers without telling us). */
-let hiddenAt=0,lastWall=Date.now();
+let hiddenAt=0,lastWall=Date.now();const AWAY_MIN=15; // seconds away before the welcome back screen (with x2) shows
 function goAway(){if(hiddenAt)return;hiddenAt=Date.now();save()}
 function comeBack(){if(!hiddenAt)return;const away=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();lastWall=Date.now();returned(away)}
 setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hiddenAt){lastT=performance.now();return}
@@ -389,8 +389,11 @@ setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hidd
  const sp=dev.speed;for(let k=0;k<sp;k++)C.tick(dt);if(sp>1&&acc2>.9)for(let k=0;k<Math.min(sp,20);k++)C.autoBuy();goldTick();tgtTick();disTick();conTick();autoTick(dt);hud();acc+=dt;acc2+=dt;if(acc>.25){acc=0;renderShop()}if(acc2>1){acc2=0;C.autoBuy();abShow()}},100);
 /* auto-taps: a chip says how many, and small taps pop on the creature so you can see them work */
 let autoAcc=0;
-function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=n>0;ch.style.display=on?'flex':'none';if(!on)return;
- const t=`${HAND} ${fmt(n)}/s`;if(ch.dataset.t!==t){ch.dataset.t=t;ch.innerHTML=t}
+/* tap the auto-tap chip to pause or resume auto-taps */
+setTimeout(()=>{const ch=$('autochip');ch.addEventListener('pointerdown',e=>e.stopPropagation());ch.addEventListener('click',e=>{e.stopPropagation();C.autoCfg.off=!C.autoCfg.off;try{localStorage.setItem('mutate_autooff',C.autoCfg.off?'1':'')}catch(_){}ch.dataset.t='';AU.sfx('buy')})},0);
+try{C.autoCfg.off=localStorage.getItem('mutate_autooff')=='1'}catch(_){}
+function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=C.autoRaw()>0;ch.style.display=on?'flex':'none';if(!on)return;ch.classList.toggle('off',C.autoCfg.off);
+ const t=C.autoCfg.off?`${HAND} ${ic('pause')} Off`:`${HAND} ${fmt(n)}/s`;if(ch.dataset.t!==t){ch.dataset.t=t;ch.innerHTML=t}
  autoAcc+=dt;if(autoAcc<.5)return;autoAcc=0;if(document.hidden||C.viewI()!=C.eraI())return;
  const b=stage.getBoundingClientRect(),a=Math.random()*6.28,d=30+Math.random()*40;const v=n*C.tapNow()*X.serAuto()*.5;
  const p=document.createElement('div');p.className='pop auto';p.innerHTML=`${HAND}+${fmt(v)}`;p.style.left=(b.width/2+Math.cos(a)*d*1.4-20)+'px';p.style.top=(b.height/2+Math.sin(a)*d-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);
@@ -417,6 +420,7 @@ let lastEcho=0;
 function doExtinct(){const g=C.extinct();lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
  msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> DNA Echoes.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">Open Echo tree</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
+ if(T(e).id=='mMsg'&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
@@ -528,12 +532,19 @@ function mutsHTML(){const s=S();const n=R.map((_,i)=>s.muts.filter(m=>m.r==i).le
  <div class="muts mlist">${s.muts.slice().reverse().map(m=>`<div style="--c:${R[m.r].c}"><b>${m.t}</b><span>${m.d}</span></div>`).join('')||'<div>None yet</div>'}</div><button class="btn ghost" data-a="menu">Back</button>`}
 function achHTML(){const n=C.achN(),per=+(C.ACH_PER*100).toFixed(1);const groups=[...new Set(C.ACH.map(a=>a.g))];
  return `<h2>${ic('trophy','#ffd166')} Achievements</h2><p>${n}/${C.ACH.length} · each one: all income +${per}% · now ${x2(C.achM())}</p>
- <div class="muts achl">${groups.map(g=>{const L=C.ACH.filter(a=>a.g==g),d=L.filter(a=>S().ach.done[a.k]).length;return `<h4 class="achg">${g} <span>${d}/${L.length}</span></h4>`+L.map(a=>{const d=!!S().ach.done[a.k],v=Math.min(a.goal,a.v()||0);return `<div class="${d?'got':''}"><span class="tro">${ic(d?'trophy':'lock',d?'#ffd166':'')}</span><div><b>${a.n}</b><span>${a.d}</span>${d?'':`<i><em style="width:${(v/a.goal*100).toFixed(0)}%"></em></i>`}</div><small>${d?'+'+per+'%':fmt(v)+'/'+fmt(a.goal)}</small></div>`}).join('')}).join('')}</div><button class="btn ghost" data-a="menu">Back</button>`}
+ <div class="achl2">${groups.map((g,gi)=>{const L=C.ACH.filter(a=>a.g==g),d=L.filter(a=>S().ach.done[a.k]).length,all=d==L.length;return `<details class="achd ${all?'all':''}" ${achOpen.has(g)?'open':''} data-ag="${g}"><summary><span class="tro">${ic(all?'trophy':d?'star':'lock',all||d?'#ffd166':'')}</span><b>${g}</b><i><em style="width:${(d/L.length*100).toFixed(0)}%"></em></i><small>${d}/${L.length}</small></summary><div class="muts achl">`+L.map(a=>{const d=!!S().ach.done[a.k],v=Math.min(a.goal,a.v()||0);return `<div class="${d?'got':''}"><span class="tro">${ic(d?'trophy':'lock',d?'#ffd166':'')}</span><div><b>${a.n}</b><span>${a.d}</span>${d?'':`<i><em style="width:${(v/a.goal*100).toFixed(0)}%"></em></i>`}</div><small>${d?'+'+per+'%':fmt(v)+'/'+fmt(a.goal)}</small></div>`}).join('')+'</div></details>'}).join('')}</div><button class="btn ghost" data-a="menu">Back</button>`}
+const achOpen=new Set<string>();
+document.addEventListener('toggle',(e:any)=>{const d=e.target;if(d?.dataset?.ag){if(d.open)achOpen.add(d.dataset.ag);else achOpen.delete(d.dataset.ag)}},true);
 /* achievement toasts */
 let toastQ:any[]=[],toastOn=false;
 function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;AU.sfx('ach');const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
- setTimeout(()=>{const b=t.getBoundingClientRect();F.sparks(b.left+24,b.top+b.height/2,'#ffd166',12,60)},250);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>{t.remove();nextToast()},3000)}
+ let gone=false;const done=()=>{if(gone)return;gone=true;t.remove();nextToast()};
+ /* swipe it away (any direction) or tap it */
+ let sx=0,sy=0,dn=false;t.addEventListener('pointerdown',e=>{dn=true;sx=e.clientX;sy=e.clientY;t.setPointerCapture(e.pointerId);t.style.animation='none';t.style.transform='translate(-50%,0)'});
+ t.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-sx,dy=Math.min(0,e.clientY-sy);t.style.transform=`translate(calc(-50% + ${dx}px),${dy}px)`;t.style.opacity=String(Math.max(.2,1-Math.hypot(dx,dy)/200))});
+ t.addEventListener('pointerup',e=>{if(!dn)return;dn=false;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)>50||Math.hypot(dx,dy)<6){t.style.transition='transform .2s,opacity .2s';t.style.transform=`translate(calc(-50% + ${dx*3}px),${Math.min(0,dy)*3-80}px)`;t.style.opacity='0';setTimeout(done,200)}else{t.style.transform='translate(-50%,0)';t.style.opacity='1'}});
+ setTimeout(()=>{if(gone)return;const b=t.getBoundingClientRect();F.sparks(b.left+24,b.top+b.height/2,'#ffd166',12,60)},250);setTimeout(()=>{if(!gone&&!dn)t.classList.add('out')},2600);setTimeout(()=>{if(!dn)done()},3000)}
 setInterval(()=>{for(const g of C.checkSteps()){toast(`${ic('star','#ffd166')}<div><b>${g.star?ERA_NAME[g.i]+' star!':'Era step done!'}</b><span>${g.st.n}${g.v>0?` · +${fmt(g.v)} ${UNIT[g.i]}`:''}${g.star?' · all income +2%':''}</span></div>`);save();hud()}},1000);
 setInterval(()=>{const got=C.checkAch();if(!got.length)return;save();if(got.length>2){toast(`${ic('trophy','#ffd166')}<div><b>${got.length} achievements!</b><span>All income +${+(got.length*C.ACH_PER*100).toFixed(1)}% · see the menu</span></div>`);return}for(const a of got)toast(`${ic('trophy','#ffd166')}<div><b>${a.n}</b><span>${a.d} · all income +${+(C.ACH_PER*100).toFixed(1)}%</span></div>`)},1000);
 /* feedback: opens the player's mail app with game details and recent errors filled in */
@@ -547,9 +558,11 @@ let offV:number[]=[];
 /* welcome back: runs on start, and also when the app comes back from the background
    (Android pauses the game there, so without this a backgrounded app earned nothing and showed no x2 offer) */
 /* short gaps (an ad, a quick app switch) just catch up quietly; longer ones get the welcome back screen */
-function returned(away){if(away<=0)return;if(away<60||!(S().total>0)){for(let t=0;t<away;t+=1)C.tick(Math.min(1,away-t));save();hud();return}welcomeBack(away);save();hud();renderShop()}
+/* ads, Google Play and sign-in sheets pause the app too: those returns never show the welcome screen */
+let extBusy=0,extUntil=0;(window as any).__extBusy=(on:boolean)=>{if(on)extBusy++;else{extBusy=Math.max(0,extBusy-1);extUntil=Date.now()+3000}};
+function returned(away){if(away<=0)return;if(away<AWAY_MIN||extBusy>0||Date.now()<extUntil||!(S().total>0)){for(let t=0;t<away;t+=1)C.tick(Math.min(1,away-t));save();hud();return}welcomeBack(away);save();hud();renderShop()}
 let offCul=0;
-function welcomeBack(away=(Date.now()-S().last)/1000){const s=S();if(s.total>0&&away>60){const v0=C.offline(away);const cul0=labOffline(away);
+function welcomeBack(away=(Date.now()-S().last)/1000){const s=S();if(s.total>0&&away>=AWAY_MIN){const v0=C.offline(away);const cul0=labOffline(away);
  /* still unclaimed from an earlier return: add them up into one screen */
  if(!(modalOn()&&document.querySelector('#msg [data-off]'))){offV=[];offCul=0}
  const v=v0.map((x,k)=>x+(offV[k]||0)),cul=cul0+offCul;offCul=cul;
@@ -568,7 +581,7 @@ else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
 function fakeAd():Promise<void>{return new Promise(res=>{const m=$('mAd');m.classList.add('on');let n=3;$('adleft').textContent=n;const iv=setInterval(()=>{n--;$('adleft').textContent=n;if(n<=0){clearInterval(iv);m.classList.remove('on');res()}},1000)})}
 const adLbl=()=>M.supporter()?ic('star')+' Free':ic('play')+' Ad';
 async function adFor(kind){if(M.adsLeft()<=0){msg(`<h2>No more ads today</h2><p>You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.</p><button class="btn" data-a="close">OK</button>`);return}
- const ok=await M.watchAd(fakeAd);if(!ok){msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
+ extBusy++;let ok=false;try{ok=await M.watchAd(fakeAd)}finally{extUntil=Date.now()+3000;extBusy--}if(!ok){msg(`<h2>No ad right now</h2><p>No ad could be loaded. Check your connection and try again in a minute.</p><button class="btn" data-a="shop">Back</button>`);return}
  const s=S(),b=stage.getBoundingClientRect();
  if(kind=='boost'){M.adBoost();popAt(b.width/2-60,b.height/2,'Income x2 for 15 min!','#ffd166',true)}
  if(kind=='mut'){s.evo=s.evoNeed;s.evoReady=1;popAt(b.width/2-50,b.height/2,'Mutation ready!','#c88bff',true)}
@@ -601,7 +614,7 @@ setInterval(()=>{const seen=M.st.skSeen||(M.st.skSeen={});for(const k in M.SKINS
 applySkin();
 let buying=false;
 async function doBuy(id){if(buying)return;buying=true;const bt=document.querySelector(`[data-buy="${id}"]`) as HTMLButtonElement|null;if(bt){bt.disabled=true;bt.textContent='…'}
- const r=await M.buy(id);buying=false;const p=M.PRODUCTS.find(x=>x.id==id)!;
+ extBusy++;let r;try{r=await M.buy(id)}finally{extUntil=Date.now()+3000;extBusy--}buying=false;const p=M.PRODUCTS.find(x=>x.id==id)!;
  if(r=='ok'){AU.sfx('gold');burst(p.n+'!');save();hud();shopKey='';renderShop();applySkin();
   msg(`<h2>${ic('star')} Thank you!</h2><p><b>${p.n}</b> is yours.${p.cons?` You have <b>${M.st.warps}</b> Time warps.`:''}${p.skin?' Pick it under Skins.':''}</p><button class="btn" data-a="shop">Back to shop</button>`)}
  else if(r=='pending')msg(`<h2>${ic('clock')} Payment pending</h2><p>Google Play is still waiting for your payment. <b>${p.n}</b> arrives by itself once it is paid.</p><button class="btn" data-a="shop">Back to shop</button>`);
@@ -658,7 +671,7 @@ function devAct(k){const s=S(),i=C.eraI();s.ach.dev=1;
  if(k=='rit')s.ritualAt=0;
  if(k=='con'){conAt=0;close();return}
  if(k=='fos')s.fossils+=10;
- if(k=='lab'){s.resets[0]=Math.max(1,s.resets[0]);C.tick(0);const l=s.lab;l.cul+=1e4;l.culTot+=1e4;l.dna+=200;l.dnaTot+=200;s.ach.maxEra=Math.max(8,s.ach.maxEra);C.tick(0);l.cul+=2e7;l.amb.amber+=200;l.amb.picks=20;l.mut.mg+=300}
+ if(k=='lab'){s.resets[0]=Math.max(1,s.resets[0]);C.tick(0);const l=s.lab;l.cul+=1e4;l.culTot+=1e4;l.dna+=200;l.dnaTot+=200;s.ach.maxEra=Math.max(8,s.ach.maxEra);C.tick(0);l.cul+=2e7;l.amb.amber+=200;l.mut.mg+=300}
  if(k=='cpt')s.cpts+=10;
  shopKey='';renderShop();hud();save();msg(devHTML())}
 
