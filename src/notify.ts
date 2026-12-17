@@ -19,9 +19,9 @@ export async function refresh(){if(!NATIVE)return;try{granted=(await LN.checkPer
 /* ask Android for the permission (Android 13+ shows a system dialog the first time) */
 export async function ask():Promise<boolean>{if(!NATIVE)return false;setAsked();try{let p=await LN.checkPermissions();if(p.display=='prompt'||p.display=='prompt-with-rationale')p=await LN.requestPermissions();granted=p.display=='granted';if(granted)await chan()}catch(e){granted=false}return granted}
 export async function setOn(v:boolean):Promise<boolean>{try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}if(!v){cancel();return false}return ask()}
-const note=(a:{id:number,at:number,title:string,body:string})=>({id:a.id,title:a.title,body:a.body,channelId:'reminders',smallIcon:'ic_stat_mutate',schedule:{at:new Date(a.at),allowWhileIdle:true}});
+const note=(a:{id:number,at:number,title:string,body:string})=>({id:a.id,title:a.title,body:a.body,channelId:'reminders',smallIcon:'ic_stat_mutate',largeIcon:'ic_large_mutate',iconColor:'#7cf2c4',schedule:{at:new Date(a.at),allowWhileIdle:true}});
 export function schedule(){if(!NATIVE||!on())return;try{const list=X.plan();LN.cancel({notifications:IDS});if(list.length)LN.schedule({notifications:list.map(note)})}catch(e){}}
 export function cancel(){if(!NATIVE)return;try{LN.cancel({notifications:IDS})}catch(e){}}
 /* a test reminder in 5 seconds (leave the app to see it) */
-export async function test(){if(!NATIVE)return false;if(!granted&&!(await ask()))return false;try{await LN.schedule({notifications:[note({id:9,at:Date.now()+5000,title:'Reminder test',body:'Reminders work.'})]});return true}catch(e){return false}}
+export async function test(){if(!NATIVE)return false;if(!granted&&!(await ask()))return false;try{await LN.schedule({notifications:[note({id:9,at:Date.now()+5000,title:'Reminders work!',body:'Your cells will call you when it matters.'})]});return true}catch(e){return false}}
 refresh();

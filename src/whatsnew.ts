@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.27.3',items:[['bell','Styled reminders with the game icon'],['shield','All reminder types checked']]},
  {v:'0.27.2',items:[['bolt','Stronger vibration'],['bell','Reminders fixed in the store build'],['shield','Sound and Reminder buttons fit the menu'],['up','Less flicker on menus and drawers']]},
  {v:'0.27.1',items:[['shield','Fixed the app closing right after opening']]},
  {v:'0.27',items:[['bell','Reminders ask for permission, plus a Test button'],['bolt','Real vibration on your phone'],['up','Smoother popups, Lab and merging'],['lab','Lab chips stay in place'],['play','Game sound pauses during ads']]},
