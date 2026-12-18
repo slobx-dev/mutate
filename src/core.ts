@@ -1,5 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
-import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto,pairSleep} from './lab';
+import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto,pairSleep,symEcho,symBoost,pairOn} from './lab';
 import * as X from './lab2';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
@@ -81,7 +81,7 @@ export const boost={x:1,until:0,on:[] as {x:number,until:number}[]};
 export function boostSync(){const t=clock.now();boost.on=boost.on.filter(b=>b.until>t);
  boost.x=boost.on.length?boost.on.reduce((a,b)=>a+b.x,0):1;boost.until=boost.on.length?Math.min(...boost.on.map(b=>b.until)):0}
 export function addBoost(x:number,ms:number){const t=clock.now();boostSync();const b=boost.on.find(o=>o.x==x);
- ms*=1+.2*eLv('last');if(b)b.until+=ms;else boost.on.push({x,until:t+ms});boostSync()}
+ ms*=(1+.2*eLv('last'))*symBoost()*X.geneTime();if(b)b.until+=ms;else boost.on.push({x,until:t+ms});boostSync()}
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
 export const PACE={k:4,e:[7.6,21,46,61,290,650,520,130,190,200]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
@@ -288,7 +288,7 @@ export function bestNext(i:number){if(S.era<=i)return '';const list=ERAS[i],base
 export const unlockedFor=(list,i)=>i===0||lv(list[i-1])>0||S[TOT[CUR.indexOf(list[i].cur)]]>=list[i].c*.5;
 /* era prestige */
 export const PEXP={e:1/3};
-export const ptsGain=i=>Math.max(0,Math.floor((S.run[i]/EP[i].base)**PEXP.e*X.genePts()));
+export const ptsGain=i=>Math.max(0,Math.floor((S.run[i]/EP[i].base)**PEXP.e*X.genePts()*(pairOn('cycle')?1.1:1)));
 export const canPrestige=i=>S.era>i&&ptsGain(i)>=1;
 export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.resets[i]++;S.ach.pr=(S.ach.pr||0)+1;S.run[i]=0;S[CUR[i]]=0;
  for(const gg of ERAS[i])S.lv[gg.id]=0;
@@ -381,7 +381,7 @@ export function startRun(){S.runStart=Date.now();S.cells=startCells();
 export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
-export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()):0;
+export const echoGain=()=>S.done3?Math.floor(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()*symEcho()*X.geneEcho()):0;
 export const TREE=[
  {k:'head',n:'Head start',d:'Start every run with 4 cells',c:2},
  {k:'skin',n:'Thick skin',d:'Viruses never steal Biomass',c:2},
@@ -476,7 +476,7 @@ export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ac
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold()*XH.gold());
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){addBoost(3,30000);return{kind:'boost'}}
- if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold()*(1+.5*eLv('gild'));gainNow(v);return{kind:'gain',v}}
+ if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold()*(1+.5*eLv('gild'))*(pairOn('tide')?1.25:1);gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>.15*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
 export function virusKill(){S.viruses++;S.ach.viruses=(S.ach.viruses||0)+1;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}

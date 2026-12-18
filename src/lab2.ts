@@ -25,12 +25,19 @@ export const nextStep=l=>{for(const x of [10,25,50,75,100])if(l<x)return x;retur
 
 /* ================= Genome (Gene lab): sequencers make Codons by themselves; Codons buy gene boosts ================= */
 export const GENES=[
- {k:'grip',n:'Grip gene',d:l=>`Manual taps ${pct(.04*l)}`,c:8,g:1.7,max:25},
- {k:'luck',n:'Lucky gene',d:l=>`Golden cell rewards ${pct(.06*l)}`,c:12,g:1.7,max:25},
+ {k:'grip',n:'Grip gene',d:l=>`Manual taps ${pct(.04*l)}`,c:8,g:1.7,max:50},
+ {k:'luck',n:'Lucky gene',d:l=>`Golden cell rewards ${pct(.06*l)}`,c:12,g:1.7,max:50},
  {k:'sleep',n:'Sleep gene',d:l=>`Offline income +${3*l} points (up to 100%)`,c:20,g:1.8,max:10},
- {k:'spark',n:'Spark gene',d:l=>`Crit power +${(.1*l).toFixed(2)} in every era`,c:15,g:1.75,max:20},
- {k:'memo',n:'Memory gene',d:l=>`Era prestige points ${pct(.01*l)}`,c:30,g:1.9,max:20},
- {k:'cult',n:'Culture gene',d:l=>`Culture ${pct(.06*l)}`,c:10,g:1.65,max:30}];
+ {k:'spark',n:'Spark gene',d:l=>`Crit power +${(.1*l).toFixed(2)} in every era`,c:15,g:1.75,max:40},
+ {k:'memo',n:'Memory gene',d:l=>`Era prestige points ${pct(.01*l)}`,c:30,g:1.9,max:40},
+ {k:'cult',n:'Culture gene',d:l=>`Culture ${pct(.06*l)}`,c:10,g:1.65,max:60},
+ {k:'drip',n:'Drip gene',d:l=>`Petri strains arrive ${pct(.04*l)} faster`,c:25,g:1.75,max:25},
+ {k:'echo',n:'Echo gene',d:l=>`DNA Echoes from extinction ${pct(.02*l)}`,c:40,g:1.9,max:25},
+ {k:'time',n:'Clock gene',d:l=>`Timed boosts last ${pct(.03*l)} longer`,c:35,g:1.85,max:25}];
+/* gene mastery: every 25 gene levels in total, all sequencers make 25% more Codons */
+export const geneSum=()=>GENES.reduce((a,g)=>a+genLv(g.k),0);
+export const MAST=25;
+export const geneMast=()=>1+.25*Math.floor(geneSum()/MAST);
 export const SEQ=[
  {k:'heli',n:'Helicase',dna:0},{k:'prim',n:'Primase',dna:40},{k:'liga',n:'Ligase',dna:150},
  {k:'poly',n:'Polymerase',dna:500},{k:'ribo',n:'Ribosome',dna:1500},{k:'spli',n:'Spliceosome',dna:5000},
@@ -38,7 +45,7 @@ export const SEQ=[
 export const GEN={p0:.25,pg:3.5,c0:5,cg:4.5,lg:1.13,boost:25,glowEvery:40,glowStay:15,glowSec:60};
 export const genLv=k=>(L().gen.lv[k])||0;
 export const sqLv=i=>(L().gen.sq&&L().gen.sq[i])||0;
-export const sqProd=(i,l=sqLv(i))=>l?GEN.p0*GEN.pg**i*l*2**mileN(l)*panGene()/PACE.k:0;
+export const sqProd=(i,l=sqLv(i))=>l?GEN.p0*GEN.pg**i*l*2**mileN(l)*panGene()*geneMast()/PACE.k:0;
 export const sqCost=(i,n=1)=>{const b=GEN.c0*GEN.cg**i*GEN.lg**sqLv(i);return b*(GEN.lg**n-1)/(GEN.lg-1)};
 export const sqMax=i=>{const C0=L().gen.cod||0;let n=0;while(n<500&&sqCost(i,n+1)<=C0)n++;return n};
 export const codPs=()=>SEQ.reduce((a,_,i)=>a+sqProd(i),0);
@@ -58,16 +65,19 @@ export const geneSleep=()=>.03*genLv('sleep');
 export const geneCrit=()=>.1*genLv('spark');
 export const genePts=()=>1+.01*genLv('memo');
 export const geneCul=()=>1+.06*genLv('cult');
+export const geneDrip=()=>1+.04*genLv('drip');
+export const geneEcho=()=>1+.02*genLv('echo');
+export const geneTime=()=>1+.03*genLv('time');
 
 /* ================= Amber Dig (Excavation): drills chew through rock layers by themselves; tap the rock to help ================= */
 /* fossil specimens: every broken layer gives a bone; 3 bones complete the specimen and level it up */
 export const SPEC=[
- {k:'trilo',n:'Trilobite',d:l=>`Biomes cost ${Math.round(100-100*.93**l)}% less`,max:10,w:3},
- {k:'ammo',n:'Ammonite',d:l=>`Disasters pay ${pct(.5*l)} when you hide`,max:10,w:3},
- {k:'fly',n:'Dragonfly',d:l=>`Golden strains ${pct(.5*l)} more often`,max:10,w:2},
- {k:'saber',n:'Sabertooth',d:l=>`Crit chance +${+(l*.5).toFixed(1)}% in every era`,max:10,w:2},
- {k:'mammoth',n:'Mammoth',d:l=>`+${+(l*.25).toFixed(2)} auto-taps a second in every era`,max:10,w:1.5},
- {k:'dodo',n:'Dodo',d:l=>`Epic and Mythic cards ${pct(.05*l)} more likely`,max:10,w:1}];
+ {k:'trilo',n:'Trilobite',d:l=>`Biomes cost ${Math.round(100-100*.93**l)}% less`,max:20,w:3},
+ {k:'ammo',n:'Ammonite',d:l=>`Disasters pay ${pct(.5*l)} when you hide`,max:20,w:3},
+ {k:'fly',n:'Dragonfly',d:l=>`Golden strains ${pct(.5*l)} more often`,max:20,w:2},
+ {k:'saber',n:'Sabertooth',d:l=>`Crit chance +${+(l*.5).toFixed(1)}% in every era`,max:20,w:2},
+ {k:'mammoth',n:'Mammoth',d:l=>`+${+(l*.25).toFixed(2)} auto-taps a second in every era`,max:20,w:1.5},
+ {k:'dodo',n:'Dodo',d:l=>`Epic and Mythic cards ${pct(.05*l)} more likely`,max:20,w:1}];
 export const DRILLS=[
  {k:'hand',n:'Hand pick',dps:1,c:8},{k:'chis',n:'Chisel crew',dps:7,c:90},{k:'jack',n:'Jackhammer',dps:50,c:1100},
  {k:'core',n:'Core drill',dps:360,c:14000},{k:'laser',n:'Laser cutter',dps:2600,c:1.8e5},{k:'bore',n:'Tunnel borer',dps:19000,c:2.4e6}];
@@ -75,7 +85,10 @@ export const AMB={hp0:25,hpG:1.2,rw0:4,rwG:1.16,lg:1.15,tapK:.3,bones:3};
 export const specLv=k=>L().amb.spec[k]||0;
 export const drLv=k=>(L().amb.dr&&L().amb.dr[k])||0;
 export const drDps=(d,l=drLv(d.k))=>l?d.dps*l*2**mileN(l)/PACE.k:0;
-export const dps=()=>DRILLS.reduce((a,d)=>a+drDps(d),0)*panPick();
+/* depth bonus: every 25 layers you have dug, all drills hit 25% harder */
+export const depthM=(l=L().amb.layer||1)=>1+.25*Math.floor((l-1)/25);
+export const dps=()=>DRILLS.reduce((a,d)=>a+drDps(d),0)*panPick()*depthM();
+export function pickFossil(k){const A=L().amb,s=SPEC.find(x=>x.k==k);if(!A.on||!s)return false;if(A.pick==k){A.pick='';return true}if(specLv(k)>=s.max)return false;A.pick=k;A.sp=k;return true}
 export const tapDmg=()=>1+dps()*AMB.tapK*PACE.k/2;
 export const drCost=(d,n=1)=>{const b=d.c*AMB.lg**drLv(d.k);return b*(AMB.lg**n-1)/(AMB.lg-1)};
 export const drOpen=i=>i==0||drLv(DRILLS[i-1].k)>0;
@@ -84,7 +97,8 @@ export const drMax=d=>{const a=L().amb.amber;let n=0;while(n<500&&drCost(d,n+1)<
 export const layerHp=(l=L().amb.layer||1)=>AMB.hp0*AMB.hpG**(l-1);
 export const geodeLayer=(l=L().amb.layer||1)=>l%10==0;
 export const layerReward=(l=L().amb.layer||1)=>AMB.rw0*AMB.rwG**(l-1)*(geodeLayer(l)?5:1);
-function pickSpec(rng){const open=SPEC.filter(s=>specLv(s.k)<s.max);const pool=open.length?open:SPEC;let w=pool.reduce((a,s)=>a+s.w,0)*rng(),sp=pool[0];for(const s of pool){w-=s.w;if(w<0){sp=s;break}}return sp.k}
+/* you can pick the fossil to dig for: its bones come first until it is complete. With no pick, the dig picks one at random */
+function pickSpec(rng){const A=L().amb;if(A.pick&&specLv(A.pick)<(SPEC.find(s=>s.k==A.pick)||{max:0}).max)return A.pick;const open=SPEC.filter(s=>specLv(s.k)<s.max);const pool=open.length?open:SPEC;let w=pool.reduce((a,s)=>a+s.w,0)*rng(),sp=pool[0];for(const s of pool){w-=s.w;if(w<0){sp=s;break}}return sp.k}
 function ambInit(rng=Math.random){const A=L().amb;if(A.hpMax>0)return;A.layer=Math.max(1,A.layer||1);A.hpMax=layerHp();A.hp=A.hpMax;if(!A.sp)A.sp=pickSpec(rng);A.bones=Math.min(A.bones||0,AMB.bones-1)}
 export let broke:any[]=[];
 /* damage the rock; returns layers broken */
