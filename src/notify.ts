@@ -16,12 +16,12 @@ export const setAsked=()=>{try{localStorage.setItem(ASKED,'1')}catch(e){}};
 async function chan(){try{await LN.createChannel({id:'reminders',name:'Reminders',description:'Mutation ready, dish full, colony full',importance:4,visibility:1,vibration:true})}catch(e){}}
 export async function refresh(){if(!NATIVE)return;try{granted=(await LN.checkPermissions()).display=='granted';if(granted)chan()}catch(e){}}
 /* ask Android for the permission (Android 13+ shows a system dialog the first time) */
-export async function ask():Promise<boolean>{if(!NATIVE)return false;setAsked();try{let p=await LN.checkPermissions();if(p.display=='prompt'||p.display=='prompt-with-rationale')p=await LN.requestPermissions();granted=p.display=='granted';if(granted){await chan();lastSync=''}}catch(e){granted=false}sync();return granted}
+export async function ask():Promise<boolean>{if(!NATIVE)return false;setAsked();try{let p=await LN.checkPermissions();if(p.display=='prompt'||p.display=='prompt-with-rationale')p=await LN.requestPermissions();granted=p.display=='granted';if(granted){await chan();lastSync='';askExactOnce()}}catch(e){granted=false}sync();return granted}
 export async function setOn(v:boolean):Promise<boolean>{try{localStorage.setItem(KEY,v?'1':'0')}catch(e){}if(!v){cancel();lastSync='';sync();return false}return ask()}
 /* Reminders are real Android alarms made by our own native plugin (android/.../Remind*.java). While the game runs it keeps
    the "plan" up to date (sync, every 20 s and on every pause); the moment the activity stops, native code arms the plan as
    system alarms, no web view needed. Time-critical ones use the alarm-clock slot phone makers do not kill. */
-const Remind=registerPlugin<{set(o:{items:any[]}):Promise<void>,arm():Promise<{items:any[]}>,disarm():Promise<void>,pending():Promise<{items:any[],now:number}>}>('Remind');
+const Remind=registerPlugin<{set(o:{items:any[]}):Promise<void>,arm():Promise<{items:any[]}>,disarm():Promise<void>,pending():Promise<{items:any[],now:number}>,exact():Promise<{ok:boolean}>,askExact():Promise<void>}>('Remind');
 let lastSync='';
 /* store what to remind about if the player left right now (offsets, so the native side does not need our clock) */
 export function sync(){if(!NATIVE)return Promise.resolve();if(!pref()||!granted){if(lastSync=='off')return Promise.resolve();lastSync='off';return Remind.set({items:[]}).catch(()=>{lastSync=''})}try{const t=Date.now();
@@ -33,6 +33,11 @@ export async function schedule(){if(!NATIVE||!on())return;try{lastSync='';await 
 export function cancel(){if(!NATIVE)return;try{Remind.disarm()}catch(e){}}
 /* what is really armed in Android right now, with fire times (for the reminder list in the menu and the emulator test) */
 export async function pending():Promise<{id:number,at:number,title:string,clk:number}[]>{if(!NATIVE)return [];try{return (await Remind.pending()).items}catch(e){return []}}
+/* Android's "Alarms & reminders" switch: off means reminders may come minutes late */
+export async function exactOk():Promise<boolean>{if(!NATIVE)return true;try{return (await Remind.exact()).ok}catch(e){return true}}
+export function askExact(){if(NATIVE)Remind.askExact().catch(()=>{})}
+const EXA='mutate_exact_asked';
+async function askExactOnce(){try{if(localStorage.getItem(EXA)=='1'||await exactOk())return;localStorage.setItem(EXA,'1');askExact()}catch(e){}}
 /* a test reminder in 5 seconds (leave the app to see it) */
 export async function test(){if(!NATIVE)return false;if(!granted&&!(await ask()))return false;try{await Remind.set({items:[{id:9,title:'Reminders work!',body:'Your cells will call you when it matters.',off:5000,clk:1}]});await Remind.arm();lastSync='';return true}catch(e){return false}}
 if(NATIVE)setInterval(()=>{if(!document.hidden)sync()},20000);

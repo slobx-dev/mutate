@@ -78,15 +78,22 @@ public class RemindCore {
         return armed;
     }
 
+    /** Android 12+ lets the user switch "Alarms & reminders" off for an app; without it every alarm is inexact (minutes late). */
+    static boolean exactOk(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
     static void schedule(Context c, AlarmManager am, long at, PendingIntent p, boolean clock) {
-        if (clock) {
+        if (!exactOk(c)) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        } else if (clock) {
             Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent show = PendingIntent.getActivity(c, 7100, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
-        } else if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         }
     }
 

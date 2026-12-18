@@ -40,4 +40,26 @@ public class RemindPlugin extends Plugin {
         r.put("now", System.currentTimeMillis());
         call.resolve(r);
     }
+
+    /** Is the "Alarms & reminders" switch on for the game? */
+    @PluginMethod
+    public void exact(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ok", RemindCore.exactOk(getContext()));
+        call.resolve(r);
+    }
+
+    /** Open Android's "Alarms & reminders" page for the game so the player can switch it on. */
+    @PluginMethod
+    public void askExact(PluginCall call) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && !RemindCore.exactOk(getContext())) {
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        android.net.Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            }
+        } catch (Throwable t) { }
+        call.resolve();
+    }
 }

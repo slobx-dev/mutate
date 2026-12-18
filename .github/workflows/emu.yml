@@ -47,6 +47,7 @@ jobs:
             adb shell am start -n com.mutate.idle/.MainActivity
             sleep 8
             echo "=== PID after coming back: $(adb shell pidof com.mutate.idle)"
+            adb shell appops set com.mutate.idle SCHEDULE_EXACT_ALARM allow; echo "exact alarms allowed for the test (the phone asks the player once)"
             echo "=== REAL-TIME mutation reminder: mutation due ~100 s after launch, leave at ~25 s, wait for the alarm"
             adb shell am force-stop com.mutate.idle; adb logcat -c; adb shell am start -n com.mutate.idle/.MainActivity; sleep 25; adb shell input keyevent KEYCODE_HOME; echo "left at $(adb shell date)"; sleep 100; echo "now $(adb shell date)"
             adb logcat -d | grep -E ' Remind  :' | cut -c1-200 | tail -14; adb shell dumpsys alarm | grep -B2 -A4 'com.mutate.idle.REMIND' | cut -c1-180 | head -30; adb shell dumpsys notification --noredact | grep -E 'android.title=String \(Mutation' | head -3
