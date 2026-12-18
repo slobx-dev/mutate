@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.33.1',items:[['lab','Petri Dish: no more 8 second wait between strains, Speed up works on every tap again'],['up','Dish upgrades now come in many small levels: always a cheap next step'],['auto','Magnetic stirrer and Auto pipette have more levels and build up gradually']]},
  {v:'0.33.0',items:[['target','The goal above Mutate no longer flickers when a prestige is ready'],['bolt','Tapping a golden cell, capsule or virus no longer also taps what is under it'],['lab','Petri Dish paced: a new strain at most every 8 seconds, upgrades last the whole run'],['up','Petri Dish and the drawer now show the same Lab income']]},
  {v:'0.32.0',items:[['auto','Auto-buy works again: it no longer freezes while saving for a reinvest'],['target','Pick how much auto-buy spends: 25, 50, 75 or 100%']]},
  {v:'0.31.1',items:[['target','Divide no longer buys itself before auto-buy unlocks'],['bolt','Fixed a red dot on the menu with nothing to claim'],['target','Buy amount goes back to x1 after a restart']]},
