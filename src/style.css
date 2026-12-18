@@ -859,3 +859,12 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .cx.now{outline:2px solid #fff;outline-offset:1px}
 .cxleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--dim)}
 .cxleg i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:4px}
+
+/* Pressure picker (Big Bang 7) */
+.press{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.press .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:6px 8px;line-height:1.25}
+.press .btn span{font-size:11px;opacity:.85}
+.press .btn.on{background:rgba(255,138,154,.22);border-color:#ff8a9a;color:#fff}
+.psets{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.psets>div{display:flex;align-items:center;gap:6px}
+.psets>div span{flex:1;text-align:left;font-size:13px;opacity:.85}

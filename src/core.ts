@@ -35,7 +35,7 @@ export const LINEAGES=[
  {k:'plant',n:tr('Plant'),col:'#7ddf64',d:tr('All passive income x3, taps half as strong. Needs the Fossil unlock'),fos:'fPlant'},
  {k:'cryst',n:tr('Crystal'),col:'#e0e6ff',d:tr('All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock'),fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos]||!!(S.linKept||{})[l.fos];
-const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','relics','autoMass'];
+const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','press','pressSaves','relics','autoMass'];
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -168,7 +168,7 @@ export const moveM=()=>S.era>=2?1+(S.jobs.m/4)*jobK():1; // x1.75 at 30% movers
 export const feedM=()=>(S.jobs.f/5)*jobK();
 export const cellM=()=>Math.sqrt(S.cells);
 export const colM=()=>Math.sqrt(Math.max(1,S.cells)/GOAL);
-const bst=i=>(S.era-1==i?boost.x:1)*ruleInc(i);
+const bst=i=>(S.era-1==i?boost.x:1)*ruleInc(i)*pressInc();
 /* connections between eras */
 export const FLOW={d:6};
 export const conn={
@@ -193,7 +193,7 @@ const eraMul=(i:number):number=>(([null,null,null,null,null,civM,indM,spaceM,gal
 const lateInc=i=>()=>S.era>i?(1+sum(ERAS[i]))*S[GLOB[i]]*flow(i)*eraMul(i)*gM()*ptsM(i)*herM(i)*bst(i):0;
 export const INC=[nps,bps,eps,pps,kps,lateInc(5),lateInc(6),lateInc(7),lateInc(8),lateInc(9)];
 export const incNow=()=>INC[eraI()]();
-const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1)*(S.chal=='notap'?.1:1)*(relic('hand')?1.5:1);
+const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1)*(S.chal=='notap'?.1:1)*(relic('hand')?1.5:1)*(pr('heavy')?.6:1);
 /* tap upgrades (per era, paid in that era's currency) */
 export const TAPBASE=[25,250,2500,2500,2500,2500,2500,2500,2500,2500];
 const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
@@ -374,7 +374,7 @@ export const CONSTS=[
  {k:'luck',n:tr('Planck luck'),d:tr('Epic and Mythic cards 50% more likely'),max:3,c:l=>3+l*2},
  {k:'echo',n:tr('Memory of the void'),d:tr('Each DNA Echo gives +5% more'),max:5,c:l=>2+l},
  {k:'start',n:tr('Head start'),d:tr('Every run starts in the Creature era'),max:1,c:()=>8}];
-export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4))*(1+BEYOND.cp*(S.depth||0)))):0;
+export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4))*(1+BEYOND.cp*(S.depth||0))*pressM())):0;
 /* ===== Beyond eras (Big Bang 3): after Cosmic mind, go one era deeper. Each depth replays the Cosmic projects about 10% slower,
    and every depth reached in this universe adds 3% to the Cosmic points of its Big Bang. Depth resets with the run. ===== */
 export const BEYOND={slow:1.1,cp:.03};
@@ -406,7 +406,7 @@ export const BB_UNLOCKS=[
  {n:9,k:'map',name:tr('Multiverse map'),d:tr('Each Big Bang places a node, clusters give bonuses'),easy:tr('Auto Big Bang')},
  {n:10,k:'collapse',name:tr('Multiverse collapse'),d:tr('The tier above the Big Bang'),easy:tr('Keeps the map and codex')}];
 /* built: the unlocks that exist in this version. The rest show as coming in an update */
-export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge'];
+export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge','pressure'];
 export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&(S.bigBangs||0)>=u.n};
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */
@@ -448,12 +448,31 @@ function chalClear(){chalDone=null;const c=CHALS.find(x=>x.k==S.chal);if(!c)retu
 export const takeChalDone=()=>{const c=chalDone;chalDone=null;return c};
 /* Auto Mass extinction (comes with Big Bang 6): once this run has finished Cosmic mind and the Big Bang still needs Mass extinctions */
 export const autoMassOn=()=>chalOpen()&&!!S.autoMass;
+/* ===== Pressure (Big Bang 7): extra minus-only rules picked with the universe rule, locked for the universe.
+   Each one adds +25% constant points at the next Big Bang (added, not multiplied). Up to 3 saved sets. ===== */
+export const PRESS=[
+ {k:'thin',n:tr('Thin air'),m:tr('Era income x0.8')},
+ {k:'slow',n:tr('Slow time'),m:tr('Mutations 25% slower')},
+ {k:'heavy',n:tr('Heavy hands'),m:tr('Taps x0.6')},
+ {k:'short',n:tr('Short memory'),m:tr('DNA Echoes x0.75')},
+ {k:'dim',n:tr('Dim lab'),m:tr('Culture x0.6')},
+ {k:'night',n:tr('Long night'),m:tr('Offline income x0.5')}];
+export const PRESS_X=.25,PRESS_SAVES=3;
+export const pressOpen=()=>bbOpen('pressure');
+export const pr=(k:string)=>Array.isArray(S.press)&&S.press.includes(k);
+export const pressN=()=>Array.isArray(S.press)?S.press.length:0;
+export const pressM=()=>1+PRESS_X*pressN();
+/* pressures can only change while the universe's rule is still to be picked */
+export function togglePress(k:string){if(!pressOpen()||!needRule()||!PRESS.some(p=>p.k==k))return false;const a=Array.isArray(S.press)?S.press.slice():[];const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);S.press=a;return true}
+export const pressSave=(i:number)=>{if(!pressOpen()||i<0||i>=PRESS_SAVES)return false;const a=Array.isArray(S.pressSaves)?S.pressSaves.slice():[];a[i]=(S.press||[]).slice();S.pressSaves=a;return true};
+export const pressLoad=(i:number)=>{const a=(S.pressSaves||[])[i];if(!pressOpen()||!needRule()||!Array.isArray(a))return false;S.press=a.filter((k:string)=>PRESS.some(p=>p.k==k));return true};
 export const massWorth=()=>!!S.done10&&(S.massExt||0)<BANG_MASS&&fossilGain()>0;
 export const RULE_REROLL=5; /* Vials for each reroll after the free one */
 let inOff=false;
 export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!inOff)return .7;if(r=='young')return i<5?3:.7;if(r=='labu')return .85;return 1};
+export const pressInc=()=>pr('thin')?.8:1;
 export const ruleTap=()=>S.rule=='gold'?.75:1;
-export const ruleCul=()=>(S.rule=='labu'?3:S.rule=='fast'?.5:1)*(S.chal=='slowlab'?.5:1)*(relic('lantern')?1.25:1);
+export const ruleCul=()=>(S.rule=='labu'?3:S.rule=='fast'?.5:1)*(S.chal=='slowlab'?.5:1)*(relic('lantern')?1.25:1)*(pr('dim')?.6:1);
 export function ruleDeal(rng=Math.random){const ks=RULES.map(r=>r.k).filter(k=>k!=S.rule);for(let i=ks.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}return ks.slice(0,3)}
 export const needRule=()=>bbOpen('rules')&&!S.rule&&Array.isArray(S.ruleOffer)&&S.ruleOffer.length>0;
 export function pickRule(k:string){if(!needRule()||!S.ruleOffer.includes(k))return false;S.rule=k;S.ruleOffer=[];const c=S.ach.rules||(S.ach.rules={});c[k]=(c[k]||0)+1;return true}
@@ -480,9 +499,9 @@ export const autoExtOn=()=>dmOn()&&!!S.autoExt;
 /* a Big Bang needs Cosmic mind done and this many Mass extinctions in this universe */
 export const BANG_MASS=2;
 export const bangReady=()=>!!S.done10&&(S.massExt||0)>=BANG_MASS;
-export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);chalClear();S.ach.bb=(S.ach.bb||0)+1;
+export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);chalClear();S.ach.bb=(S.ach.bb||0)+1;if(pressN())S.ach.pressMax=Math.max(S.ach.pressMax||0,pressN());
  const lk:any=Object.assign({},S.linKept);for(const l of LINEAGES)if(l.fos&&S.fshop[l.fos])lk[l.fos]=1;
- const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+ const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(Math.floor(echoRaw())/4)*(1+S.done7+S.done8+S.done9)*(S.rule=='bones'?2:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)):0;
@@ -510,7 +529,7 @@ export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
 const echoRaw=()=>S.done3?(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()*symEcho()*X.geneEcho()):0;
-export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.7:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*dmX('echo'));
+export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.7:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*(pr('short')?.75:1)*dmX('echo'));
 export const TREE=[
  {k:'head',n:tr('Head start'),d:tr('Start every run with 4 cells'),c:2},
  {k:'skin',n:tr('Thick skin'),d:tr('Viruses never steal Biomass'),c:2},
@@ -549,7 +568,7 @@ export function autoLineage(){if(!ascOpen()||!S.linAuto||!S.linLast||S.lineage)r
 export function pickLineage(k:string){S.lineage=k;S.linLast=k;S.seenLineage=1}
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:1)*(S.chal=='slowevo'?.5:1)*(relic('quick')?1.1:1)*dmX('evo')/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:1)*(S.chal=='slowevo'?.5:1)*(relic('quick')?1.1:1)*(pr('slow')?.75:1)*dmX('evo')/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -646,7 +665,7 @@ export function histRun(kind:string,gain:number){codexLog();const h=S.hist;h.run
 /* offline: how many hours are paid at most, and at what share of normal income */
 export const offCapH=()=>Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH());
 export const offRate=()=>perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep());
-export function offline(sec){const rate=offRate()*(S.rule=='cold'?3:1),s=Math.min(sec,offCapH()*3600);
+export function offline(sec){const rate=offRate()*(S.rule=='cold'?3:1)*(pr('night')?.5:1),s=Math.min(sec,offCapH()*3600);
   inOff=true;let v:number[];try{v=INC.map(f=>f()*s*rate)}finally{inOff=false}
   if(dmOn())S.dm=(S.dm||0)+dmRate()*s*offRate();v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s*evoRate(),S.evoNeed));return v}
 
@@ -767,7 +786,7 @@ add(T('bang25','Cosmic gardener','Start 25 Big Bangs',()=>S.bigBangs,25),T('bang
  T('gen6','Genome complete','Reach 500 gene levels',()=>sumO(lab().gen.lv),500),
  ...[['drip','Leaky faucet'],['echo','Loud echo'],['time','Time keeper']].map(([k,n])=>T('gx_'+k,n,`${Tr`Max out the ${k[0].toUpperCase()+k.slice(1)} gene`}`.replace('Time gene','Clock gene'),()=>(lab().gen.lv||{})[k]||0,25)),
  T('dig5','Mantle','Reach layer 1,000',()=>lab().amb.layer||0,1e3),T('spec5','Curator','Complete 250 fossils',()=>lab().amb.specs||0,250),
- T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),
+ T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),T('relic1','Relic hunter','Clear a Challenge universe',()=>CHALS.filter(c=>relic(c.relic)).length,1),T('relic5','Reliquary','Earn all 5 Relics',()=>CHALS.filter(c=>relic(c.relic)).length,5),T('press3','Under pressure','Reach a Big Bang with 3 pressures',()=>S.ach.pressMax||0,3),T('press6','Crushing depths','Reach a Big Bang with all 6 pressures',()=>S.ach.pressMax||0,6),
  T('achall','Completionist','Earn every other achievement',()=>achN(),ACH.length-1));
 NEW=0;
 const labRooms=()=>{const l=lab();return [l.on,l.gen&&l.gen.on,l.amb&&l.amb.on,l.mut&&l.mut.on,l.pan&&l.pan.on,l.mic].filter(Boolean).length};

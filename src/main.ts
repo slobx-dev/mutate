@@ -535,6 +535,9 @@ $('mMsg').addEventListener('click',e=>{
  const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
  const ch=T(e).closest('[data-chal]');if(ch){chalChosen(ch.dataset.chal!);return}
+ const pz=T(e).closest('[data-press]');if(pz){if(C.togglePress(pz.dataset.press!)){AU.sfx('tap');save();rulePick()}return}
+ const pv=T(e).closest('[data-psave]');if(pv){if(C.pressSave(+pv.dataset.psave!)){save();toast(`${ic('bolt','#ff8a9a')}<div><b>${Tr`Pressure set ${+pv.dataset.psave!+1} saved`}</b></div>`);rulePick()}return}
+ const pl=T(e).closest('[data-pload]');if(pl){if(C.pressLoad(+pl.dataset.pload!)){save();rulePick()}return}
  const ln=T(e).closest('[data-lin]');if(ln){C.pickLineage(ln.dataset.lin!);{const cb=$('linAuto') as HTMLInputElement|null;if(cb)S().linAuto=cb.checked?1:0}TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(Tr`${C.LINEAGES.find(l=>l.k==ln.dataset.lin)!.n} lineage!`);return}
  const lg=T(e).closest('[data-lang]') as HTMLElement|null;if(lg){const l=lg.dataset.lang as any;if(l!=lang){ST.ev('language',{lang:l,from:lang});save();setLang(l);setTimeout(()=>location.reload(),150)}return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
@@ -655,7 +658,13 @@ function rulePick(){const s=S();if(!C.needRule())return;const free=s.ruleFree>0,
  msg(`<h2>${Tr`${ic('globe','#e6dcff')} Universe rule`}</h2><p>${Tr`Pick one rule for this universe. It lasts until the next Big Bang.`}</p>
  <div class="muts">${s.ruleOffer.map(k=>{const r=C.RULES.find(x=>x.k==k)!;const seen=(s.ach.rules||{})[k];return `<div class="tnode"><div><b style="color:${r.col}">${r.n}</b>${seen?'':` <i class="tag">${Tr`New`}</i>`}<br><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></div><button class="btn sm" data-rule="${k}">${Tr`Choose`}</button></div>`}).join('')}</div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" data-a="rulerr" ${free||M.vials()>=c?'':'disabled'}>${Tr`${ic('restart')} New rules · ${free?'free':VI()+' '+c}`}</button></div>
- <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>${chalPick()}`,true)}
+ <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>${pressHTML()}${chalPick()}`,true)}
+/* Pressure (Big Bang 7): extra downsides for more constant points, set before the rule is picked */
+function pressHTML(){if(!C.pressOpen())return '';const s=S(),n=C.pressN(),sv=s.pressSaves||[];
+ return `<h3 class="vh">${Tr`${ic('bolt','#ff8a9a')} Pressure: +${Math.round(C.PRESS_X*100*n)}% constant points`}</h3><p class="odds">${Tr`Optional extra downsides for this universe. Each one adds +${Math.round(C.PRESS_X*100)}% constant points at the next Big Bang. They lock when you pick the rule.`}</p>
+ <div class="press">${C.PRESS.map(p=>`<button class="btn sm ${C.pr(p.k)?'on':'ghost'}" data-press="${p.k}" aria-pressed="${C.pr(p.k)}"><b>${p.n}</b><span>− ${p.m}</span></button>`).join('')}</div>
+ <div class="psets">${Array.from({length:C.PRESS_SAVES},(_,i)=>{const a=sv[i];return `<div><span>${Tr`Set ${i+1}`}: ${Array.isArray(a)?(a.length?Tr`${a.length} pressures`:tr('none')):tr('empty')}</span><button class="btn sm ghost" data-pload="${i}" ${Array.isArray(a)?'':'disabled'}>${Tr`Load`}</button><button class="btn sm ghost" data-psave="${i}">${Tr`Save`}</button></div>`}).join('')}</div>`}
+function pressLine(){const n=C.pressN();return n?`<p style="color:#ff8a9a">${Tr`Pressure ${n}: ${C.PRESS.filter(p=>C.pr(p.k)).map(p=>p.n).join(', ')}. +${Math.round(C.PRESS_X*100*n)}% constant points at the next Big Bang.`}</p>`:''}
 /* challenge universes (Big Bang 6): a hard rule in place of a normal one, a Relic on the first clear */
 function chalPick(){if(!C.chalOpen())return '';const l=C.chalLeft();
  return `<h3 class="vh">${Tr`${ic('skull','#ff8a9a')} Or take a Challenge universe`}</h3><p class="odds">${tr('No normal rule. Reach the next Big Bang under the challenge to keep its Relic forever.')}</p>
@@ -663,9 +672,9 @@ function chalPick(){if(!C.chalOpen())return '';const l=C.chalLeft();
 function relicsHTML(){if(!C.chalOpen())return '';const have=C.CHALS.filter(c=>C.relic(c.relic));
  return `<h3 class="vh">${Tr`${ic('star','#ffd166')} Relics ${have.length}/${C.CHALS.length}`}</h3>${have.length?`<div class="muts">${have.map(c=>`<div class="tnode"><div><b style="color:#ffd166">${c.rn}</b><br><span>${c.rd}</span></div></div>`).join('')}</div>`:`<p class="odds">${tr('Clear a Challenge universe to earn one. You pick them instead of a rule after a Big Bang.')}</p>`}`}
 function chalChosen(k:string){if(!C.pickChal(k))return;const c=C.CHALS.find(x=>x.k==k)!;ST.ev('challenge_pick',{chal:k});AU.sfx('epic');burst(c.n+'!');shopKey='';save();renderShop();hud();
- msg(`<h2>${c.n}</h2><p><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${Tr`Relic on the next Big Bang: ${c.rn}`}</span></p><p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
+ msg(`<h2>${c.n}</h2><p><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${Tr`Relic on the next Big Bang: ${c.rn}`}</span></p>${pressLine()}<p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 function ruleChosen(k:string){if(!C.pickRule(k))return;const r=C.RULES.find(x=>x.k==k)!;ST.ev('rule_pick',{rule:k});AU.sfx('epic');burst(r.n+'!');shopKey='';save();renderShop();hud();
- msg(`<h2>${r.n}</h2><p><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></p><p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
+ msg(`<h2>${r.n}</h2><p><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></p>${pressLine()}<p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 /* alien contact (era 9) */
 const mmss=(ms:number)=>{const x=Math.max(0,Math.ceil(ms/1000));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 const H_ALLY=`<svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg>`;
