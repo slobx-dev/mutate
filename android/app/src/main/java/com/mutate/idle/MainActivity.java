@@ -31,14 +31,14 @@ public class MainActivity extends BridgeActivity {
 
     // Leaving the game (home, recents, screen off, ads) arms the saved reminder plan as real alarms; coming back clears them.
     @Override
-    protected void onStart() {
+    public void onStart() {
         super.onStart();
         RemindCore.fg = true;
         try { RemindCore.disarm(this); } catch (Throwable t) { }
     }
 
     @Override
-    protected void onStop() {
+    public void onStop() {
         RemindCore.fg = false;
         try { RemindCore.arm(this); } catch (Throwable t) { }
         super.onStop();
