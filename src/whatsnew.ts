@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.33.0',items:[['target','The goal above Mutate no longer flickers when a prestige is ready'],['bolt','Tapping a golden cell, capsule or virus no longer also taps what is under it'],['lab','Petri Dish paced: a new strain at most every 8 seconds, upgrades last the whole run'],['up','Petri Dish and the drawer now show the same Lab income']]},
  {v:'0.32.0',items:[['auto','Auto-buy works again: it no longer freezes while saving for a reinvest'],['target','Pick how much auto-buy spends: 25, 50, 75 or 100%']]},
  {v:'0.31.1',items:[['target','Divide no longer buys itself before auto-buy unlocks'],['bolt','Fixed a red dot on the menu with nothing to claim'],['target','Buy amount goes back to x1 after a restart']]},
  {v:'0.31.0',items:[['up','Every milestone of any part now boosts the whole era: low parts are worth upgrading'],['bolt','Tapping pays less of your idle income, so idle matters more'],['globe','Finished eras boost the next ones, and every prestige boosts all eras'],['star','Reinvest older eras for a small boost to everything, plus two new mutation cards']]},

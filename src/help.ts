@@ -16,7 +16,7 @@ function bestBuy(){const s=S(),list=ERAS[s.era-1];let best:any=null,br=Infinity;
 export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[i]];
  if(s.evoReady)return{t:'Mutate is ready: pick a card',pct:1,id:'mut',col:'#ff7a59',icon:'dna'};
  for(let k=s.era-1;k>=0;k--)if(H.goodTime(k))return{t:`${EP[k].n} now: ${UNIT[k]} ${x2(C.ptsM(k))} → ${x2(1+EP[k].per*(s.pts[k]+C.ptsGain(k)))}`,pct:1,id:'b_pres'+k,tab:k+1,col:'#9be37c',icon:'restart'};
- if(L.labAlert()&&L.full())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};
+ if(L.dishNeedsYou())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};
  const step=C.STEPS(i).find(st=>!C.stepDone(i,st.k)&&st.k!='g'&&st.k!='p');
  const pr=(c,h)=>Math.max(0,Math.min(1,h/c));
  if(s.era==1){if(s.cells>=C.GOAL)return{t:'Evolve into a colony!',pct:1,id:'b_div',col,icon:'up'};const c=C.divCost();if(have>=c)return{t:`Divide: cells ${fmt(s.cells)} → ${fmt(s.cells*s.divX)}`,pct:1,id:'b_div',col:'#ff9b7d',icon:'target'};
@@ -33,9 +33,14 @@ export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[
  if(s.era==9)return s.allies<C.ALLY_GOAL?g(`Save for an alliance · need ${fmt(C.allyCost())}`,C.allyCost(),''):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
  return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:'Big Bang: a new universe',pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
 function stepGoal(i,st):Goal{const list=ERAS[i];const b=st.k=='b'?list.find(g=>C.lv(g)==0):st.k=='l'?list.reduce((m,g)=>C.lv(g)>C.lv(m)?g:m,list[0]):null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
-let gKey='';
+let gKey='',gText='',gAt=0;
+/* the bar pops in only when the goal itself changes. Numbers inside the same goal update quietly (no pop): right away for most goals,
+   and at most every 30 seconds for a prestige goal, whose bonus grows every second (it used to re-pop twice a second and flicker) */
+export const goalKey=(g:Goal)=>g.t.replace(/\d[\d.,]*\s?[A-Za-z]{0,2}\b/g,'#')+'|'+(g.icon||'')+'|'+(g.id||'');
 function goalTick(){const el=$('goalbar');if(!el)return;if(H.guideOn()){el.style.display='none';return}el.style.display='flex';
- const g=nextGoal();const k=g.t+g.icon;if(k!==gKey){gKey=k;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';F.play(el,'newgoal')}
+ const g=nextGoal();const k=goalKey(g),now=Date.now();
+ if(k!==gKey){gKey=k;gText=g.t;gAt=now;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';F.play(el,'newgoal')}
+ else if(g.t!==gText&&(g.icon!='restart'||now-gAt>=30000)){gText=g.t;gAt=now;const sp=el.querySelector('span');if(sp)sp.textContent=g.t}
  el.style.setProperty('--p',(g.pct*100).toFixed(1)+'%');el.style.setProperty('--c',g.col||'#7cf2c4')}
 function goGoal(){const el=$('goalbar'),id=el.dataset.id,t=+el.dataset.tab;if(t&&t!=+H.tab().slice(1)&&S().era>1){H.setTab(t)}
  setTimeout(()=>{const target=id&&$(id);if(!target)return;if(id=='labTab'){target.click();return}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('hl');setTimeout(()=>target.classList.remove('hl'),2400)},60)}
