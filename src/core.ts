@@ -40,7 +40,7 @@ const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bes
 const z5=()=>Array(NE).fill(0);
 export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
  evo:0,evoNeed:40,evoReady:0,deals:0,sinceEpic:0,muts:[] as any[],t0:Date.now(),last:Date.now(),taps:0,done:0,play:0,
- era:1,bio:0,bioTotal:0,tapM2:1,glob2:1,jobs:{f:5,m:3,d:2},autoBuy:1,shield:0,viruses:0,play2:0,done2:0,
+ era:1,bio:0,bioTotal:0,tapM2:1,glob2:1,jobs:{f:5,m:3,d:2},autoBuy:1,autoPct:0,shield:0,viruses:0,play2:0,done2:0,
  eng:0,engTotal:0,tapM3:1,glob3:1,play3:0,done3:0,preds:0,
  pop:0,popTotal:0,tapM4:1,glob4:1,play4:0,done4:0,biome:0,disasters:0,
  kno:0,knoTotal:0,tapM5:1,glob5:1,play5:0,done5:0,tech:{} as any,rituals:0,ritualAt:0,
@@ -460,11 +460,17 @@ export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps
 /* time */
 /* parts bought by auto-buy since the UI last looked (for the "+N" on the toggle) */
 export let autoBought=0;export function takeAutoBought(){const n=autoBought;autoBought=0;return n}
+/* share of each currency auto-buy may spend per second: the player's pick, else 25% (50% with the Buy module) */
+export const AUTOPCT=[.25,.5,.75,1];
+export const autoFrac=()=>AUTOPCT.includes(S.autoPct)?S.autoPct:(modHas('buy')?.5:.25);
 export function autoBuy(){
  if((has('autodiv')||(S.autoBuy&&S.era>=2))&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
- const fr=modHas('buy')?.5:.25;let n=0;
- for(let j=0;j<S.era-1;j++){while(invest(j)){}if(invOpen(j)&&S[CUR[j]]<invCost(j))continue;for(const g of ERAS[j]){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}}
+ const fr=autoFrac();let n=0;
+ for(let j=0;j<S.era-1;j++){
+  /* parts first; reinvest only with what is left of the spend budget, and never stalls buying parts (saving up used to freeze auto-buy for minutes) */
+  for(const g of ERAS[j]){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}
+  while(invOpen(j)&&S[CUR[j]]*fr>=invCost(j)&&invest(j)){}}
  autoBought+=n;
  if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}

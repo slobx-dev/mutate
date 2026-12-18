@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.31.1';
+export const VER='0.32.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -133,7 +133,7 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  const tb=n=>n==cur?tapBox():'';
  if(s.era==1)return modes+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
  const tabs=`<div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div>`;
- const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy <i id="abN" class="abn">${s.autoBuy?'buys with 25% of income':'off'}</i></span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
+ const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy <i id="abN" class="abn">${s.autoBuy?'spends '+abPct()+'%':'off'}</i></span><span class="abpct">${C.AUTOPCT.map(p=>`<button data-ap="${p}" class="${C.autoFrac()==p?'on':''}" aria-label="Spend ${p*100}%">${p*100}</button>`).join('')}</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
  const head=n=>tabs+modes+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
@@ -188,7 +188,7 @@ function renderShop(){const s=S();
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
  if(mode!==1&&$('shop').classList.contains('e0')||mode!==1&&$('shop').classList.contains('e1'))mode=1;
  {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
- const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
+ const k=[s.era,tab,mode,s.autoBuy,s.autoPct,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
  if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
   setH(b,`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`);b.disabled=have<c;fill(b,c,have);
@@ -224,6 +224,7 @@ $('shop').addEventListener('click',e=>{const s=S();
  const cn=T(e).closest('.conn');if(cn){msg(HP.breakdown(+cn.id.slice(5)));return}
  const m=T(e).closest('[data-m]');if(m){mode=isNaN(m.dataset.m)?m.dataset.m:+m.dataset.m;renderShop();return}
  const t=T(e).closest('[data-t]');if(t){tab=t.dataset.t;renderShop();return}
+ const ap=T(e).closest('[data-ap]');if(ap){s.autoPct=+ap.dataset.ap;renderShop();save();return}
  if(T(e).closest('#ab')){s.autoBuy=s.autoBuy?0:1;renderShop();return}
  const inf=T(e).closest('[data-info]');if(inf){presInfo(+inf.dataset.info);return}
  const tu=T(e).closest('[data-tu]');if(tu){if(C.buyTap(+tu.dataset.tu)){pulse=.6;renderShop();hud()}return}
@@ -421,9 +422,9 @@ let msgAt=0;
 function msg(html,noX=false){msgAt=Date.now();$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
 const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
 /* auto-buy feedback: count what it bought in the last few seconds, show it on the toggle and pulse the era 1 tab */
-let abSum=0,abAt=0;
+let abSum=0,abAt=0;const abPct=()=>Math.round(C.autoFrac()*100);
 function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
- const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`+${abSum} bought`:S().autoBuy?'buys with 25% of income':'off';el.classList.toggle('hit',on)}
+ const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`+${abSum} bought`:S().autoBuy?'spends '+abPct()+'%':'off';el.classList.toggle('hit',on)}
 }
 function toEra(n){C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>Auto-buy is on</b><span>Era 1 parts buy themselves · switch on the era 1 tab</span></div>`),2500)}
