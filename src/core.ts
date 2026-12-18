@@ -428,7 +428,7 @@ export const POOL:any[]=[
  {r:0,mk:()=>({t:'Steady rhythm',d:'Tap combo cap +4%',v:1.04,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+1)}),cmb:1},
  {r:1,mk:()=>({t:'Rapid fire',d:'Tap combo cap +8%, builds faster',v:1.08,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+2)}),cmb:2},
  {r:2,mk:()=>({t:'Flow state',d:'Tap combo cap +12%, lasts longer',v:1.12,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+3)}),cmb:3},
- {r:0,mk:()=>({t:'Quick learner',d:'Next evolution bar starts 15% full',v:1.05,evo:.15,f:()=>{}})},
+ {r:0,mk:()=>({t:'Quick learner',d:'Next Mutate bar starts 15% filled (15% faster)',v:1.05,evo:.15,f:()=>{}})},
  {r:0,mk:()=>({t:'Snack time',d:'5 minutes of income now',v:1.04,f:()=>gainNow(Math.max(1,incNow()*300))})},
  {r:1,mk:()=>({t:'Sharp reflex',d:'Crit chance +2% in this era',v:1.06,f:()=>S.critC[eraI()]++})},
  {r:1,mk:()=>({t:'Heavy hits',d:'Crits x4 instead of x3 in this era',v:1.06,f:()=>S.critX[eraI()]++})},
