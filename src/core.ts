@@ -87,7 +87,7 @@ export function addBoost(x:number,ms:number){const t=clock.now();boostSync();con
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
 export const PACE={k:4,e:[7.6,21,46,61,290,650,1200,500,260,380]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
-export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1]/(S.rule=='fast'&&S.era<=5?2:1)*(S.era>=NE?BEYOND.slow**(S.depth||0):1);
+export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1]/(S.rule=='fast'&&S.era<=5?1.5:1)*(S.era>=NE?BEYOND.slow**(S.depth||0):1);
 export const clock={now:()=>Date.now()};
 
 /* helpers */
@@ -402,7 +402,7 @@ export const RULES=[
  {k:'bones',n:'Rich bones',p:'Fossils x2',m:'DNA Echoes x0.5',col:'#e0c08a'},
  {k:'chem',n:'Strange chemistry',p:'Mythic cards x3 as likely',m:'Mutations 30% slower',col:'#c88bff'},
  {k:'labu',n:'Lab universe',p:'Culture x3',m:'Era income x0.7',col:'#7cf2c4'},
- {k:'fast',n:'Fast light',p:'Eras 1 to 5 twice as fast',m:'Culture x0.5',col:'#e6dcff'}];
+ {k:'fast',n:'Fast light',p:'Eras 1 to 5 run 50% faster',m:'Culture x0.5',col:'#e6dcff'}];
 export const RULE_REROLL=5; /* Vials for each reroll after the free one */
 let inOff=false;
 export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!inOff)return .5;if(r=='young')return i<5?3:.7;if(r=='labu')return .7;return 1};

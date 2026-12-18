@@ -88,7 +88,9 @@ if(env.CAMPAIGN){const ext=+(env.EXTN||3),N=+(env.BB||10),DEPTH=+(env.DEPTH||2),
   const dep=C.S.depth||0,g=C.bigBang();const rule=C.S.rule;
   const uh=(T-u0)/3600;sum.push([u,uh,g,rule,dep]);
   console.log(`CAMP u${u} ${uh.toFixed(1)}h total ${(T/3600).toFixed(1)}h rule ${rule||'-'} depth ${dep} cpts +${g} light ${C.S.consts.light||0} dm ${Math.round(C.S.dm||0)} dmLv ${JSON.stringify(C.S.dmLv||{})} | ${parts.join(', ')} | peak ${numPeak.v.toExponential(2)}`);
-  if(C.needRule()){if(env.RULE)C.S.ruleOffer=[env.RULE];C.pickRule(C.S.ruleOffer[0])}
+  /* RULE_FROM=3: universes before 3 get no rule, so a rule's universe starts from the same state as the no-rule run */
+  const R=env.RULE_FROM&&u+1<+env.RULE_FROM?'none':env.RULE;
+  if(C.needRule()){if(R=='none')C.S.ruleOffer=[];else{if(R)C.S.ruleOffer=[R];C.pickRule(C.S.ruleOffer[0])}}
   spendConsts();spendDM()}
  console.log('CAMP done',sum.map(x=>x[1].toFixed(1)).join(' '),'h');process.exit(0)}
 if(env.STAGES){const ext=+(env.EXTN||3);C.reset();play('s1 first',12);

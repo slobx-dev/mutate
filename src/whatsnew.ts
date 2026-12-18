@@ -3,6 +3,12 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.44.0',items:[['globe','Every era has its own sky and moving background, and your organism grows new parts as the era goes on'],
+  ['bang','New animations for a new era, Extinction, Mass extinction and the Big Bang'],
+  ['star','Milestones glow and sparkle, and the main number counts up'],
+  ['gift','Daily rewards: one missed day a week keeps your streak, and day 7 adds 3 Vials'],
+  ['target','Settings: separate volume for music and sound, and each era has its own music'],
+  ['bolt','Fast light universe rule is now 50% faster, not twice as fast']]},
  {v:'0.43.0',items:[['vial','New Vial icon that stands out on every button'],['shield','Crash reports are sent anonymously, so bugs get fixed faster'],
   ['up','Behind the scenes: anonymous game stats to help tune the pace of each era']]},
  {v:'0.42.0',items:[['lab','Petri auto merge now merges a pair every 2 seconds, not only when the dish is full'],
