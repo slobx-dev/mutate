@@ -5,6 +5,7 @@ import * as K from './cloud';
 import * as N from './notify';
 import * as ST from './stats';
 import * as AU from './audio';
+import * as M from './monet';
 import {CUL,DNA} from './labui';
 const {fmt,ERA_COL,ERA_NAME}=C;
 let H:any; // helpers from main.ts: ic, RI, msg, save, hud, renderShop, toast, burst, ad, modalOn
@@ -133,7 +134,7 @@ export function init(h:any){H=h;
   else if(k=='mtab'){mTab=b.dataset.t;H.msg(misHTML())}
   else if(k=='claim')doClaim(i,1);
   else if(k=='claim2'){if(await watch()){ST.ev('mission_ad_double');doClaim(i,2)}}
-  else if(k=='chest'||k=='chest2'){let mul=1;if(k=='chest2'){if(!(await watch()))return;mul=2}const r=X.claimChest(mul);if(r){AU.sfx('chest');ST.ev('mission_chest',{streak:S().x.m.streak,doubled:mul>1?1:0});H.save();H.burst(`+${r.inc*mul}m income!`);H.hud();H.renderShop();redo()}}
+  else if(k=='chest'||k=='chest2'){let mul=1;if(k=='chest2'){if(!(await watch()))return;mul=2}const r=X.claimChest(mul);if(r){AU.sfx('chest');ST.ev('mission_chest',{streak:S().x.m.streak,doubled:mul>1?1:0});M.addVials(M.VIAL.chest);H.save();H.burst(`+${r.inc*mul}m income · +${M.VIAL.chest} Vial`);H.hud();H.renderShop();redo()}}
   else if(k=='card'){const el=$('acap');if(el){const key=b.dataset.k;m.querySelectorAll('.acard.sel').forEach((x:any)=>x.classList.remove('sel'));b.classList.add('sel');const [e2,r]=key.split('_').map(Number),o=S().x.cards[key]||0;
     el.innerHTML=o?`${CARDI(RC[r])} <b>${X.CARDS[e2][r]}</b> · ${ERA_NAME[e2]} · <span style="color:${RC[r]}">${RN[r]}</span>${o>1?' ×'+o:''}`:`${H.ic('lock')} ${ERA_NAME[e2]} · ${RN[r]}`}}
   else if(k=='rvclaim'){const r=X.claimRival();if(r){AU.sfx('chest');ST.ev('rival_win',{wins:S().x.rv.wins});H.save();H.burst('Rival beaten!');H.hud();H.renderShop();show('riv',rivHTML())}}

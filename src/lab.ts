@@ -138,12 +138,15 @@ export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard
  l.mt=(l.mt||0)+dt;if(l.mt>=LAB.moldT*PACE.k){l.mt=0;if(rng()<.6)growMold(rng)}
  X.lab2Tick(dt,rng);
  const au=upLv('auto');if(au){l.as=(l.as||0)+dt;const p=autoP(au);while(l.as>=p){l.as-=p;stir(PACE.k/4)}}
- const sl=upLv('pip');if(sl){l.sl+=dt;const p=pipP(sl);while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}}
+ const sl=upLv('pip');if(sl){l.sl+=dt;const p=pipP(sl);while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}
+ /* Auto merge (bought with Vials, can be switched off): a full dish merges every pair by itself */
+ if(auto.all&&l.amOff!=1&&full()&&pairs())mergeAll()}
+export const auto={all:false};
 /* offline: the dish keeps dripping and growing, up to 12 hours */
 export function labOffline(sec){const l=L();if(!l.on)return 0;const c0=l.culTot,s=Math.min(sec,12*3600),st=5;for(let t=0;t<s;t+=st)labTick(Math.min(st,s-t));return l.culTot-c0}
 /* Mass extinction and Big Bang clear the dish (symbionts, Culture, DNA and best strain stay) */
 export function clearDish(){const l=L();l.board=[];l.gold=[];l.mold=[];fixBoard();if(l.on)l.board[0]=baseLv();l.dt=0;l.sl=0}
 /* something worth a look: the dish is full, or a symbiont can be recruited */
 /* the dish needs you only when it is full, a pair can be merged, and no Auto pipette will merge it soon */
-export const dishNeedsYou=()=>full()&&pairs()&&!upLv('pip');
+export const dishNeedsYou=()=>full()&&pairs()&&!upLv('pip')&&!(auto.all&&L().amOff!=1);
 export const labAlert=()=>{const l=L();if(!l.on)return false;if(dishNeedsYou())return true;return !!(l.mic&&SYM.some(s=>!recruited(s.k)&&l.dna>=s.rec))};
