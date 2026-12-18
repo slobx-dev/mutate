@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.35.1',items:[['up','More room for upgrades: the organism area is shorter, so the upgrade list starts higher'],['bolt','Boost chip shows one total and one timer. Tap it to see each boost']]},
  {v:'0.35.0',items:[['star','Best buy tag: one part per era that adds the most income for its price'],['clock','Welcome back now shows your offline limit and what is ready'],['up','New Stats page: income graph and run history (menu)'],['target','New Settings: scientific numbers, battery saver, colour-blind colours'],['bell','Calmer dots: no more pulsing, one quiet dot on an era tab when its prestige is worth it']]},
  {v:'0.34.0',items:[['bolt','Boosts stack: the same one adds time, different ones add up (x3 + x2 = x5)'],['globe','Era tabs stay at the top while you scroll, and each tab remembers where you were'],['up','5 new Echo upgrades with many levels'],['skull','Red dot on the menu when going extinct would double your Echo bonus']]},
  {v:'0.33.1',items:[['lab','Petri Dish: no more 8 second wait between strains, Speed up works on every tap again'],['up','Dish upgrades now come in many small levels: always a cheap next step'],['auto','Magnetic stirrer and Auto pipette have more levels and build up gradually']]},
