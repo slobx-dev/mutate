@@ -35,7 +35,7 @@ export function menuTiles(){X.ensureDay();X.rivalTick();const rd=X.readyN(),rv=S
  const tile=(k:string,ico:string,n:string,dot:boolean)=>`<button class="xtile" data-x="${k}" aria-label="${n}">${ico}${dot?'<i class="xdot"></i>':''}<span>${n}</span></button>`;
  const e=X.evNow();
  return `<div class="xtiles">${tile('mis',H.ic('gift','#ffd166'),'Missions',rd>0)}${tile('alb',CARDI(),'Album',false)}${tile('riv',RIVI(),'Rival',rv)}${tile('sta',H.ic('trophy','#9ef0ff'),'Stats',false)}${tile('ev',H.ic(e.icon,e.col),'Event',false)}</div>`}
-export const dot=()=>{X.rivalTick();return S().x.rv.state==1};
+export const dot=()=>{const s=S();if(!(s.lifeMuts>0||(s.ach.maxEra||1)>=2))return false;X.rivalTick();return s.x.rv.state==1&&!!s.x.rv.n};
 
 /* ---------- missions ---------- */
 let mTab='d',helpK='';

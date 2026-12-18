@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.31.0';
+export const VER='0.31.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -186,6 +186,7 @@ function renderShop(){const s=S();
  {const sh=$('shop');const full=(s.ach.maxEra||1)>=2||s.div>0||s.era>1;const sum=Object.values(s.lv as any).reduce((a:number,b:any)=>a+(+b||0),0) as number;
   sh.classList.toggle('e0',!full&&sum<5);sh.classList.toggle('e1',!full&&sum>=5)}
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
+ if(mode!==1&&$('shop').classList.contains('e0')||mode!==1&&$('shop').classList.contains('e1'))mode=1;
  {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
  const k=[s.era,tab,mode,s.autoBuy,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
  if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
@@ -476,7 +477,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='dev')msg(devHTML());
  if(a.startsWith('d_'))devAct(a.slice(2));
  if(a=='extinct'){if(T(e).dataset.sure)doExtinct();else{T(e).dataset.sure=1;T(e).textContent='Tap again to go extinct'}}
- if(a=='reset'){if(T(e).dataset.sure){try{localStorage.removeItem(KEY);localStorage.setItem(GK,'0')}catch(x){}guide=0;C.reset();kids=[];shopKey='';$('mMsg').classList.remove('on');renderShop();hud()}else{T(e).dataset.sure=1;T(e).textContent='Tap again to wipe everything'}}});
+ if(a=='reset'){if(T(e).dataset.sure){try{localStorage.removeItem(KEY);localStorage.setItem(GK,'0')}catch(x){}guide=0;C.reset();mode=1;kids=[];shopKey='';$('mMsg').classList.remove('on');renderShop();hud()}else{T(e).dataset.sure=1;T(e).textContent='Tap again to wipe everything'}}});
 function win(){save();const s=S();msg(`<h2>Era 1 complete</h2><p>Your amoeba became a colony of ${fmt(s.cells)} cells.</p>
  <div class="stats"><div>Time played<b>${tm(s.play)}</b></div><div>Sporulations<b>${s.resets[0]}</b></div><div>Mutations<b>${s.muts.length}</b></div><div>Nutrients earned<b>${fmt(s.total)}</b></div></div>
  <button class="btn" data-a="era2">Evolve: Colony era</button>`)}
