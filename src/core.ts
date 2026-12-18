@@ -35,7 +35,7 @@ export const LINEAGES=[
  {k:'plant',n:tr('Plant'),col:'#7ddf64',d:tr('All passive income x3, taps half as strong. Needs the Fossil unlock'),fos:'fPlant'},
  {k:'cryst',n:tr('Crystal'),col:'#e0e6ff',d:tr('All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock'),fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos]||!!(S.linKept||{})[l.fos];
-const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','press','pressSaves','relics','autoMass','map','autoBang'];
+const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','press','pressSaves','relics','autoMass','map','autoBang','mvBangs','cptsStart','seeds','seedSpent','seedLv','collapses'];
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -76,7 +76,7 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
  for(const k of ['autoE','inv','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
  lightCap();lifeInit()}
 /* saves from before 0.40: Speed of light went up to 99. Levels above the new cap give their points back */
-function lightCap(){const l=S.consts.light||0;if(l<=LIGHT_MAX)return;let r=0;for(let i=LIGHT_MAX;i<l;i++)r+=1+i;S.consts.light=LIGHT_MAX;S.cSpent=Math.max(0,S.cSpent-r);S.lightRefund=r}
+function lightCap(){const l=S.consts.light||0,mx=lightMax();if(l<=mx)return;let r=0;for(let i=mx;i<l;i++)r+=1+i;S.consts.light=mx;S.cSpent=Math.max(0,S.cSpent-r);S.lightRefund=r}
 export function reset(){S=fresh()}
 /* timed income boosts for the current era. Each multiplier keeps its own timer: getting the same one again adds time,
    a different one adds on top (x3 + x2 = x5) until its own timer ends. boost.x is the total, boost.until the timer that ends first */
@@ -146,7 +146,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 /* shop perks, kept outside the save so no reset removes them (set by monet.ts) */
 export const perks={x2:0,lucky:0,adUntil:0,off:0,auto:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
-export const deepM=()=>linM()*codexM()*mapM()*LIGHT_X**Math.min(LIGHT_MAX,S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
+export const deepM=()=>linM()*codexM()*mapM()*LIGHT_X**Math.min(lightMax(),S.consts.light||0)*seedIncM()*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
 /* every era prestige you ever did gives a little to all income (log scale, so old eras stay useful) */
 export const PTSG={x:.03};
 export const ptsG=()=>1+PTSG.x*S.pts.reduce((a,p)=>a+Math.log10(1+p),0);
@@ -368,13 +368,13 @@ const cosM=()=>1.5**S.cosmic;
 /* Speed of light: x1.5 per level up to 20 (about x3,300), so numbers stay readable for years */
 export const LIGHT_MAX=20,LIGHT_X=1.5;
 export const CONSTS=[
- {k:'light',n:tr('Speed of light'),d:tr('All income x1.5'),max:LIGHT_MAX,c:l=>1+l},
+ {k:'light',n:tr('Speed of light'),d:tr('All income x1.5'),get max(){return lightMax()},c:(l:number)=>1+l},
  {k:'grav',n:tr('Gravity'),d:tr('Biomes, wonders, AI, rockets, alliances and reality 25% cheaper'),max:3,c:l=>2+l*2},
  {k:'mut',n:tr('Mutation rate'),d:tr('Mutations come 20% faster'),max:5,c:l=>2+l},
  {k:'luck',n:tr('Planck luck'),d:tr('Epic and Mythic cards 50% more likely'),max:3,c:l=>3+l*2},
  {k:'echo',n:tr('Memory of the void'),d:tr('Each DNA Echo gives +5% more'),max:5,c:l=>2+l},
  {k:'start',n:tr('Head start'),d:tr('Every run starts in the Creature era'),max:1,c:()=>8}];
-export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4))*(1+BEYOND.cp*(S.depth||0))*pressM())):0;
+export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4))*(1+BEYOND.cp*(S.depth||0))*pressM()*seedCpM())):0;
 /* ===== Beyond eras (Big Bang 3): after Cosmic mind, go one era deeper. Each depth replays the Cosmic projects about 10% slower,
    and every depth reached in this universe adds 3% to the Cosmic points of its Big Bang. Depth resets with the run. ===== */
 export const BEYOND={slow:1.1,cp:.03};
@@ -406,7 +406,7 @@ export const BB_UNLOCKS=[
  {n:9,k:'map',name:tr('Multiverse map'),d:tr('Each Big Bang places a node, clusters give bonuses'),easy:tr('Auto Big Bang')},
  {n:10,k:'collapse',name:tr('Multiverse collapse'),d:tr('The tier above the Big Bang'),easy:tr('Keeps the map and codex')}];
 /* built: the unlocks that exist in this version. The rest show as coming in an update */
-export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge','pressure','labasc','map'];
+export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge','pressure','labasc','map','collapse'];
 export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&(S.bigBangs||0)>=u.n};
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */
@@ -461,7 +461,8 @@ export const PRESS_X=.25,PRESS_SAVES=3;
 export const pressOpen=()=>bbOpen('pressure');
 export const pr=(k:string)=>Array.isArray(S.press)&&S.press.includes(k);
 export const pressN=()=>Array.isArray(S.press)?S.press.length:0;
-export const pressM=()=>1+PRESS_X*pressN();
+export const pressX=()=>PRESS_X+(seed('px1')?.05:0)+(seed('px2')?.10:0);
+export const pressM=()=>1+pressX()*pressN();
 /* pressures can only change while the universe's rule is still to be picked */
 export function togglePress(k:string){if(!pressOpen()||!needRule()||!PRESS.some(p=>p.k==k))return false;const a=Array.isArray(S.press)?S.press.slice():[];const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);S.press=a;return true}
 export const pressSave=(i:number)=>{if(!pressOpen()||i<0||i>=PRESS_SAVES)return false;const a=Array.isArray(S.pressSaves)?S.pressSaves.slice():[];a[i]=(S.press||[]).slice();S.pressSaves=a;return true};
@@ -473,7 +474,7 @@ export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!i
 export const pressInc=()=>pr('thin')?.8:1;
 export const ruleTap=()=>S.rule=='gold'?.75:1;
 export const ruleCul=()=>(S.rule=='labu'?3:S.rule=='fast'?.5:1)*(S.chal=='slowlab'?.5:1)*(relic('lantern')?1.25:1)*(pr('dim')?.6:1);
-export function ruleDeal(rng=Math.random){const ks=RULES.map(r=>r.k).filter(k=>k!=S.rule);for(let i=ks.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}return ks.slice(0,3)}
+export function ruleDeal(rng=Math.random){const ks=RULES.map(r=>r.k).filter(k=>k!=S.rule);for(let i=ks.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}return ks.slice(0,ruleN())}
 export const needRule=()=>bbOpen('rules')&&!S.rule&&Array.isArray(S.ruleOffer)&&S.ruleOffer.length>0;
 export function pickRule(k:string){if(!needRule()||!S.ruleOffer.includes(k))return false;S.rule=k;S.ruleOffer=[];const c=S.ach.rules||(S.ach.rules={});c[k]=(c[k]||0)+1;return true}
 /* reroll: the first one each Big Bang is free; after that the caller pays RULE_REROLL Vials */
@@ -488,10 +489,10 @@ export const DM_UP=[
  {k:'evo',n:tr('Dark tide'),d:tr('Mutation speed')}];
 export const dmOn=()=>bbOpen('dark');
 /* Dark Matter per hour: 2 + the era you are in (3 in Amoeba, 12 in Cosmic mind) */
-export const dmRate=()=>dmOn()?(DM.base+DM.perEra*Math.min(NE,S.era))/3600:0;
+export const dmRate=()=>dmOn()?(DM.base+DM.perEra*Math.min(NE,S.era))/3600*(1+(seed('dm1')?.5:0)+(seed('dm3')?.5:0)+(seed('dm5')?1:0)):0;
 export const dmFree=()=>(S.dm||0)-(S.dmSpent||0);
 export const dmLvOf=(k:string)=>(S.dmLv||{})[k]||0;
-export const dmCost=(k:string)=>Math.ceil(DM.cost*DM.g**dmLvOf(k));
+export const dmCost=(k:string)=>Math.ceil(DM.cost*DM.g**dmLvOf(k)*(seed('dm4')?.8:1));
 export const dmX=(k:string)=>1+DM.per*dmLvOf(k);
 export function buyDM(k:string){if(!dmOn()||!DM_UP.some(u=>u.k==k))return false;const c=dmCost(k);if(dmFree()<c)return false;S.dmSpent=(S.dmSpent||0)+c;(S.dmLv||(S.dmLv={}))[k]=dmLvOf(k)+1;return true}
 /* auto Extinction (comes with Dark Matter): extinct by itself once it would at least double the Echo bonus */
@@ -501,7 +502,7 @@ export const BANG_MASS=2;
 export const bangReady=()=>!!S.done10&&(S.massExt||0)>=BANG_MASS;
 export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);chalClear();S.ach.bb=(S.ach.bb||0)+1;if(pressN())S.ach.pressMax=Math.max(S.ach.pressMax||0,pressN());
  const lk:any=Object.assign({},S.linKept);for(const l of LINEAGES)if(l.fos&&S.fshop[l.fos])lk[l.fos]=1;
- const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,map:mapPlace(),autoBang:S.autoBang,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+ const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,map:mapPlace(),autoBang:S.autoBang,linKept:lk,ruleFree:ruleFreeN(),ruleOffer:ruleDeal(),mvBangs:mvBangs()+1,cptsStart:S.cptsStart,seeds:S.seeds,seedSpent:S.seedSpent,seedLv:S.seedLv,collapses:S.collapses,hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Multiverse map (Big Bang 9): from the 9th Big Bang on, each Big Bang places a node for the universe it ends, row by row in a grid MAP.w wide.
    A node's kind is that universe's rule ('chal' for a challenge). Touching nodes (left, right, up, down) of one kind form a cluster.
@@ -525,6 +526,63 @@ export const AUTO_BANG=[0,3,5,10,15,20,30,50,75,100,150,200,300,500];
 export const autoBangOn=()=>mapOpen()&&(S.autoBang||0)>0;
 export const autoBangDue=()=>autoBangOn()&&bangReady()&&cptsGain()>=S.autoBang;
 export function autoBangStep(d:number){const a=AUTO_BANG,i=Math.max(0,a.indexOf(S.autoBang||0));S.autoBang=a[Math.min(a.length-1,Math.max(0,i+d))];return S.autoBang}
+/* ===== Multiverse collapse (Big Bang 10): the tier above the Big Bang. After enough Big Bangs in this multiverse (10, Seeds bring it down to 6)
+   it resets constants, constant points and Dark Matter, plus the run, for Seeds. Seeds buy a tree of 20 nodes in 4 branches of 5, each node needs
+   the one before it in its branch. Every Seed earned also adds +1% to all income, added, for good. A collapse keeps the Lab, achievements, codex,
+   Relics, the map, lineage levels, Fossil lineages and the total Big Bang count. ===== */
+export const SEED_COST=[2,4,7,11,16];
+export const SEEDS=[
+ {k:'cos',n:tr('Cosmos'),col:'#e6dcff',nodes:[
+  {k:'cp1',n:tr('Bright beginnings'),d:tr('+15% constant points')},
+  {k:'cp2',n:tr('Rich vacuum'),d:tr('+15% more constant points')},
+  {k:'cfree',n:tr('Inheritance'),d:tr('Each multiverse starts with 10 constant points')},
+  {k:'cp3',n:tr('Dense cosmos'),d:tr('+20% more constant points')},
+  {k:'light',n:tr('Faster light'),d:tr('Speed of light goes up to level 22')}]},
+ {k:'law',n:tr('Laws'),col:'#ffd166',nodes:[
+  {k:'r4',n:tr('Wider choice'),d:tr('4 universe rules to pick from')},
+  {k:'rr',n:tr('Second chance'),d:tr('2 free rule rerolls each Big Bang')},
+  {k:'px1',n:tr('Hard won'),d:tr('Each pressure gives +5% more constant points')},
+  {k:'r5',n:tr('Open laws'),d:tr('5 universe rules to pick from')},
+  {k:'px2',n:tr('Iron will'),d:tr('Each pressure gives +10% more constant points')}]},
+ {k:'dark',n:tr('Darkness'),col:'#b48cff',nodes:[
+  {k:'dm1',n:tr('Dark flow'),d:tr('Dark Matter builds up 50% faster')},
+  {k:'dm2',n:tr('Dark reserve'),d:tr('Each multiverse starts with 100 Dark Matter')},
+  {k:'dm3',n:tr('Dark current'),d:tr('Dark Matter builds up 50% faster again')},
+  {k:'dm4',n:tr('Cheap shadows'),d:tr('Dark Matter upgrades cost 20% less')},
+  {k:'dm5',n:tr('Dark ocean'),d:tr('Dark Matter builds up twice as fast again')}]},
+ {k:'crunch',n:tr('Crunch'),col:'#ff8a9a',nodes:[
+  {k:'k1',n:tr('Short cycle'),d:tr('Collapse needs 1 Big Bang fewer')},
+  {k:'cstart',n:tr('Old habits'),d:tr('Head start is bought at the start of each multiverse')},
+  {k:'k2',n:tr('Shorter cycle'),d:tr('Collapse needs 1 Big Bang fewer')},
+  {k:'cgrav',n:tr('Heavy start'),d:tr('Gravity starts at its max in each multiverse')},
+  {k:'k3',n:tr('Quick crunch'),d:tr('Collapse needs 2 Big Bangs fewer')}]}];
+export const COLLAPSE={need:10,seedMin:5,inc:.01,cfree:10,dmStart:100,vials:40};
+export const collapseOpen=()=>bbOpen('collapse');
+export const seed=(k:string)=>!!(S.seedLv||{})[k];
+export const seedFree=()=>(S.seeds||0)-(S.seedSpent||0);
+export const seedsAll=()=>SEEDS.reduce((a,b)=>a+b.nodes.filter(n=>seed(n.k)).length,0);
+export const lightMax=()=>LIGHT_MAX+(seed('light')?2:0);
+export const seedCpM=()=>1+(seed('cp1')?.15:0)+(seed('cp2')?.15:0)+(seed('cp3')?.2:0);
+export const seedIncM=()=>1+COLLAPSE.inc*(S.seeds||0);
+export const ruleN=()=>3+(seed('r4')?1:0)+(seed('r5')?1:0);
+export const ruleFreeN=()=>seed('rr')?2:1;
+export const mvBangs=()=>S.mvBangs??(S.bigBangs||0);
+export const collapseNeed=()=>COLLAPSE.need-(seed('k1')?1:0)-(seed('k2')?1:0)-(seed('k3')?2:0);
+export const collapseReady=()=>collapseOpen()&&mvBangs()>=collapseNeed();
+/* Seeds for a collapse now: 2 x the square root of the constant points earned in this multiverse, at least 5 */
+export const seedGain=()=>collapseReady()?Math.max(COLLAPSE.seedMin,Math.floor(2*Math.sqrt(Math.max(0,(S.cpts||0)-(S.cptsStart||0))))):0;
+/* where a node sits: its branch and place; it needs the node before it in its branch */
+export function seedAt(k:string){for(const b of SEEDS){const i=b.nodes.findIndex(n=>n.k==k);if(i>=0)return {b,i,cost:SEED_COST[i]}}return null}
+export const seedCan=(k:string)=>{const a=seedAt(k);return !!a&&!seed(k)&&(a.i==0||seed(a.b.nodes[a.i-1].k))&&seedFree()>=a.cost};
+export function buySeed(k:string){if(!seedCan(k))return false;const a=seedAt(k)!;S.seedSpent=(S.seedSpent||0)+a.cost;S.seedLv=Object.assign({},S.seedLv,{[k]:1});return true}
+/* gifts at the start of each multiverse from Seed nodes */
+function mvStart(){const free=seed('cfree')?COLLAPSE.cfree:0;S.cpts=free;S.cptsStart=free;S.cSpent=0;S.consts={};
+ if(seed('cstart')){S.consts.start=1}if(seed('cgrav')){S.consts.grav=3}S.dm=seed('dm2')?COLLAPSE.dmStart:0;S.dmSpent=0;S.dmLv={}}
+export function collapse(){const g=seedGain();if(!g)return 0;histRun('collapse',g);linGain(LIN_XP.bang);S.ach.collapses=(S.ach.collapses||0)+1;
+ const lk:any=Object.assign({},S.linKept);for(const l of LINEAGES)if(l.fos&&S.fshop[l.fos])lk[l.fos]=1;
+ const keep:any={autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,map:S.map,autoBang:S.autoBang,linKept:lk,
+  seeds:(S.seeds||0)+g,seedSpent:S.seedSpent,seedLv:S.seedLv,collapses:(S.collapses||0)+1,mvBangs:0,hist:S.hist,bigBangs:S.bigBangs,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+ S=fresh();Object.assign(S,keep);mvStart();S.ruleFree=ruleFreeN();S.ruleOffer=ruleDeal();clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(Math.floor(echoRaw())/4)*(1+S.done7+S.done8+S.done9)*(S.rule=='bones'?2:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)):0;
 export const FOSSILS=[
@@ -808,7 +866,7 @@ add(T('bang25','Cosmic gardener','Start 25 Big Bangs',()=>S.bigBangs,25),T('bang
  T('gen6','Genome complete','Reach 500 gene levels',()=>sumO(lab().gen.lv),500),
  ...[['drip','Leaky faucet'],['echo','Loud echo'],['time','Time keeper']].map(([k,n])=>T('gx_'+k,n,`${Tr`Max out the ${k[0].toUpperCase()+k.slice(1)} gene`}`.replace('Time gene','Clock gene'),()=>(lab().gen.lv||{})[k]||0,25)),
  T('dig5','Mantle','Reach layer 1,000',()=>lab().amb.layer||0,1e3),T('spec5','Curator','Complete 250 fossils',()=>lab().amb.specs||0,250),
- T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),T('relic1','Relic hunter','Clear a Challenge universe',()=>CHALS.filter(c=>relic(c.relic)).length,1),T('relic5','Reliquary','Earn all 5 Relics',()=>CHALS.filter(c=>relic(c.relic)).length,5),T('press3','Under pressure','Reach a Big Bang with 3 pressures',()=>S.ach.pressMax||0,3),T('press6','Crushing depths','Reach a Big Bang with all 6 pressures',()=>S.ach.pressMax||0,6),T('lstar1','First Star','Ascend a Lab room',()=>X.starsAll(),1),T('lstar10','Lab of stars','Earn 10 Lab room Stars',()=>X.starsAll(),10),T('map1','Cartographer','Place a node on the Multiverse map',()=>(S.map||[]).length,1),T('map3','First cluster','Make a cluster of 3 on the Multiverse map',()=>mapStats().c3,1),T('map6','Supercluster','Make a cluster of 6 on the Multiverse map',()=>mapStats().c6,1),
+ T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),T('relic1','Relic hunter','Clear a Challenge universe',()=>CHALS.filter(c=>relic(c.relic)).length,1),T('relic5','Reliquary','Earn all 5 Relics',()=>CHALS.filter(c=>relic(c.relic)).length,5),T('press3','Under pressure','Reach a Big Bang with 3 pressures',()=>S.ach.pressMax||0,3),T('press6','Crushing depths','Reach a Big Bang with all 6 pressures',()=>S.ach.pressMax||0,6),T('lstar1','First Star','Ascend a Lab room',()=>X.starsAll(),1),T('lstar10','Lab of stars','Earn 10 Lab room Stars',()=>X.starsAll(),10),T('map1','Cartographer','Place a node on the Multiverse map',()=>(S.map||[]).length,1),T('map3','First cluster','Make a cluster of 3 on the Multiverse map',()=>mapStats().c3,1),T('map6','Supercluster','Make a cluster of 6 on the Multiverse map',()=>mapStats().c6,1),T('col1','Big Crunch','Collapse a multiverse',()=>S.collapses||0,1),T('col5','Cycle of worlds','Collapse 5 multiverses',()=>S.collapses||0,5),T('seed20','World tree','Grow all 20 Seed nodes',()=>seedsAll(),20),
  T('achall','Completionist','Earn every other achievement',()=>achN(),ACH.length-1));
 NEW=0;
 const labRooms=()=>{const l=lab();return [l.on,l.gen&&l.gen.on,l.amb&&l.amb.on,l.mut&&l.mut.on,l.pan&&l.pan.on,l.mic].filter(Boolean).length};

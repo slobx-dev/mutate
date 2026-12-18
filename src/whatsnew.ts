@@ -4,6 +4,9 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.47.0',items:[['globe',tr('Big Bang 9: the Multiverse map gets a node for every Big Bang. Clusters of the same universe rule add income')],
+  ['bang',tr('Auto Big Bang: pick how many constant points it should wait for')],
+  ['dna',tr('Big Bang 10: Multiverse collapse. Trade your constants and Dark Matter for Seeds and grow the Seed tree')]]},
  {v:'0.46.0',items:[['dna',tr('Big Bang 4: your lineage levels up at every reset and ascends at level 10. You can keep the same lineage after each reset')],
   ['star',tr('Big Bang 5: the Species codex fills a page for each lineage and universe rule you play, and every page adds income')],
   ['bones',tr('Big Bang 6: Challenge universes give a permanent Relic, and Mass extinction can run by itself')],

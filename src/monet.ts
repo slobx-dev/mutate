@@ -207,7 +207,7 @@ export async function resetPurchases():Promise<string>{let n=0,bad=0;
 
 /* ---------- Vials: a soft currency that never buys power. Bought in packs or earned by playing.
    Free Vials are about 20 to 30% of the smallest pack per week for an active player. ---------- */
-export const VIAL={ad:1,adDay:2,chest:1,ext:1,mass:3,bang:10,unlock:30,achEvery:10};
+export const VIAL={ad:1,adDay:2,chest:1,ext:1,mass:3,bang:10,unlock:30,collapse:40,achEvery:10};
 /* what Vials buy: convenience and looks only */
 export const VSHOP={reroll:3,offx2:5,boost1h:10,warp:40,automerge:250,skin:120};
 export const vials=()=>st.vials||0;
