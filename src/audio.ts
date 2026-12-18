@@ -4,7 +4,9 @@ import {Capacitor} from '@capacitor/core';
 import {registerPlugin} from '@capacitor/core';
 export const Buzz=registerPlugin<{buzz(o:{ms:number}):Promise<void>}>('Buzz');
 const KEY='mutate_audio';
-export const set:{m:number,s:number,h:number}=(()=>{try{return Object.assign({m:1,s:1,h:1},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{m:1,s:1,h:1}}})();
+/* m, s, h: music, sound and vibration on or off; mv, sv: music and sound volume, 0 to 1 */
+export const set:{m:number,s:number,h:number,mv:number,sv:number}=(()=>{const d={m:1,s:1,h:1,mv:1,sv:1};try{return Object.assign(d,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return d}})();
+const SG=()=>set.s?.55*set.sv:0,MG=()=>set.m?.32*set.mv:0;
 const saveSet=()=>{try{localStorage.setItem(KEY,JSON.stringify(set))}catch(e){}};
 let ctx:AudioContext|null=null,master:GainNode,sfxG:GainNode,musG:GainNode,verb:ConvolverNode,noiseBuf:AudioBuffer;
 let era=1,held=false;
@@ -15,8 +17,8 @@ export function hold(on:boolean){held=on;if(!ctx)return;if(on)ctx.suspend();else
 export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden&&!held)ctx.resume();return}
  const AC=(window as any).AudioContext||(window as any).webkitAudioContext;if(!AC)return;ctx=new AC();const c=ctx!;
  master=c.createGain();master.gain.value=.9;master.connect(c.destination);
- sfxG=c.createGain();sfxG.gain.value=set.s?.55:0;sfxG.connect(master);
- musG=c.createGain();musG.gain.value=set.m?.32:0;musG.connect(master);
+ sfxG=c.createGain();sfxG.gain.value=SG();sfxG.connect(master);
+ musG=c.createGain();musG.gain.value=MG();musG.connect(master);
  /* a soft room echo for the music and the bells */
  verb=c.createConvolver();const len=c.sampleRate*2.2,ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}verb.buffer=ir;
  const vg=c.createGain();vg.gain.value=.35;verb.connect(vg);vg.connect(master);
@@ -25,8 +27,11 @@ export function unlock(){if(ctx){if(ctx.state=='suspended'&&!document.hidden&&!h
 addEventListener('pointerdown',unlock,{capture:true});
 document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(!held)ctx.resume()});
 
-export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;saveSet();if(k=='h'){buzz(set.h?60:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
- if(k=='s')sfxG.gain.setTargetAtTime(set.s?.55:0,t,.05);else musG.gain.setTargetAtTime(set.m?.32:0,t,.3)}
+export function toggle(k:'m'|'s'|'h'){set[k]=set[k]?0:1;if(k=='m'&&set.m&&!set.mv)set.mv=.5;if(k=='s'&&set.s&&!set.sv)set.sv=.5;saveSet();if(k=='h'){buzz(set.h?60:0);return}unlock();if(!ctx)return;const t=ctx.currentTime;
+ if(k=='s')sfxG.gain.setTargetAtTime(SG(),t,.05);else musG.gain.setTargetAtTime(MG(),t,.3)}
+/* a volume slider: moving it above 0 also turns that sound on, and the sound slider plays a short sample */
+export function vol(k:'mv'|'sv',v:number){set[k]=Math.max(0,Math.min(1,v));const on=k=='mv'?'m':'s';if(set[k]>0)set[on]=1;saveSet();unlock();if(!ctx)return;const t=ctx.currentTime;
+ if(k=='sv'){sfxG.gain.setTargetAtTime(SG(),t,.03);SFX.tap()}else musG.gain.setTargetAtTime(MG(),t,.1)}
 export function setEra(n:number){era=Math.max(1,Math.min(10,n||1))}
 
 /* ---------- building blocks ---------- */
@@ -90,6 +95,15 @@ const MOOD=[
  {r:57,sc:[0,2,4,7,9],bpm:66},{r:55,sc:[0,2,4,7,9],bpm:70},{r:53,sc:[0,3,5,7,10],bpm:72},{r:52,sc:[0,2,3,7,9],bpm:74},{r:50,sc:[0,2,5,7,9],bpm:78},
  {r:55,sc:[0,2,4,5,7,9,11],bpm:80},{r:52,sc:[0,2,3,5,7,8,10],bpm:84},{r:50,sc:[0,2,4,6,7,9,11],bpm:70},{r:49,sc:[0,1,5,7,8],bpm:64},{r:48,sc:[0,2,4,6,8,10],bpm:58}];
 const CH=[[0,4,7],[5,9,12],[-3,0,4],[7,11,14]];
+/* each era's extra layer: drips of water early on, a soft drum once there are tribes and cities, a steady arpeggio in space, high bells at the end */
+const LAYER=['drip','drip','drip','drum','drum','drum','drum','arp','bell','bell'];
+function layer(k:string,t:number,st:number,M:any){const c=ctx!;
+ if(k=='drip'&&Math.random()<.12){const os=c.createOscillator(),g=c.createGain(),f=mtof(M.r+36+M.sc[Math.floor(Math.random()*M.sc.length)]);os.type='sine';os.frequency.setValueAtTime(f*1.5,t);os.frequency.exponentialRampToValueAtTime(f,t+.06);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.03,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.25);os.connect(g);g.connect(musG);const w=c.createGain();w.gain.value=.8;g.connect(w);w.connect(verb);os.start(t);os.stop(t+.3)}
+ if(k=='drum'){if(st%8==0){const os=c.createOscillator(),g=c.createGain();os.type='sine';os.frequency.setValueAtTime(110,t);os.frequency.exponentialRampToValueAtTime(45,t+.18);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);os.connect(g);g.connect(musG);os.start(t);os.stop(t+.32)}
+  else if(st%4==2){const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=6000;g.gain.setValueAtTime(.025,t);g.gain.exponentialRampToValueAtTime(.0001,t+.06);n.connect(f);f.connect(g);g.connect(musG);n.start(t,Math.random()*.5);n.stop(t+.08)}}
+ if(k=='arp'&&st%2==0){const ch=CH[(bar+CH.length-1)%CH.length],m=M.r+12+ch[(st/2)%3]+(st%8>=4?12:0);pluck(m,t,.025)}
+ if(k=='bell'&&st%8==4&&Math.random()<.5){const m=M.r+24+M.sc[Math.floor(Math.random()*M.sc.length)];pluck(m+12,t,.03);pluck(m+19,t+.02,.012)}}
 let nextT=0,step=0,bar=0,timer:any=0;
 function startMusic(){if(timer||!ctx)return;nextT=ctx.currentTime+.3;timer=setInterval(sched,120)}
 function pad(m:number,t:number,dur:number){const c=ctx!;for(const det of[-6,6]){const os=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();os.type='triangle';os.frequency.value=mtof(m);os.detune.value=det;f.type='lowpass';f.frequency.value=900;
@@ -100,4 +114,5 @@ function sched(){if(!ctx||ctx.state!='running'||!set.m)return;const M=MOOD[era-1
  while(nextT<ctx.currentTime+.5){const t=nextT;
   if(step%16==0){const ch=CH[bar%CH.length];pad(M.r+ch[0],t,beat*16);pad(M.r+ch[1],t,beat*16);pad(M.r+ch[2]+(bar%2?12:0),t,beat*16);pluck(M.r-12+ch[0],t,.06);bar++}
   if(Math.random()<(step%4==0?.55:.22)){const deg=M.sc[Math.floor(Math.random()*M.sc.length)],oct=Math.random()<.3?24:12;pluck(M.r+deg+oct,t,.035+Math.random()*.03)}
+  layer(LAYER[era-1],t,step,M);
   step++;nextT+=beat}}

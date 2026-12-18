@@ -693,7 +693,10 @@ function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=
  ${row('p_sci',P.sci,'Scientific numbers',`Show big numbers as ${(1.5e6).toExponential(2).replace('+','')} instead of 1.50M`)}
  ${row('p_batt',P.batt,'Battery saver','Smoother on old phones: fewer animations and effects')}
  ${row('p_cb',P.cb,'Colour-blind colours','Blue and orange instead of green and red for ready, good and warning')}
- </div><p class="odds">These stay on this phone only.</p><button class="btn ghost" data-a="menu">Back</button>`}
+ </div><h3 class="vh">Volume</h3><div class="vols">${([['mv',NOTE,'Music'],['sv',SPK,'Sound']] as const).map(([k,i,n])=>`<label class="vrow">${i}<span>${n}</span><input type="range" min="0" max="100" step="5" value="${Math.round(AU.set[k]*100)}" data-vol="${k}" aria-label="${n} volume"><b id="vv_${k}">${Math.round(AU.set[k]*100)}%</b></label>`).join('')}</div>
+ <p class="odds">These stay on this phone only.</p><button class="btn ghost" data-a="menu">Back</button>`}
+document.addEventListener('input',e=>{const el=e.target as HTMLInputElement;const k=el?.dataset?.vol as 'mv'|'sv';if(!k)return;AU.vol(k,+el.value/100);const b=$('vv_'+k);if(b)b.textContent=el.value+'%'});
+document.addEventListener('change',e=>{const el=e.target as HTMLInputElement;const k=el?.dataset?.vol;if(k)ST.ev('volume',{what:k,v:+el.value})});
 function mutsHTML(){const s=S();const n=R.map((_,i)=>s.muts.filter(m=>m.r==i).length);
  return `<h2>${ic('dna')} Mutations</h2><p>${s.muts.length} this run · ${s.lifeMuts} all time</p><div class="rchips">${R.map((r,i)=>n[i]?`<span style="--c:${r.c}">${r.n} ${n[i]}</span>`:'').join('')}</div>
  <div class="muts mlist">${s.muts.slice().reverse().map(m=>`<div style="--c:${R[m.r].c}"><b>${m.t}</b><span>${m.d}</span></div>`).join('')||'<div>None yet</div>'}</div><button class="btn ghost" data-a="menu">Back</button>`}
