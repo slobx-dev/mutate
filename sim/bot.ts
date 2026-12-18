@@ -4,6 +4,7 @@ import * as C from '../src/core';
 import * as Lb from '../src/lab';
 import * as X from '../src/lab2';
 import * as XT from '../src/xtra';
+import * as fs from 'fs';
 if(process.env.NOLAB2)X.L2.off=1;if(process.env.NO2)X.L2.no=process.env.NO2;if(process.env.GENK){for(const kv of process.env.GENK.split(',')){const [k,v]=kv.split('=');(X.PAN as any)[k]=+v}}
 if(process.env.NOLAB)Lb.LAB.off=1;if(process.env.LABK){for(const kv of process.env.LABK.split(',')){const [k,v]=kv.split('=');(Lb.LAB as any)[k]=+v}}
 const LABEVERY=+(process.env.LABEVERY||120);
@@ -24,11 +25,12 @@ let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;retur
 let seed2=seed*7919+13;Math.random=()=>{seed2=(seed2*48271)%2147483647;return seed2/2147483647};
 let t=0;C.clock.now=()=>t*1000;
 function bestBuy(list){let best=null,bc=Infinity;const i=C.S.era-1;const base=C.INC[i]();for(const g of list){const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=C.costN(g,1);if(c>C.S[g.cur])continue;C.S.lv[g.id]=C.lv(g)+1;const gain=C.INC[i]()-base;C.S.lv[g.id]=C.lv(g)-1;const r=c/Math.max(1e-9,gain);if(r<bc){bc=r;best=g}}return best}
-export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=0;const stats={cards:0,resets:Array(10).fill(0)};let nextDis=120,nextCon=120;const NAMES=C.ERA_NAME;
- for(t=0;t<maxH*3600;t++){const S=C.S;
+export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=t0;const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=t0;const stats={cards:0,resets:Array(10).fill(0)};let nextDis=120,nextCon=120;const NAMES=C.ERA_NAME;
+ for(t=t0;t<t0+maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
   for(let j=0;j<3;j++){const u=C.TU[j],i=S.era-1;if(u.c(i,S[u.k][i])<S[C.CUR[i]]*.05)C.buyTap(j)}
   C.tick(1);if(env.XDAY&&t>0&&t%10800==0){XT.ensureDay();XT.grant({t:'inc',n:3+8+15},1);XT.grant({t:'inc',n:20},1)}if(env.U2){const n=X.lab2Unlocks();}if(C.S.lab.pan.on&&!(globalThis as any).pl){(globalThis as any).pl=1;console.log(label,'pan unlock t',(t/60).toFixed(0),'cul',C.fmt(C.S.lab.cul),'cps',C.fmt(Lb.cps()))}if(C.S.lab.gen.on&&!(globalThis as any).gl){(globalThis as any).gl=1;console.log(label,'gen unlock t',(t/60).toFixed(0),'dna',C.fmt(C.S.lab.dna))}if(t%2==0)C.autoBuy();if(t%LABEVERY==0)playLab();if(env.LABLOG&&t%600==0&&C.S.lab.on){const l=C.S.lab;const n=l.board.filter(x=>x).length;(globalThis as any).fullN=((globalThis as any).fullN||0);console.log('LAB',(t/60|0)+'m','era',C.S.era,'best',l.best,'board',n+'/'+l.board.length,'drops',l.drops||0,'merges',l.merges,'cps',C.fmt(Lb.cps()),'cul',C.fmt(l.cul),'up',JSON.stringify(l.up),'full%',(((globalThis as any).fullT||0)/6).toFixed(0));(globalThis as any).fullT=0}if(C.S.lab.on&&Lb.full())(globalThis as any).fullT=((globalThis as any).fullT||0)+1;if(env.L2LOG&&t%3600==0&&C.S.lab.on){const l=C.S.lab;console.log('L2',label,(t/60|0)+'m','era',C.S.era,'best',l.best,'base',(l.up||{}).base||0,'sym',JSON.stringify(l.sym),'gen',JSON.stringify(l.gen.lv),'sq',JSON.stringify(l.gen.sq||{}),'cod',C.fmt(l.gen.cod||0),'amb',l.amb.layer,JSON.stringify(l.amb.spec),JSON.stringify(l.amb.dr||{}),'amber',C.fmt(l.amb.amber||0))}if(env.EXTLOG&&t%600==0&&C.S.done3)console.log('EXT',(t/60|0)+'m','era',C.S.era,'gain',C.echoGain(),'owned',C.S.echoes,'worth',C.extinctWorth());
+  if(ext&&exts<ext&&t%60==0&&C.extinctWorth()){const g=C.extinct();exts++;if(env.SLOG)console.log(label,'extinct',exts,'at',(t/60).toFixed(0),'min echoes +',g);spendEchoes();log.length=0;eraStart=t;stats.cards=0;segStart=t;continue}
   // era goals and transitions
   if(S.era==1&&S.cells>=C.GOAL){log.push(['Amoeba',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(2);eraStart=t;stats.cards=0}
   if(S.era==2&&C.goal2()){log.push(['Colony',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(3);eraStart=t;stats.cards=0}
@@ -36,7 +38,7 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
   if(S.era==4){while(C.settle()){}if(S.done4){log.push(['Species',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(5);eraStart=t;stats.cards=0}}
   if(S.era==5){for(const tc of C.TECH)if(C.buyTech(tc.k)&&env.TL)console.log("tech",tc.k,((t-eraStart)/60).toFixed(1),"min kps",C.fmt(C.kps()));if(S.done5){log.push(['Tribe',(t-eraStart)/60,stats.cards,[...S.pts]]);if(env.STOP5)break;C.toEra(6);eraStart=t;stats.cards=0}}
   if(C.ritualOn()&&C.ritualLeft()==0)C.ritual(rng);
-  if(S.era==6){if(!S.path)C.choosePath(env.PATH||'sci');while(C.buildWonder()){}if(S.done6){log.push(['Civ',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(7);eraStart=t;stats.cards=0}}
+  if(S.era==6){if(!S.path)C.choosePath(env.PATH||'sci');while(C.buildWonder()){}if(S.done6){log.push(['Civ',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(7);eraStart=t;stats.cards=0;if(env.SNAP)fs.writeFileSync(env.SNAP+'_'+label.split(' ')[0]+'.json',JSON.stringify({S:C.S,seed,seed2,t}))}}
   if(S.era==7){for(const m of C.MODS)C.buyMod(m.k);while(C.buildAI()){}if(S.done7){log.push(['Industry',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(8);eraStart=t;stats.cards=0}}
   if(S.era==8){while(C.launch(rng)){}if(S.done8){log.push(['Space',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(9);eraStart=t;stats.cards=0}}
   if(S.era==9){if(t>=nextCon){nextCon=t+125;if(rng()<catchRate)C.contact(S.inf>=C.allyCost()?'ally':'trade',rng)}if(S.done9){log.push(['Galactic',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(10);eraStart=t;stats.cards=0}}
@@ -59,7 +61,16 @@ export function play(label,maxH=+(env.MAXH||12)){const S0=C.S;const log:any[]=[]
   // era prestige when it at least doubles that era's boost (checked every 10s)
   if(t%10==0)for(let i=0;i<S.era;i++){const g=C.ptsGain(i);const cur=C.ptsM(i),nxt=1+C.EP[i].per*(S.pts[i]+g);if(g>=1&&nxt/cur>=2&&C.canPrestige(i)){C.prestige(i);stats.resets[i]++}}
  }
- log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));
+ log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));if(ext)console.log(label,'last segment',((t-segStart)/60).toFixed(1),'min after',exts,'extinctions');
  console.log(label,'lab best',C.S.lab.best,'mito',Lb.symLv('mito'),'labM',Lb.labM().toFixed(2),'dna',Math.round(C.S.lab.dna),'sym',JSON.stringify(C.S.lab.sym));console.log(label,'lab2 gen',JSON.stringify(C.S.lab.gen.lv),'dna',Math.round(C.S.lab.dna),'amb',JSON.stringify(C.S.lab.amb.spec),'layer',C.S.lab.amb.layer,'amber',Math.round(C.S.lab.amb.amber),JSON.stringify(C.S.lab.amb.dr),'sq',JSON.stringify(C.S.lab.gen.sq),'vat',JSON.stringify(C.S.lab.mut.vat),'mut',Math.round(C.S.lab.mut.mgTot),JSON.stringify(C.S.lab.mut.ser),'pan',JSON.stringify(C.S.lab.pan.pl),'sent',C.S.lab.pan.sent,'cul',C.fmt(C.S.lab.cul),'podc',C.fmt(X.podCost()));console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain(),'ach',C.achN());}
+function spendEchoes(){const S=C.S;if(C.needLineage())S.lineage='pred';for(let n=0;n<20;n++){const tr=C.TREE.filter(x=>!S.tree[x.k]).sort((a,b)=>a.c-b.c)[0];if(!tr||!C.buyTree(tr.k))break}
+ for(let n=0;n<60;n++){let b=null,bc=Infinity;for(const u of C.ECHO_UP){if(C.eLv(u.k)>=u.max)continue;const c=C.eUpCost(u);if(c<bc){bc=c;b=u}}if(!b||!C.buyEchoUp(b.k))break}}
+if(env.FROM){const d=JSON.parse(fs.readFileSync(env.FROM,'utf8'));C.load(d.S);seed=d.seed;seed2=d.seed2;play('rep',+(env.MAXH||6),0,d.t);process.exit(0)}
+if(env.STAGES){const ext=+(env.EXTN||3);C.reset();play('s1 first',12);
+ C.reset();play('s2 ext',40,ext);
+ const f=C.massExtinct();console.log('s3 fossils',f);for(let n=0;n<20;n++){const fo=C.FOSSILS.filter(x=>(C.S.fshop[x.k]||0)<(x.k=='fEcho'?4:1)).sort((a,b)=>a.c-b.c)[0];if(!fo||!C.buyFossil(fo.k))break}console.log('s3 fshop',JSON.stringify(C.S.fshop));C.S.lineage='';
+ play('s3 mass',40,ext);
+ if(env.S4){const f2=C.massExtinct();console.log('s4 fossils',f2,'massExt',C.S.massExt);for(let n=0;n<40;n++){const fo=C.FOSSILS.filter(x=>(C.S.fshop[x.k]||0)<(x.k=='fEcho'?4:1)).sort((a,b)=>a.c-b.c)[0];if(!fo||!C.buyFossil(fo.k))break}console.log('s4 fshop',JSON.stringify(C.S.fshop));C.S.lineage='';play('s4 mass2',40,ext)}
+ process.exit(0)}
 C.reset();play(`run1 tps${tps}`);if(env.DUMP){(await import('fs')).writeFileSync(env.DUMP,JSON.stringify(C.S))}
 if(process.argv[5]=='2'){const g=C.extinct();C.buyTree('head');C.buyTree('fast');C.S.lineage='pred';console.log('echoes',g);play('run2')}

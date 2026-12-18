@@ -83,7 +83,7 @@ export function boostSync(){const t=clock.now();boost.on=boost.on.filter(b=>b.un
 export function addBoost(x:number,ms:number){const t=clock.now();boostSync();const b=boost.on.find(o=>o.x==x);
  ms*=(1+.2*eLv('last'))*symBoost()*X.geneTime();if(b)b.until+=ms;else boost.on.push({x,until:t+ms});boostSync()}
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
-export const PACE={k:4,e:[7.6,21,46,61,290,650,520,130,190,200]};
+export const PACE={k:4,e:[7.6,21,46,61,290,650,1200,500,260,380]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
 export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1];
 export const clock={now:()=>Date.now()};
@@ -296,7 +296,7 @@ export function prestige(i){const g=ptsGain(i);if(g<1)return 0;S.pts[i]+=g;S.res
  return g}
 
 /* ===== Era 6: Civilization. Choose an age path, build a world wonder ===== */
-export const LATE={w6B:1e8,w6M:20,a7B:1e8,a7M:80,l8B:1e7,l8M:30,y9B:1e7,y9M:40,c10B:1e8,c10M:45,modB:1e4,modM:40};
+export const LATE={w6B:1e8,w6M:20,a7B:1e8,a7M:80,l8B:1e7,l8M:30,y9B:3e8,y9M:40,c10B:1e8,c10M:45,modB:1e4,modM:40};
 export const PATHS=[
  {k:'sci',n:'Science',col:'#7fd8ff',d:'Gold x2 and Data x3. Knowledge keeps paying off.'},
  {k:'faith',n:'Faith',col:'#ffd34d',d:'Luck rituals work in every era from now on, and Epic and Mythic cards are twice as likely.'},
@@ -354,7 +354,10 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;histRun('bang',g);S.ach.bb=(S.ach.bb||0)+1;const keep:any={hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+/* a Big Bang needs Cosmic mind done and this many Mass extinctions in this universe */
+export const BANG_MASS=2;
+export const bangReady=()=>!!S.done10&&(S.massExt||0)>=BANG_MASS;
+export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);S.ach.bb=(S.ach.bb||0)+1;const keep:any={hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
