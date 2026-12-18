@@ -47,7 +47,15 @@ function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].
  const sc=scale();
  const n=t=='inc'?INCMIN[d]:t=='dna'?Math.round([2,5,12][d]*sc):t=='cul'?[3,8,16][d]:t=='boost'?[5,10,15][d]:1;
  return {t,n}}
-export function ensureDay(){const m=x().m,k=dkey();if(m.day==k&&m.list.length>=3)return false;
+export function ensureDay(){const m=x().m,k=dkey();
+ if(m.day==k&&m.list.length>=DAILY_N)return false;
+ if(m.day==k&&m.list.length>=3){ /* saved earlier today with fewer missions: keep them and add the rest */
+  const rng=seeded(hash(k+'+'+m.list.length+(C.S.ach.maxEra|0))),used=new Set<string>(m.list.map((a:Mis)=>a.k));
+  for(let n=m.list.length;n<DAILY_N;n++){const d=DIFF[n];let pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0));if(!pool.length)pool=KINDS.filter(a=>a.ok()&&a.k!='era'&&a.k!='pr');if(!pool.length)break;
+   const kd=pool[Math.floor(rng()*pool.length)];used.add(kd.k);
+   let goal=kd.g[d];if(scaled.has(kd.k))goal=Math.max(1,Math.round(goal*scale()));
+   m.list.push({k:kd.k,d,goal,base:kd.cur(),got:0,r:mkReward(d,rng)})}
+  return true}
  const rng=seeded(hash(k+(C.S.ach.maxEra|0)));const used=new Set<string>(),sc=scale(),list:Mis[]=[];
  for(let n=0;n<DAILY_N;n++){const d=DIFF[n];let pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0));if(!pool.length)pool=KINDS.filter(a=>a.ok()&&a.k!='era'&&a.k!='pr');if(!pool.length)break;
   const kd=pool[Math.floor(rng()*pool.length)];used.add(kd.k);

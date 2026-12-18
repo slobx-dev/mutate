@@ -35,7 +35,7 @@ export function menuTiles(){X.ensureDay();X.rivalTick();const rd=X.readyN(),rv=S
  const tile=(k:string,ico:string,n:string,dot:boolean)=>`<button class="xtile" data-x="${k}" aria-label="${n}">${ico}${dot?'<i class="xdot"></i>':''}<span>${n}</span></button>`;
  const e=X.evNow();
  return `<div class="xtiles">${tile('mis',H.ic('gift','#ffd166'),'Missions',rd>0)}${tile('alb',CARDI(),'Album',false)}${tile('riv',RIVI(),'Rival',rv)}${tile('sta',H.ic('trophy','#9ef0ff'),'Stats',false)}${tile('ev',H.ic(e.icon,e.col),'Event',false)}</div>`}
-export const dot=()=>{X.ensureDay();X.rivalTick();return X.missionDot()||S().x.rv.state==1};
+export const dot=()=>{X.rivalTick();return S().x.rv.state==1};
 
 /* ---------- missions ---------- */
 let mTab='d';
@@ -49,8 +49,8 @@ function misHTML(){X.ensureDay();const m=S().x.m,st=X.streakNow(),e=X.evNow();
  const chestRow=`<div class="mis chest ${m.chest?'got':X.chestReady()?'rdy':''}" style="--c:#ffd166"><span class="mic">${H.ic('gift','#ffd166')}</span><div class="mbody"><div class="mtop"><span class="mname">Bonus chest <b>${cr3}/${crN}</b></span><span class="rw">${H.ic('coin','#ffd166')}<b>${cr.inc}m</b></span>${cr.echo?`<span class="rw">${ECHO}<b>${cr.echo}</b></span>`:''}${cr.dna?`<span class="rw">${DNA}<b>${cr.dna}</b></span>`:''}</div><div class="mbar"><i style="width:${cr3/crN*100}%"></i></div></div>
   ${m.chest?`<span class="mdone">${CHECK}</span>`:X.chestReady()?`<div class="mact"><button class="btn sm" data-x="chest">Open</button>${M2()?`<button class="btn sm gold" data-x="chest2">${H.ic('play')} x2</button>`:''}</div>`:`<span class="mdone dim">${H.ic('lock')}</span>`}</div>`;
  const wrows=X.weekly().map((wc,j)=>{const wkd=X.kind(wc.k),wl=wc.goals[Math.min(2,wc.got)],wrdy=X.wReady(wc);
-  return `<div class="wk"><div class="wh">${H.ic(KI[wc.k]||'star','#ffd166')}<span>${wkd.n} <b>${wc.k=='play'?wl+'m':fmt(wl)}</b></span>${wrdy?`<button class="btn sm" data-x="wclaim" data-i="${j}">Claim</button>${M2()?`<button class="btn sm gold" data-x="wclaim2" data-i="${j}">${H.ic('play')} x2</button>`:''}`:''}</div>
-  <div class="mbar wbar"><i style="width:${Math.min(100,wc.cur/wc.goals[2]*100)}%"></i><u style="left:${wc.goals[0]/wc.goals[2]*100}%"></u><u style="left:${wc.goals[1]/wc.goals[2]*100}%"></u><em>${fmt(Math.floor(Math.min(wc.cur,wc.goals[2])))+'/'+fmt(wc.goals[2])}</em></div>
+  return `<div class="wk" style="--c:#ffd166"><div class="wh">${H.ic(KI[wc.k]||'star','#ffd166')}<span>${wkd.n} <b>${wc.k=='play'?wl+'m':fmt(wl)}</b></span>${wrdy?`<button class="btn sm" data-x="wclaim" data-i="${j}">Claim</button>${M2()?`<button class="btn sm gold" data-x="wclaim2" data-i="${j}">${H.ic('play')} x2</button>`:''}`:''}</div>
+  <div class="mbar wbar"><i style="width:${Math.min(100,wc.cur/wc.goals[2]*100)}%"></i><em>${fmt(Math.floor(Math.min(wc.cur,wc.goals[2])))+'/'+fmt(wc.goals[2])}</em></div>
   <div class="wt">${[0,1,2].map(i=>{const r=X.wReward(i);return `<div class="${i<wc.got?'got':i==wc.got&&wrdy?'rdy':''}">${i<wc.got?CHECK:chip(r)}<span>${fmt(wc.goals[i])}</span></div>`}).join('')}</div></div>`}).join('');
  const weekRow=`<div class="whead">${H.ic('trophy','#ffd166')}<b>Weekly</b><em>${H.ic('clock')} ${tm(X.weekLeft()/1000)}</em>${K.enabled?`<button class="btn ghost sm" data-cl="rank">${H.ic('trophy')} Rankings</button>`:''}</div>${wrows}`;
  const pips=[...Array(7)].map((_,k)=>`<i class="${k<Math.min(7,st)?'on':''}"></i>`).join('');
@@ -148,7 +148,7 @@ export function init(h:any){H=h;
  const tmS=s=>s>=86400?`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h`:s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
  const questTick=()=>{const q=$('quest');if(!q)return;if(!(S().lifeMuts>0||(S().ach.maxEra||1)>=2)){q.style.display='none';return}q.style.display='flex';
   X.ensureDay();const m=S().x.m,n=m.list.filter((a:X.Mis)=>a.got).length+(m.chest?1:0),nn=m.list.length+1,dr=X.readyN()>0,wt=X.weekTiers(),wr=X.weeklyReady();
-  const html=`<button data-q="d" class="${dr?'rdy':n>=nn?'done':''}">${H.ic('gift','#ffd166')}<b>${n}/${nn}</b><em>${tmS(X.dayLeft()/1000)}</em></button><button data-q="w" class="${wr?'rdy':wt>=X.WEEKLY_N*3?'done':''}">${H.ic('trophy','#9ef0ff')}<b>${wt}/${X.WEEKLY_N*3}</b><em>${tmS(X.weekLeft()/1000)}</em></button>`;
+  const html=`<button data-q="d" class="${dr?'rdy':n>=nn?'done':''}">${H.ic('gift','#ffd166')}<b>${n}/${nn}</b><em>${tmS(X.dayLeft()/1000)}</em>${dr?'<i class="xdot"></i>':''}</button><button data-q="w" class="${wr?'rdy':wt>=X.WEEKLY_N*3?'done':''}">${H.ic('trophy','#9ef0ff')}<b>${wt}/${X.WEEKLY_N*3}</b><em>${tmS(X.weekLeft()/1000)}</em>${wr?'<i class="xdot"></i>':''}</button>`;
   if(q.dataset.h!==html){q.dataset.h=html;q.innerHTML=html}};
  setInterval(questTick,1000);setTimeout(questTick,300);
  /* weekly rival lost: tell the stats once */
