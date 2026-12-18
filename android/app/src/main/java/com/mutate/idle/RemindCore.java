@@ -63,6 +63,7 @@ public class RemindCore {
             if (at < now + 1000) at = now + 1000;
             String title = o.optString("title"), body = o.optString("body");
             PendingIntent p = pi(c, id, title, body);
+            android.util.Log.i("Remind", "arm id=" + id + " at=" + at + " inMin=" + (at - now) / 60000);
             try { schedule(c, am, at, p, o.optInt("clk", 0) == 1); } catch (Throwable t) { continue; }
             try {
                 armed.put(new JSONObject().put("id", id).put("at", at).put("title", title).put("body", body).put("clk", o.optInt("clk", 0)));
@@ -112,5 +113,6 @@ public class RemindCore {
                 .setContentIntent(tap).setColor(0xFF7CF2C4).setCategory(Notification.CATEGORY_REMINDER);
         try { b.setLargeIcon(BitmapFactory.decodeResource(c.getResources(), R.drawable.ic_large_mutate)); } catch (Throwable ignored) { }
         nm.notify(id, b.build());
+        android.util.Log.i("Remind", "posted id=" + id + " " + title);
     }
 }

@@ -22,6 +22,7 @@ public class RemindReceiver extends BroadcastReceiver {
                 return;
             }
             int id = i.getIntExtra("id", 0);
+            android.util.Log.i("Remind", "alarm fired id=" + id + " fg=" + RemindCore.fg);
             if (!RemindCore.fg) RemindCore.show(c, id, i.getStringExtra("title"), i.getStringExtra("body"));
             JSONArray old = RemindCore.read(c, RemindCore.ARMED), keep = new JSONArray();
             for (int k = 0; k < old.length(); k++) { JSONObject o = old.optJSONObject(k); if (o != null && o.optInt("id") != id) keep.put(o); }
