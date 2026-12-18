@@ -22,7 +22,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.36.0';
+export const VER='0.37.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -164,7 +164,7 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  if(tab=='e8'){const l=s.dyson<C.DYSON?`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M0 -14 q7 6 6 16 h-12 q-1 -10 6 -16z" fill="#e8e0ff"/><path d="M-6 2 l-5 8 h5z M6 2 l5 8 h-5z" fill="#ff7a59"/><path d="M-3 12 h6 l-3 5z" fill="#ffd166"/></svg></div><div><h3>Dyson panel ${s.dyson+1}/${C.DYSON}</h3><p id="lch">${ic('target')} ${Math.round(C.launchOdds()*100)}% · +12% per fail</p></div><button class="buy" id="b_launch"></button></div>`
    :goalRow('b_goal8','Dyson sphere','Your star is wrapped in light-catchers.','#b9a6ff');
   return head(8)+l+chips([...Array(C.DYSON)].map((_,k)=>'Panel '+(k+1)),s.dyson,'#b9a6ff')+ritN(8)+pres(7)+tb(8)+rowsHTML(G8,8)}
- if(tab=='e9'){const g=s.allies<C.ALLY_GOAL?`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg></div><div><h3>Allies ${s.allies}/${C.ALLY_GOAL}</h3><p>${ic('clock')} 2 min · ${RI(8)} <b id="allyc"></b> · ${Math.round(C.allyOdds()*100)}% · ally = x2</p></div></div>`
+ if(tab=='e9'){const g=s.allies<C.ALLY_GOAL?`<div class="item goal" id="b_ally"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg></div><div><h3>Allies ${s.allies}/${C.ALLY_GOAL}</h3><p>Aliens call about every 2 min. Keep ${RI(8)} <b id="allyc"></b> Influence and tap Ally when they call (next call in <b id="allyt"></b>): ${Math.round(C.allyOdds()*100)}% they join, Influence x2 forever. ${C.ALLY_GOAL} allies finish the era.</p></div></div>`
    :goalRow('b_goal9','United galaxy','Every star speaks with one voice.','#ff7ad9');
   return head(9)+g+ritN(9)+pres(8)+tb(9)+rowsHTML(G9,9)}
  const c=s.cosmic<5?projRow('b_cos',C.COSMIC[s.cosmic],`Rewrite reality, step ${s.cosmic+1}/5. Entropy x1.5 each.${s.cosmic==4?' Then: Big Bang.':''}`,'#e6dcff'):goalRow('b_goal10','Big Bang','Start a new universe with new laws.','#e6dcff');
@@ -214,7 +214,7 @@ function renderShop(){const s=S();
  for(const t of C.TECH){const b=$('tc_'+t.k);if(!b)continue;b.innerHTML=s.done5&&t.k=='agri'?'Evolve':`${fmt(t.c)}${need(t.c,s.kno)}`;if(s.done5&&t.k=='agri'){b.disabled=s.era!=5;fill(b,1,1)}else if(!b.hasAttribute('data-lock')){b.disabled=!C.techUnlocked(C.TECH.indexOf(t))||s.kno<t.c;fill(b,t.c,s.kno)}}
  const pb2=(id,c,have,lbl?)=>{const b=$(id);if(!b)return;b.innerHTML=lbl||`${fmt(c)}${need(c,have)}`;b.disabled=!lbl&&have<c;fill(b,c,lbl?c:have)};
  if($('b_wonder'))pb2('b_wonder',C.wonderCost(),s.gold);if($('b_ai'))pb2('b_ai',C.aiCost(),s.data);if($('b_launch'))pb2('b_launch',C.launchCost(),s.star);if($('b_cos'))pb2('b_cos',C.cosmicCost(),s.ent);
- if($('allyc'))$('allyc').textContent=fmt(C.allyCost());
+ if($('allyc'))$('allyc').textContent=fmt(C.allyCost());if($('allyt'))$('allyt').textContent=mmss(conAt-Date.now());
  for(const [k,i] of [['goal6',6],['goal7',7],['goal8',8],['goal9',9],['goal10',10]] as any[]){const b=$('b_'+k);if(b){const ev=s.era==i;b.textContent=ev?(i==10?'Big Bang':'Evolve'):'Done';b.disabled=!ev;fill(b,1,1)}}
  C.MODS.forEach((m,j)=>{const b=$('md_'+m.k);if(b){const c=C.modCost(j);b.innerHTML=`${fmt(c)}${need(c,s.data)}`;b.disabled=s.data<c;fill(b,c,s.data)}});
  const rb=$('b_rit');if(rb){const l=C.ritualLeft();rb.innerHTML=l>0?`${tm(l)}<small>recharging</small>`:'Roll!';rb.disabled=l>0;fill(rb,1,l>0?1-l/C.ritualCD():1)}
@@ -552,19 +552,21 @@ function fossilHTML(){const s=S(),free=s.fossils-s.fossilSpent;return `<h2>${ic(
 function constHTML(){const s=S(),free=s.cpts-s.cSpent;return `<h2>Universe constants</h2><p>You have <b style="color:#e6dcff">${free}</b> points. Constants change the laws of every universe after this one.</p>
  <div class="muts">${C.CONSTS.map(c=>{const l=s.consts[c.k]||0;return `<div class="tnode"><div><b>${c.n} (${l}${c.max<99?'/'+c.max:''})</b><br><span>${c.d}</span></div>${l>=c.max?'<em>Max</em>':`<button class="btn sm" data-con="${c.k}" ${free<c.c(l)?'disabled':''}>${c.c(l)} pt${c.c(l)>1?'s':''}</button>`}</div>`}).join('')}</div>`}
 function massInfo(){const s=S();msg(`<h2>Mass extinction</h2><p>A far bigger reset than Extinction. It wipes your DNA Echoes and the Echo tree too, but leaves <b style="color:#e0c08a">Fossils</b> that last forever.</p>
- <div class="explain"><div><b>Resets</b><span>Everything in this run, plus DNA Echoes and the Echo tree.</span></div><div><b>Keeps</b><span>Fossils, universe constants.</span></div>
+ <div class="explain lbl"><div><b>Resets</b><span>Everything in this run, plus DNA Echoes and the Echo tree.</span></div><div><b>Keeps</b><span>Fossils, universe constants.</span></div>
  <div><b>Gives</b><span>+${C.fossilGain()} ${ic('bones')}. Spend them on luck, faster mutations, new lineages and starting in a later era.</span></div>
- <div><b>How to get more</b><span>More Echoes on hand means more Fossils. Finishing eras 7, 8 and 9 multiplies them.</span></div></div>
+ <div><b>More Fossils</b><span>More Echoes on hand means more Fossils. Finishing eras 7, 8 and 9 multiplies them.</span></div></div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not now</button><button class="btn" data-a="mass">Mass extinction</button></div>`)}
 function doMass(){const g=C.massExtinct();ST.ev('mass_extinction',{fossils:g});AU.sfx('boom');F.banner('Mass extinction','Almost all life is gone','#e0c08a');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Mass extinction</h2><p>Almost all life is gone. In the rock, <b style="color:#e0c08a">${g}</b> ${ic('bones')} remember it.</p><button class="btn" data-a="fossils">Open Fossils</button>`)}
 function doBang(){const g=C.bigBang();ST.ev('big_bang',{points:g});AU.sfx('boom');F.banner('Big Bang','A new universe is born','#e6dcff');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Big Bang</h2><p>A new universe is born. You have <b style="color:#e6dcff">+${g}</b> constant points to shape its laws.</p><button class="btn" data-a="consts">Set constants</button>`)}
 /* alien contact (era 9) */
+const mmss=(ms:number)=>{const x=Math.max(0,Math.ceil(ms/1000));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const H_ALLY=`<svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg>`;
 let conAt=Date.now()+rnd(60,90)*1000,conK=0;
 function conTick(){const s=S(),now=Date.now();if(s.era!=9||s.done9||modalOn()||now<conAt)return;conAt=now+rnd(100,150)*1000;conK=Math.floor(Math.random()*C.ALIENS.length);const can=s.inf>=C.allyCost();
  msg(`<h2>Contact!</h2><p>A signal from <b style="color:#ff7ad9">${C.ALIENS[conK]}</b>. What do you offer them?</p>
  <div class="muts"><div class="tnode"><div><b style="color:#6fe39a">Trade</b><br><span>Safe. Gain 45 seconds of Influence.</span></div><button class="btn sm" data-a="con_trade">Trade</button></div>
  <div class="tnode"><div><b style="color:#ffd166">Alliance</b><br><span>Costs ${fmt(C.allyCost())} Influence. ${Math.round(C.allyOdds()*100)}%: a new ally, Influence x2 forever. Otherwise the gift is lost.</span></div><button class="btn sm" data-a="con_ally" ${can?'':'disabled'}>${can?'Ally':'Too poor'}</button></div></div>`,true)}
-function conDone(ch){const r=C.contact(ch);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
+function conDone(ch){const r=C.contact(ch);if(!r.trade)toast(r.ok?`${H_ALLY}<div><b>Alliance formed!</b><span>Ally ${S().allies}/${C.ALLY_GOAL} · Influence x${2**S().allies} now</span></div>`:`${H_ALLY}<div><b>They declined</b><span>The Influence is gone. Next time: ${Math.round(C.allyOdds()*100)}% chance</span></div>`);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
  popAt(b.width/2-50,b.height/2,r.trade?'Trade! +'+fmt(r.v):r.ok?'New ally!':'They refused…',r.ok?'#6fe39a':'#ff4d6d',true);pulse=2;shopKey='';renderShop();hud();save();if(S().done9)setTimeout(()=>winN(9),1200)}
 const NOTE=`<svg class="i" viewBox="-12 -12 24 24" fill="currentColor"><path d="M-2 -10 L8 -12 V4 a3.5 3 0 1 1 -2 -2.6 V-7 L0 -5.6 V7 a3.5 3 0 1 1 -2 -2.6Z"/></svg>`;
 const SPK=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -4 H-4 L2 -9 V9 L-4 4 H-9Z" fill="currentColor"/><path d="M5 -4 a6 6 0 0 1 0 8 M8 -7 a10 10 0 0 1 0 14"/></svg>`;
@@ -795,6 +797,6 @@ LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});
 XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny});
 CU.init({ic,msg,save,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
-HP.init({ic,RI,msg,modalOn,winFor,setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});
+HP.init({ic,RI,msg,modalOn,winFor,conIn:()=>Math.max(0,conAt-Date.now()),setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});
 
 ST.prop('max_era',S().ach.maxEra);ST.prop('extinctions',S().extinctions||0);
