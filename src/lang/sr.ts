@@ -2146,4 +2146,6 @@ export const SR:Record<string,string>={
  "First Star":"Prva Zvezda",
  "Ascend a Lab room":"Uzdigni sobu Laboratorije",
  "Earn 10 Lab room Stars":"Osvoji 10 Zvezda soba Laboratorije",
+ "Big Bang 7: add Pressures to a universe for extra difficulty and more Cosmic points. Save up to 3 sets":"Veliki prasak 7: dodaj Pritiske univerzumu za veći izazov i više Kosmičkih poena. Sačuvaj do 3 kombinacije",
+ "Big Bang 8: ascend a Lab room for a Star that makes the room stronger for good. Ascended rooms buy their own levels":"Veliki prasak 8: uzdigni sobu Laboratorije za Zvezdu koja je trajno jača. Uzdignute sobe same kupuju nivoe",
 };

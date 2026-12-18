@@ -7,6 +7,8 @@ export const NEWS:News[]=[
  {v:'0.46.0',items:[['dna',tr('Big Bang 4: your lineage levels up at every reset and ascends at level 10. You can keep the same lineage after each reset')],
   ['star',tr('Big Bang 5: the Species codex fills a page for each lineage and universe rule you play, and every page adds income')],
   ['bones',tr('Big Bang 6: Challenge universes give a permanent Relic, and Mass extinction can run by itself')],
+  ['target',tr('Big Bang 7: add Pressures to a universe for extra difficulty and more Cosmic points. Save up to 3 sets')],
+  ['lab',tr('Big Bang 8: ascend a Lab room for a Star that makes the room stronger for good. Ascended rooms buy their own levels')],
   ['up',tr('Golden, Cold, Rich bones and Lab universes have softer downsides')]]},
  {v:'0.45.0',items:[['globe',tr('The game now speaks Serbian. It follows your phone language, and you can switch in Settings')]]},
  {v:'0.44.0',items:[['globe',tr('Every era has its own sky and moving background, and your organism grows new parts as the era goes on')],
