@@ -34,7 +34,7 @@ export const LINEAGES=[
  {k:'plant',n:'Plant',col:'#7ddf64',d:'All passive income x3, taps half as strong. Needs the Fossil unlock',fos:'fPlant'},
  {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
-const DEEP=['lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
+const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -47,7 +47,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  autoE:z5(),inv:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,echoUp:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
- cmbL:0,lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+ cmbL:0,hist:{t:0,inc:[] as any[],runs:[] as any[]},lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* extras (see xtra.ts): missions, card album, rival, stats, weekly event. Persistent, travels with the cloud save */
 export const freshX=()=>({m:{day:'',list:[] as any[],chest:0,streak:0,last:0,skipWk:-1,done:0,all:0},cards:{} as any,sets:{} as any,
  rv:{n:'',cc:'',goal:0,base:0,t0:0,t1:0,real:0,state:0,wins:0,losses:0,cool:0,wk:-1},st:{play:0,days:0,d0:'',cmb:0,drops:0},ev:{wk:-1,got:0},c:{ads:0,pops:0},wc:{wk:-1,list:[] as any[]}});
@@ -90,7 +90,9 @@ export const clock={now:()=>Date.now()};
 
 /* helpers */
 const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
-export function fmt(x){x=+(+x).toPrecision(12);if(x<1000)return x<10&&x%1?x.toFixed(1):Math.floor(x).toString();const e=Math.floor(Math.log10(x)/3);if(e<SUF.length){const v=x/10**(e*3);return(v<100?v.toFixed(2):v.toFixed(1))+SUF[e]}return x.toExponential(2).replace('+','')}
+/* number format setting: short names (1.50M) or scientific (1.50e6) from 1,000 up */
+export const numFmt={sci:false};
+export function fmt(x){x=+(+x).toPrecision(12);if(x<1000)return x<10&&x%1?x.toFixed(1):Math.floor(x).toString();if(numFmt.sci)return x.toExponential(2).replace('+','');const e=Math.floor(Math.log10(x)/3);if(e<SUF.length){const v=x/10**(e*3);return(v<100?v.toFixed(2):v.toFixed(1))+SUF[e]}return x.toExponential(2).replace('+','')}
 export const lv=g=>S.lv[g.id]||0;
 /* income doubling steps: x2 at level 10, 25, 50, 75, 100, then every 50 levels */
 const MILES=[10,25,50,75,100];
@@ -279,6 +281,10 @@ export const startCells=()=>has('head')?4:1;
 export function moveJob(j,s){const J=S.jobs;if(s>0){const o=['f','m','d'].filter(x=>x!=j).sort((a,b)=>J[b]-J[a])[0];if(J[o]>0){J[o]--;J[j]++}}
  else if(J[j]>0){const o=j=='f'?'m':'f';J[j]--;J[o]++}}
 
+/* "best next buy" hint: the unlocked part of era i whose next level adds the most income per unit of cost (affordable or not) */
+export function bestNext(i:number){if(S.era<=i)return '';const list=ERAS[i],base=INC[i]();let best='',bc=Infinity;
+ for(let j=0;j<list.length;j++){const g=list[j];if(!unlockedFor(list,j))continue;const c=costN(g,1),l0=S.lv[g.id];S.lv[g.id]=lv(g)+1;const gain=INC[i]()-base;if(l0===undefined)delete S.lv[g.id];else S.lv[g.id]=l0;
+  if(gain>0&&c/gain<bc){bc=c/gain;best=g.id}}return best}
 export const unlockedFor=(list,i)=>i===0||lv(list[i-1])>0||S[TOT[CUR.indexOf(list[i].cur)]]>=list[i].c*.5;
 /* era prestige */
 export const PEXP={e:1/3};
@@ -348,7 +354,7 @@ export const CONSTS=[
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
 export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
-export function bigBang(){const g=cptsGain();if(!g)return 0;S.ach.bb=(S.ach.bb||0)+1;const keep:any={consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+export function bigBang(){const g=cptsGain();if(!g)return 0;histRun('bang',g);S.ach.bb=(S.ach.bb||0)+1;const keep:any={hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(echoGain()/4)*(1+S.done7+S.done8+S.done9)):0;
@@ -361,7 +367,7 @@ export const FOSSILS=[
  {k:'fEcho',n:'Deep roots',d:'Each DNA Echo gives +5% more',c:4},
  {k:'fSkip',n:'Living fossil',d:'Every run starts in the Colony era with 1,024 cells',c:6}];
 export function buyFossil(k){const f=FOSSILS.find(x=>x.k==k);if(!f)return false;const l=S.fshop[k]||0;const max=k=='fEcho'?4:1;if(l>=max||S.fossils-S.fossilSpent<f.c)return false;S.fossilSpent+=f.c;S.fshop[k]=l+1;return true}
-export function massExtinct(){const g=fossilGain();if(!g)return 0;S.ach.me=(S.ach.me||0)+1;const keep:any={};for(const k of DEEP)keep[k]=S[k];
+export function massExtinct(){const g=fossilGain();if(!g)return 0;histRun('mass',g);S.ach.me=(S.ach.me||0)+1;const keep:any={};for(const k of DEEP)keep[k]=S[k];
  Object.assign(keep,{lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,seenLineage:S.seenLineage,extinctions:S.extinctions,bestRun:S.bestRun});keep.fossils+=g;keep.massExt++;
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* where a new run starts */
@@ -405,7 +411,7 @@ export const extinctWorth=()=>{if(!S.done3)return false;const g=echoGain(),E=S.e
 export function buyTree(k){const t=TREE.find(x=>x.k==k);if(!t||has(k)||S.echoes-S.echoSpent<t.c)return false;S.echoSpent+=t.c;S.tree[k]=1;if(k=='head'&&S.era==1&&S.cells<4)S.cells=4;return true}
 /* extra Echoes from the post-Extinction ad bonus */
 export function addEchoes(n){S.echoes+=n}
-export function extinct(){const g=echoGain();S.ach.ex=(S.ach.ex||0)+1;const keep:any={};for(const k of META)keep[k]=S[k];
+export function extinct(){const g=echoGain();histRun('ext',g);S.ach.ex=(S.ach.ex||0)+1;const keep:any={};for(const k of META)keep[k]=S[k];
  const run=(Date.now()-S.runStart)/1000;keep.bestRun=keep.bestRun?Math.min(keep.bestRun,run):run;keep.echoes+=g;keep.extinctions++;keep.runStart=Date.now();keep.lineage='';
  S=fresh();Object.assign(S,keep);const rs=keep.runStart;startRun();S.runStart=rs;return g}
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
@@ -500,8 +506,15 @@ export function tick(dt){
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt/pace());
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);XH.tick(dt);
- if(boost.until&&clock.now()>boost.until)boostSync()}
-export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH())*3600);
+ if(boost.until&&clock.now()>boost.until)boostSync();histTick(dt)}
+/* history for the Stats page: the current era's income every 5 minutes of play (last 24 hours of play), and each finished run */
+export const HIST={every:300,keep:288,runs:20};
+export function histTick(dt:number){const h=S.hist;h.t+=dt;if(h.t<HIST.every)return;h.t=0;h.inc.push([clock.now(),S.era,incNow()]);if(h.inc.length>HIST.keep)h.inc.splice(0,h.inc.length-HIST.keep)}
+export function histRun(kind:string,gain:number){const h=S.hist;h.runs.unshift({d:clock.now(),k:kind,t:runTime(),era:S.era,g:gain});if(h.runs.length>HIST.runs)h.runs.length=HIST.runs}
+/* offline: how many hours are paid at most, and at what share of normal income */
+export const offCapH=()=>Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH());
+export const offRate=()=>perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep());
+export function offline(sec){const rate=offRate(),s=Math.min(sec,offCapH()*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s*evoRate(),S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */

@@ -1,5 +1,5 @@
 // Small visual effects shared by the game and the Lab. CSS lives in style.css (v0.14 section).
-const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('batt');
 
 /* a burst of dots flying out from a point (page coordinates) */
 export function sparks(x:number,y:number,col='#ffd166',n=12,dist=70){if(reduce())return;

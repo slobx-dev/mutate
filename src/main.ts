@@ -7,7 +7,7 @@ import * as M from './monet';
 import * as LU from './labui';
 import * as F from './fx';
 import * as HP from './help';
-import {labOffline} from './lab';
+import {labOffline,labAlert} from './lab';
 import * as X from './lab2';
 import * as AU from './audio';
 import {App as CapApp} from '@capacitor/app';
@@ -15,12 +15,14 @@ import * as CU from './cloudui';
 import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
+import * as PR from './prefs';
+PR.apply();
 if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
 import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.34.0';
+export const VER='0.35.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -184,6 +186,11 @@ function connText(i){const s=S(),c=C.conn,p=v=>v>1.005;const parts=[];
 const goodTime=i=>{const g=C.ptsGain(i);return g>=1&&(1+EP[i].per*(S().pts[i]+g))/C.ptsM(i)>=1.5};
 /* only touch the page when the text really changed (less layout work) */
 const setH=(e:any,h:string)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},setT=(e:any,t:string)=>{if(e._t!==t){e._t=t;e.textContent=t}};
+/* tag one part per era as the best next buy (checked at most every 2 seconds, it costs a few income calculations) */
+let bestAt=0,bestId='';
+function bestTag(){const now=Date.now();if(now-bestAt<2000&&document.querySelector('#shop .item.best'))return;bestAt=now;
+ const id=C.bestNext(+tab.slice(1)-1);if(id===bestId&&document.querySelector('#shop .item.best'))return;bestId=id;
+ document.querySelectorAll('#shop .item.best').forEach(e=>e.classList.remove('best'));const b=id&&$('b_'+id);if(b)b.closest('.item')?.classList.add('best')}
 function renderShop(){const s=S();
  {const sh=$('shop');const full=(s.ach.maxEra||1)>=2||s.div>0||s.era>1;const sum=Object.values(s.lv as any).reduce((a:number,b:any)=>a+(+b||0),0) as number;
   sh.classList.toggle('e0',!full&&sum<5);sh.classList.toggle('e1',!full&&sum>=5)}
@@ -219,6 +226,9 @@ function renderShop(){const s=S();
  if($('tb_0')){const i=C.eraI();for(let j=0;j<3;j++){const u=C.TU[j],l=s[u.k][i],c=u.c(i,l),b=$('tb_'+j);$('td_'+j).textContent=l>=u.max?'Maxed':u.d(l);$('tc_'+j).textContent=l>=u.max?'':fmt(c);b.disabled=l>=u.max||s[CUR[i]]<c;fill(b,c,s[CUR[i]])}
   $('tapinfo').textContent=`· a tap = ${C.tapSec(i)}s of income · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
  for(let i=0;i<10;i++){const pb=$('b_pres'+i);if(pb)pb.closest('.item').classList.toggle('good',goodTime(i))}
+ bestTag();
+ /* one calm dot per era tab: that era's prestige would give at least x1.5 now */
+ document.querySelectorAll('#shop .tabs button[data-t]').forEach((b:any)=>b.classList.toggle('ready',goodTime(+b.dataset.t.slice(1)-1)));
  if($('jp_f')){for(const j of['f','m','d'])$('jp_'+j).textContent=s.jobs[j]*10+'%';
   $('jd_f').textContent=`Biomass x${C.feedM().toFixed(1)}`;$('jd_m').textContent=`Nutrients x${C.moveM().toFixed(2)}`;$('jd_d').textContent=`Viruses steal ${Math.round(C.virusLoss()*100)}%`}
 }
@@ -273,7 +283,8 @@ const motes=[...Array(26)].map(()=>({x:Math.random()*400-200,y:Math.random()*300
 $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe" opacity=".35"/>`).join('');
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
-function frame(ts){if(covered()){requestAnimationFrame(frame);return}const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
+let lastF=0;
+function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFrame(frame);return}lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -466,6 +477,9 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='cmap'){msg(HP.mapHTML());return}
  if(a=='muts'){msg(mutsHTML());return}
  if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${ic('bell','#9ef0ff')} Reminders are blocked</h2><p>Turn them on in Android: Settings, Apps, Mutate, Notifications.</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
+ if(a=='settings'){msg(settingsHTML());return}
+ if(a=='p_sci'||a=='p_batt'||a=='p_cb'){PR.toggle(a.slice(2) as any);shopKey='';renderShop();hud();msg(settingsHTML());return}
+ if(a=='stats'){msg(statsHTML());return}
  if(a=='tmus'||a=='tsfx'||a=='tvib'){AU.toggle(a=='tmus'?'m':a=='tsfx'?'s':'h');ST.ev('sound_toggle',{what:a,music:AU.set.m,sfx:AU.set.s,haptics:AU.set.h});msg(menuHTML());return}
  if(a=='ach'){msg(achHTML());return}
  if(a.startsWith('lab_')){ST.ev('lab_open',{room:a.slice(4)});$('mMsg').classList.remove('on');LU.openRoom(a.slice(4));return}
@@ -560,13 +574,31 @@ function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);retu
  <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${XU.ECHO} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  ${s.lifeMuts>0||(s.ach.maxEra||1)>=2?XU.menuTiles():''}
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: finish Cosmic mind`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>`}</p>
- <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${(s.ach.maxEra||1)>=2?CU.menuRows():''}</div>
+ <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="stats">${ic('up','#9ef0ff')}<span>Stats</span><b>${tm(C.runTime())}</b></button><button class="mrow" data-a="settings">${ic('target','#c9d6ff')}<span>Settings</span><b></b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${(s.ach.maxEra||1)>=2?CU.menuRows():''}</div>
  <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${NOTE} Music ${AU.set.m?'on':'off'}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${SPK} Sound ${AU.set.s?'on':'off'}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${ic('bolt')} Vibration</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${ic('bell')} Reminders</button>`:''}</div>
  <p class="odds" id="ver">Version ${VER} · ${CU.saveNote()}</p>
  ${C.extinctWorth()?`<p class="odds" style="color:#ffb3b3">${ic('skull')} Going extinct now would more than double your Echo bonus: ${x2(1+C.echoPer()*s.echoes)} to ${x2(1+C.echoPer()*(s.echoes+C.echoGain()))}</p>`:''}
  <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm ${C.extinctWorth()?'rdot':''}" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
 $('menuBtn').addEventListener('click',()=>msg(menuHTML()));
 
+/* Stats page: income graph (current era's income every 5 minutes of play, log scale, coloured by era) and run history */
+function statsHTML(){const s=S(),h=s.hist||{inc:[],runs:[]},pts=h.inc.filter((p:any)=>p[2]>0);
+ let graph=`<p class="odds">The graph fills in as you play: one point every 5 minutes.</p>`;
+ if(pts.length>=2){const W=300,Hh=120,lg=pts.map((p:any)=>Math.log10(p[2])),lo=Math.min(...lg),hi=Math.max(...lg),sp=Math.max(1,hi-lo);
+  const X=(i:number)=>(i/(pts.length-1)*(W-8)+4).toFixed(1),Y=(v:number)=>(Hh-6-(v-lo)/sp*(Hh-16)).toFixed(1);
+  let segs='';for(let i=1;i<pts.length;i++)segs+=`<line x1="${X(i-1)}" y1="${Y(lg[i-1])}" x2="${X(i)}" y2="${Y(lg[i])}" stroke="${ERA_COL[pts[i][1]-1]}" stroke-width="2.5" stroke-linecap="round"/>`;
+  graph=`<svg class="sgraph" viewBox="0 0 ${W} ${Hh}" width="100%" preserveAspectRatio="none">${segs}</svg><p class="odds">Income per second of the era you were in, on a scale where each line up is x10. ${tm(pts.length*C.HIST.every)} of play shown.</p>`}
+ const kind=(k:string)=>k=='mass'?ic('bones'):k=='bang'?ic('bang'):ic('skull'),gn=(r:any)=>r.k=='mass'?`${r.g} ${ic('bones')}`:r.k=='bang'?`${r.g} ${ic('lab')}`:`${r.g} ${XU.ECHO}`;
+ const runs=h.runs.length?`<div class="muts">${h.runs.map((r:any)=>`<div class="tnode"><div><b>${kind(r.k)} ${new Date(r.d).toLocaleDateString()}</b><br><span>${tm(r.t)} · reached ${ERA_NAME[r.era-1]}</span></div><em>+${gn(r)}</em></div>`).join('')}</div>`:`<p class="odds">Your runs show here after your first Extinction.</p>`;
+ return `<h2>${ic('up','#9ef0ff')} Stats</h2>${graph}
+ <div class="stats"><div>${ic('clock')} This run<b>${tm(C.runTime())}</b></div><div>${ic('star')} Best run<b>${s.bestRun?tm(s.bestRun):'-'}</b></div><div>${ic('bolt')} Taps<b>${fmt(s.lifeTaps)}</b></div><div>${ic('dna')} Mutations<b>${fmt(s.lifeMuts)}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${ic('trophy')} Achievements<b>${C.achN()}</b></div></div>
+ <h3 class="sub">Run history</h3>${runs}<button class="btn ghost" data-a="menu">Back</button>`}
+function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=>`<div class="tnode"><div><b>${t}</b><br><span>${d}</span></div><button class="btn sm ${on?'':'ghost'}" data-a="${a}">${on?'On':'Off'}</button></div>`;
+ return `<h2>${ic('target','#c9d6ff')} Settings</h2><div class="muts">
+ ${row('p_sci',P.sci,'Scientific numbers',`Show big numbers as ${(1.5e6).toExponential(2).replace('+','')} instead of 1.50M`)}
+ ${row('p_batt',P.batt,'Battery saver','Smoother on old phones: fewer animations and effects')}
+ ${row('p_cb',P.cb,'Colour-blind colours','Blue and orange instead of green and red for ready, good and warning')}
+ </div><p class="odds">These stay on this phone only.</p><button class="btn ghost" data-a="menu">Back</button>`}
 function mutsHTML(){const s=S();const n=R.map((_,i)=>s.muts.filter(m=>m.r==i).length);
  return `<h2>${ic('dna')} Mutations</h2><p>${s.muts.length} this run · ${s.lifeMuts} all time</p><div class="rchips">${R.map((r,i)=>n[i]?`<span style="--c:${r.c}">${r.n} ${n[i]}</span>`:'').join('')}</div>
  <div class="muts mlist">${s.muts.slice().reverse().map(m=>`<div style="--c:${R[m.r].c}"><b>${m.t}</b><span>${m.d}</span></div>`).join('')||'<div>None yet</div>'}</div><button class="btn ghost" data-a="menu">Back</button>`}
@@ -606,7 +638,9 @@ function welcomeBack(away=(Date.now()-S().last)/1000){const s=S();if(s.total>0&&
  /* still unclaimed from an earlier return: add them up into one screen */
  if(!(modalOn()&&document.querySelector('#msg [data-off]'))){offV=[];offCul=0}
  const v=v0.map((x,k)=>x+(offV[k]||0)),cul=cul0+offCul;offCul=cul;
- if(v.some(x=>x>0))msg(`<h2 data-off>Welcome back</h2><p>${ic('clock')} ${tm(away)} away</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
+ const capS=C.offCapH()*3600,rep=[`${ic('clock')} ${tm(away)} away${away>capS?` · paid for ${tm(capS)} (your limit)`:''} · income at ${Math.round(C.offRate()*100)}%`];
+ if(s.evoReady)rep.push(`${ic('dna')} A mutation is ready`);if(labAlert())rep.push(`${ic('lab')} Something in the Lab is ready`);
+ if(v.some(x=>x>0))msg(`<h2 data-off>Welcome back</h2><div class="offrep">${rep.map(r=>`<p>${r}</p>`).join('')}</div><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}<button class="btn" data-a="close">Collect</button></div>`);offV=v}}
 welcomeBack();
 addEventListener('visibilitychange',()=>{if(document.hidden)goAway();else if(!pausedNative)comeBack()});
 let pausedNative=false;
