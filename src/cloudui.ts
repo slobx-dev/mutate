@@ -48,7 +48,7 @@ function rankHTML(){const cs=K.cs,sc=K.scores();if(where=='c'&&!cs.cc)return cou
  <p class="odds">${per=='w'?`${CLOCK} New week in ${dur(K.weekEndsIn())} · top 10% earn a badge · you: <b>${num(sc.week)}</b>`:`Evolution score: <b>${num(sc.all)}</b> · eras, prestiges and best production`}${C.S.ach.dev?' · developer mode: not ranked':''}${cs.show?'':' · hidden from rankings'}</p>`}
 async function fillBoard(){const id=K.boardId(per,where),el=$('rkbody');if(!el)return;
  try{await K.post();const b=await K.board(id);if(!$('rkbody')||K.boardId(per,where)!=id)return;
-  const me=K.user()?.uid,R=(r:K.Row,k:number)=>`<div class="rkr ${r.id==me?'me':''}"><b>${k}</b><span class="fl">${K.flag(r.c)}</span><span class="nm">${medal(r.b|0)}${esc(r.id==me?K.cs.name:r.n)}</span><i style="background:${ERA_COL[(r.e||1)-1]}" title="${ERA_NAME[(r.e||1)-1]}"></i><em>${num(r.s)}</em></div>`;
+  const me=K.user()?.uid,R=(r:K.Row,k:number)=>`<div class="rkr ${r.id==me?'me':''}"><b>${k}</b><span class="fl">${K.flag(r.c)}</span><span class="nm">${medal(r.b|0)}${esc(r.id==me?K.cs.name:r.n)}${r.d?`<small class="dp" title="${C.depthName(r.d)}">${C.roman(r.d)}</small>`:''}</span><i style="background:${ERA_COL[(r.e||1)-1]}" title="${ERA_NAME[(r.e||1)-1]}"></i><em>${num(r.s)}</em></div>`;
   const rival=!b.row?`<div class="rival">${POD('#93c9c0')}<span>${K.cs.show?'Play a little to join this board':'You are hidden'}</span></div>`:
    b.rank==1?`<div class="rival top">${POD()}<span><b>#1</b> of ${num(b.total)}! Hold the top spot</span></div>`:
    `<div class="rival">${POD()}<span><b>#${b.rank}</b> of ${num(b.total)} · <b>${num((b.above?.s||0)-b.row.s+1)}</b> to pass ${esc(b.above?.n||'#'+(b.rank-1))}</span></div>`;

@@ -75,18 +75,21 @@ export const boardId=(per:'a'|'w',where:'c'|'w')=>(per=='a'?'a':'w'+week())+'_'+
 let posting=false;
 /* post my scores. The rules refuse a write within 60 s of the last one, or a jump bigger than time allows;
    a refused write is simply tried again next time, with more time behind it. */
+/* d (deepest Beyond era) needs the newer Firestore rules; until they are published, a refused write is sent again without it */
+let noD=false;
 export async function post(force=false){if(!enabled||!cs.show||C.S.ach.dev||posting)return;posting=true;
  try{const f=await init();const u=f.auth.currentUser;if(!u)return;const sc=scores(),b=bestBadge(),e=Math.min(10,Math.max(1,C.S.ach.maxEra|0));
   for(const [id,k] of bids()){const s=k=='a'?sc.all:sc.week,last=cs.posted[id];
    if(k=='w'&&s<=0)continue;
    if(!force&&last&&last.s==s&&last.n==cs.name&&last.b==b&&last.c==cs.cc)continue;
    if(last&&Date.now()-last.t<65000)continue;
-   try{await to(f.fs.setDoc(f.fs.doc(f.db,'boards',id,'e',u.uid),{n:cs.name,c:cs.cc,s,t:f.fs.serverTimestamp(),b,e}));cs.posted[id]={s,n:cs.name,b,c:cs.cc,t:Date.now()};const ev=ever();if(!ev.includes(id))ev.push(id);delete cache[id]}catch(err){}}
+   const ref=f.fs.doc(f.db,'boards',id,'e',u.uid),row:any={n:cs.name,c:cs.cc,s,t:f.fs.serverTimestamp(),b,e},d=Math.min(999,C.S.ach.deep|0);
+   try{if(d&&!noD){try{await to(f.fs.setDoc(ref,{...row,d}))}catch(x){noD=true;await to(f.fs.setDoc(ref,row))}}else await to(f.fs.setDoc(ref,row));cs.posted[id]={s,n:cs.name,b,c:cs.cc,t:Date.now()};const ev=ever();if(!ev.includes(id))ev.push(id);delete cache[id]}catch(err){}}
   const w=week();for(const id in cs.posted){const m=/^w(\d+)_/.exec(id);if(m&&+m[1]<w-1)delete cs.posted[id]}
   saveCs()}catch(e){}finally{posting=false}}
 
 const cache:any={};
-export type Row={id:string,n:string,c:string,s:number,b:number,e:number};
+export type Row={id:string,n:string,c:string,s:number,b:number,e:number,d?:number};
 export async function board(id:string):Promise<{at:number,rows:Row[],rank:number,row:Row|null,above:Row|null,total:number}>{
  const c=cache[id];if(c&&Date.now()-c.at<60000)return c;
  const f=await init(),fs=f.fs,col=fs.collection(f.db,'boards',id,'e'),me=f.auth.currentUser?.uid;

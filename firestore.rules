@@ -10,12 +10,13 @@ service cloud.firestore {
     function cap(sinceMs) { return 400 + 2 * ((nowMs() - sinceMs) / 1000); }
 
     function okEntry(d) {
-      return d.keys().hasOnly(['n', 'c', 's', 't', 'b', 'e'])
+      return d.keys().hasOnly(['n', 'c', 's', 't', 'b', 'e', 'd'])
         && d.n is string && d.n.size() >= 2 && d.n.size() <= 24 && !d.n.matches('.*[<>&"`\\\\].*')
         && d.c is string && d.c.matches('^([A-Z]{2})?$')
         && d.s is int && d.s >= 0 && d.s <= 2000000
         && d.b is int && d.b >= 0 && d.b <= 3
         && d.e is int && d.e >= 1 && d.e <= 10
+        && (!('d' in d) || (d.d is int && d.d >= 0 && d.d <= 999))
         && d.t == request.time;
     }
     // board ids: a_W (all time, world), a_RS (all time, Serbia), w2920_W (this week, world), w2920_RS ...
