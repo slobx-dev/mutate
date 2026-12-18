@@ -112,19 +112,25 @@ export async function watchAd(fake:()=>Promise<void>):Promise<boolean>{
 
 export function adBoost(h=AD_BOOST_H,maxH=AD_BOOST_MAX_H){const now=Date.now();st.adUntil=Math.min(now+maxH*3600e3,Math.max(now,st.adUntil||0)+h*3600e3);saveSt();applyPerks()}
 
-/* Daily login rewards: a 7-day streak in the player's local time. Missing a day starts over at day 1.
-   Kept in the store state, so it survives prestiges and resets. */
+/* Daily login rewards: a 7-day streak in the player's local time. One missed day a week is forgiven; a longer gap starts over at day 1.
+   Day 7 also gives a few Vials. Kept in the store state, so it survives prestiges and resets. */
 export const DAILY=[{k:'boost',h:.5,n:'x2 income',s:'30 min'},{k:'inc',h:1/3,n:'Instant income',s:'20 min'},{k:'boost',h:1,n:'x2 income',s:'1 hour'},
- {k:'inc',h:1,n:'Instant income',s:'1 hour'},{k:'boost',h:2,n:'x2 income',s:'2 hours'},{k:'inc',h:2,n:'Instant income',s:'2 hours'},{k:'warp',h:WARP_H,n:'Time warp',s:WARP_H+' hours'}];
+ {k:'inc',h:1,n:'Instant income',s:'1 hour'},{k:'boost',h:2,n:'x2 income',s:'2 hours'},{k:'inc',h:2,n:'Instant income',s:'2 hours'},{k:'warp',h:WARP_H,n:'Time warp',s:WARP_H+' hours',vials:3}];
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+const ago=(n:number)=>{const y=new Date();y.setDate(y.getDate()-n);return dayKey(y)};
+const wkNum=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5/7)};
+/* true when today's claim keeps the streak only thanks to this week's one forgiven day */
+export const dailySaved=()=>st.dDay!=dayKey()&&st.dDay!=ago(1)&&st.dDay==ago(2)&&st.dSkipWk!=wkNum();
 /* the streak day that can be claimed now (1-7), or 0 if today's reward was already taken */
-export function dailyNext():number{if(st.dDay==dayKey())return 0;const y=new Date();y.setDate(y.getDate()-1);return st.dDay==dayKey(y)?(st.dStreak%7)+1:1}
+export function dailyNext():number{if(st.dDay==dayKey())return 0;return st.dDay==ago(1)||dailySaved()?(st.dStreak%7)+1:1}
 /* x: 2 when the player watched an ad to double it */
-export function claimDaily(x=1){const n=dailyNext();if(!n)return null;const r=DAILY[n-1];let v:number[]=[];
+export function claimDaily(x=1){const n=dailyNext();if(!n)return null;const r:any=DAILY[n-1];let v:number[]=[];const saved=dailySaved();
  if(r.k=='boost')adBoost(r.h*x,12);
  if(r.k=='inc'){v=C.INC.map(f=>f()*r.h*3600*x);v.forEach((x,i)=>{if(x)C.gainE(i,x)})}
  if(r.k=='warp')st.warps+=x;
- st.dDay=dayKey();st.dStreak=n;saveSt();return {n,r,v}}
+ const vials=r.vials?addVials(r.vials):0;
+ if(saved)st.dSkipWk=wkNum();st.dRun=(n==1&&!saved?0:st.dRun||0)+1;
+ st.dDay=dayKey();st.dStreak=n;saveSt();return {n,r,v,vials,saved}}
 export function useWarp(){if(st.warps<1)return null;st.warps--;saveSt();const s=WARP_H*3600;const v=C.INC.map(f=>f()*s);v.forEach((x,i)=>{if(x)C.gainE(i,x)});return v}
 
 /* The billing plugin keeps one Google Play connection, and every call opens a new one and closes the last,

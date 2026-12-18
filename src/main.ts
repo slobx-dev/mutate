@@ -936,11 +936,12 @@ function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.rem
 setInterval(guideTick,300);
 
 /* daily rewards: a 7-day login streak */
-function dailyHTML(n){return `<h2>Daily reward</h2><p>${ic('gift')} Day ${n}/7 · skip a day, start over</p>
- <div class="daily">${M.DAILY.map((r,k)=>`<div class="day ${k+1<n?'got':k+1==n?'now':''}"><b>${k+1<n?ic('star'):'Day '+(k+1)}</b><span class="dic">${ic(r.k=='boost'?'bolt':r.k=='inc'?'coin':'warp')}</span><span>${r.k=='boost'?'x2':r.k=='inc'?'Income':'Warp'}</span><em>${r.s}</em></div>`).join('')}</div>
+function dailyHTML(n){const nx=M.DAILY[n%7];return `<h2>Daily reward</h2><p>${ic('gift')} Day ${n}/7${M.dailySaved()?` · ${ic('star','#ffd166')} You missed a day, but your streak is safe (one free miss a week)`:' · one missed day a week is forgiven'}</p>
+ <div class="daily">${M.DAILY.map((r,k)=>`<div class="day ${k+1<n?'got':k+1==n?'now':''}"><b>${k+1<n?ic('star'):'Day '+(k+1)}</b><span class="dic">${ic(r.k=='boost'?'bolt':r.k=='inc'?'coin':'warp')}</span><span>${r.k=='boost'?'x2':r.k=='inc'?'Income':'Warp'}</span><em>${r.s}</em>${(r as any).vials?`<em class="dv">${VI()} +${(r as any).vials}</em>`:''}</div>`).join('')}</div>
+ <p class="odds">Tomorrow: Day ${n%7+1}, ${nx.n} ${nx.s}${(nx as any).vials?` and ${(nx as any).vials} Vials`:''}</p>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_daily2">${adLbl()} x2</button>`:''}<button class="btn" data-a="daily">Claim</button></div>`}
-function claimDaily(x=1){const r=M.claimDaily(x);$('mMsg').classList.remove('on');if(!r)return;ST.ev('daily_reward',{day:r.n,reward:r.r.k,doubled:x>1?1:0});const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',30,140);
- popAt(b.width/2-60,b.height/2,r.r.k=='warp'?`+${x} Time warp${x>1?'s':''}! (in the shop)`:r.r.k=='boost'?`Income x2 for ${x>1?'double ':''}${r.r.s}!`:`+${x>1?'2x ':''}${r.r.s} of income!`,'#ffd166',true);pulse=2;save();hud();renderShop()}
+function claimDaily(x=1){const r=M.claimDaily(x);$('mMsg').classList.remove('on');if(!r)return;ST.ev('daily_reward',{day:r.n,reward:r.r.k,doubled:x>1?1:0,saved:r.saved?1:0});const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',30,140);
+ popAt(b.width/2-60,b.height/2,r.r.k=='warp'?`+${x} Time warp${x>1?'s':''}! (in the shop)`:r.r.k=='boost'?`Income x2 for ${x>1?'double ':''}${r.r.s}!`:`+${x>1?'2x ':''}${r.r.s} of income!`,'#ffd166',true);if(r.vials)setTimeout(()=>popAt(b.width/2-40,b.height/2+40,`+${r.vials} Vials!`,'#3ff2ff',true),700);pulse=2;save();hud();renderShop()}
 setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
 
 $('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
