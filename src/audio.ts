@@ -72,9 +72,10 @@ export const SFX:any={
  land:()=>{bell(72,0,.1);bell(79,.15,.1)},
  mission:()=>{bell(79,0,.12);bell(84,.1,.12);bell(91,.2,.1)},
  chest:()=>{[72,76,79,84,91].forEach((m,i)=>tone(mtof(m),.5,{type:'triangle',vol:.1,delay:i*.08,wet:.5}));noise(.6,{f:7000,vol:.04,delay:.3,type:'highpass'})},
- combo:()=>{tone(700,.1,{type:'triangle',vol:.1,to:1400});tone(1400,.1,{vol:.06,delay:.05})}};
+ combo:()=>{tone(700,.1,{type:'triangle',vol:.1,to:1400});tone(1400,.1,{vol:.06,delay:.05})},
+ mile:()=>{bell(76,0,.1);bell(83,.07,.1);bell(88,.14,.09)}};
 /* vibration (Android WebView supports it): short, only for moments that matter */
-const BUZZ:any={crit:25,merge:35,gold:[30,50,30],ach:[35,60,35],era:[40,70,40,70,70],prestige:[50,90,70],boom:90,card:30,epic:[35,50,55],ready:[30,50,30],mission:[30,50,40],chest:[40,60,40,60,80],land:35,hit:20,fossil:[30,50,30]};
+const BUZZ:any={mile:[25,40,25],crit:25,merge:35,gold:[30,50,30],ach:[35,60,35],era:[40,70,40,70,70],prestige:[50,90,70],boom:90,card:30,epic:[35,50,55],ready:[30,50,30],mission:[30,50,40],chest:[40,60,40,60,80],land:35,hit:20,fossil:[30,50,30]};
 /* native vibration through the Capacitor Haptics plugin (the WebView's navigator.vibrate often does nothing on phones); the browser build falls back to navigator.vibrate */
 const NATIVE=Capacitor.isNativePlatform();
 function pulse(ms:number){if(NATIVE)Buzz.buzz({ms:Math.max(30,Math.round(ms))}).catch(()=>{});else try{navigator.vibrate?.(ms)}catch(e){}}

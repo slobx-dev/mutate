@@ -275,7 +275,7 @@ $('shop').addEventListener('click',e=>{const s=S();
  else if(b.id==='b_div'){if(s.era==1&&s.cells>=C.GOAL){win();return}if(C.divide()){AU.sfx('divide');burst('Cells x'+s.divX+'!');F.sparksAt(b,'#ff9b7d',10,60);if(s.era==1&&s.cells>=C.GOAL)setTimeout(win,900)}}
  else if(b.id==='b_goal2'){if(s.done2&&s.era==2){win2();return}if(C.goal2()){burst('Multicellular!');setTimeout(win2,900)}}
  else if(b.id==='b_goal3'){if(s.done3){win3();return}if(C.goal3()){burst('A brain!');setTimeout(win3,900)}}
- else{const g=ALL[+b.dataset.g];if(C.buy(g,qty(g))){AU.sfx('buy');F.play(b.closest('.item'),'flash');if(g.cur!='nut'&&g.cur!='bio')shopKey=''}}
+ else{const g=ALL[+b.dataset.g],m0=C.mileN(C.lv(g));if(C.buy(g,qty(g))){AU.sfx('buy');F.play(b.closest('.item'),'flash');if(C.mileN(C.lv(g))>m0){const it=b.closest('.item');F.play(it,'mile');F.sparksAt(it,'#ffd166',16,80);AU.sfx('mile');burst(`${g.n} x${C.mileX(C.lv(g))}!`)}if(g.cur!='nut'&&g.cur!='bio')shopKey=''}}
  renderShop();hud()});
 
 /* stage */
@@ -315,9 +315,13 @@ function growArt(s,t){const g=gNow;if(s.era>=6)return '';let o='';
   if(g>=.75)o+=`<circle r="${(96+Math.sin(t*3)*3).toFixed(1)}" fill="none" stroke="${s.era==4?'#e2ffd0':'#ffe0bf'}" stroke-opacity=".18" stroke-width="3"/>`}
  else{const n=Math.floor(g*4);o+=[...Array(n)].map((_,k)=>{const x=[-110,110,-70,70][k],y=[40,40,70,70][k];return `<path d="M${x-14} ${y} L${x} ${y-20} L${x+14} ${y}Z" fill="#a8743a" stroke="#ffe0a0" stroke-width="1"/><rect x="${x-4}" y="${y-8}" width="8" height="8" fill="#3a2a10"/>`}).join('')}
  return o}
+/* the main number counts up and down to its new value instead of jumping (a quarter of the gap each frame, in log steps for big jumps) */
+const cnt={i:-1,v:0,t:0,s:'',to(i:number,v:number){if(i!=this.i||!(v>0)||!(this.v>0)||still()){this.i=i;this.v=v}this.t=v;this.show()},
+ step(){if(this.v===this.t)return;const a=this.v,b=this.t;if(b>0&&a>0&&Math.abs(Math.log10(b/a))>.05)this.v=a*(b/a)**.25;else this.v=a+(b-a)*.25;if(Math.abs(this.v-b)<=Math.abs(b)*1e-4)this.v=b;this.show()},
+ show(){const x=fmt(this.v);if(x!==this.s){this.s=x;$('nut').textContent=x}}};
 let lastF=0;
 function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFrame(frame);return}lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
- scenery(s,t);
+ scenery(s,t);cnt.step();
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -370,7 +374,7 @@ function lateArt(s,t){const P=1+pulse*.08;
  const c=s.cosmic;const rings=[...Array(5)].map((_,k)=>`<ellipse rx="${40+k*22+Math.sin(t*1.5+k)*4}" ry="${(40+k*22)*.55}" fill="none" stroke="#e6dcff" stroke-opacity="${k<c?.5:.12}" stroke-width="${k<c?2:1}" transform="rotate(${(t*10*(k%2?1:-1)+k*30).toFixed(0)})"/>`).join('');
  return{body:`M-42 0 Q0 ${-30*P} 42 0 Q0 ${30*P} -42 0Z`,fill:'url(#g10)',stroke:'#fff',halo:70+c*8,hc:'#b9a6ff',back:rings,front:`<circle r="13" fill="#2a1a5a"/><circle r="6" fill="#fff" opacity="${.7+.3*Math.sin(t*2)}"/>`}}
 function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.className='pop'+(big?' crit':'');p.textContent=txt;if(col)p.style.color=col;p.style.left=(x-20)+'px';p.style.top=(y-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),900)}
-stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
+stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;F.sparks(e.clientX,e.clientY,r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit?14:5,r.crit?80:34);popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
 const VI=()=>ic('vial');
@@ -449,7 +453,7 @@ $('reroll').addEventListener('click',()=>{if(!M.spendVials(M.VSHOP.reroll)){AU.s
 
 /* hud & loop */
 function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
- $('nut').textContent=fmt(s[CUR[i]]);$('nut').style.color=ERA_COL[i];$('nps').textContent='+'+fmt(C.INC[i]()+(i==ce?C.autoN()*C.tapNow()*X.serAuto():0));
+ cnt.to(i,s[CUR[i]]);$('nut').style.color=ERA_COL[i];$('nps').textContent='+'+fmt(C.INC[i]()+(i==ce?C.autoN()*C.tapNow()*X.serAuto():0));
  if($('uic').dataset.i!=i){$('uic').dataset.i=i;$('uic').innerHTML=RI(i)}
  {const sd=i==0&&ce>0?`${RI(ce)} ${fmt(s[CUR[ce]])} <i>+${fmt(C.INC[ce]())}/s</i>`:i==0?(s.echoes?`${ic('tree')} ${s.echoes-s.echoSpent} · ${x2(C.echoM())}`:''):`${RI(i-1)} ${fmt(s[CUR[i-1]])} <i>+${fmt(C.INC[i-1]())}/s</i>`;if($('side').dataset.t!==sd){$('side').dataset.t=sd;$('side').innerHTML=sd}}
  $('cellc').textContent=fmt(s.cells);

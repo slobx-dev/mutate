@@ -802,3 +802,6 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .item p .ch{white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
 .item p .ch svg{width:14px;height:14px;flex:none}
 #shop.e0 .qbar{display:none}
+
+/* milestone: the row glows gold once */
+.item.mile{animation:mile .9s ease-out}@keyframes mile{0%{box-shadow:0 0 0 0 #ffd166cc;border-color:#ffd166}50%{box-shadow:0 0 18px 4px #ffd16688;border-color:#ffd166}100%{box-shadow:none}}
