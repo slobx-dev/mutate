@@ -14,24 +14,30 @@ export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||'Mutate';
 
 /* symbionts: recruited once with DNA, then levelled with Culture. Each one powers a system of the main game (the eras), not the dish */
 export const SYM=[
- {k:'gut',n:'Gut flora',t:'Parts',ic:'up',d:l=>`Era parts ${Math.round((1-partD(l))*100)}% cheaper`,rec:0,c:40,g:2.6,max:20},
- {k:'film',n:'Biofilm',t:'Golden cells',ic:'star',d:l=>`Golden cells appear ${pct(.05*l)} more often`,rec:5,c:150,g:2.8,max:20},
- {k:'tard',n:'Tardigrade',t:'Offline',ic:'clock',d:l=>`Offline time limit +${offH(l)}h`,rec:15,c:60,g:2.2,max:16},
- {k:'plas',n:'Plasmid',t:'Mutations',ic:'dna',d:l=>`Mutations come ${pct(.02*l)} faster`,rec:30,c:100,g:2.5,max:25},
+ {k:'gut',n:'Gut flora',t:'Parts',ic:'up',d:l=>`Era parts ${Math.round((1-partD(l))*100)}% cheaper`,rec:0,c:40,g:2.6,max:40},
+ {k:'film',n:'Biofilm',t:'Golden cells',ic:'star',d:l=>`Golden cells appear ${pct(.05*l)} more often`,rec:5,c:150,g:2.8,max:40},
+ {k:'tard',n:'Tardigrade',t:'Offline',ic:'clock',d:l=>`Offline time limit +${offH(l)}h`,rec:15,c:60,g:2.2,max:24},
+ {k:'plas',n:'Plasmid',t:'Mutations',ic:'dna',d:l=>`Mutations come ${pct(.02*l)} faster`,rec:30,c:100,g:2.5,max:50},
  {k:'mito',n:'Mitochondria',t:'Income',ic:'bolt',d:l=>`All era income ${pct(.01*l)}`,rec:60,c:80,g:1.9,max:999},
- {k:'slime',n:'Slime mold',t:'Auto-taps',ic:'auto',d:l=>`+${+(.25*l).toFixed(2)} auto-taps per second`,rec:120,c:400,g:2.7,max:20}];
+ {k:'slime',n:'Slime mold',t:'Auto-taps',ic:'auto',d:l=>`+${+(.25*l).toFixed(2)} auto-taps per second`,rec:120,c:400,g:2.7,max:40},
+ {k:'rot',n:'Rotifer',t:'Echoes',ic:'skull',d:l=>`DNA Echoes from extinction ${pct(.03*l)}`,rec:400,c:2e5,g:2.6,max:30},
+ {k:'dia',n:'Diatom',t:'Boosts',ic:'clock',d:l=>`Timed boosts last ${pct(.04*l)} longer`,rec:900,c:1e6,g:2.7,max:30}];
 const partD=l=>.985**l,offH=l=>+(.5*l).toFixed(1);
 /* what the symbionts give the main game (read by core.ts) */
 export const symPart=()=>L().mic?partD(symLv('gut')):1;
 export const symGold=()=>L().mic?1+.05*symLv('film'):1;
 export const symOffH=()=>L().mic?offH(symLv('tard')):0;
 export const symEvo=()=>L().mic?1+.02*symLv('plas'):1;
+export const symEcho=()=>L().mic&&recruited('rot')?1+.03*symLv('rot'):1;
+export const symBoost=()=>L().mic&&recruited('dia')?1+.04*symLv('dia'):1;
 export const symAuto=()=>L().mic&&recruited('slime')?.25*symLv('slime')*(pairOn('swarm')?1.25:1):0;
 /* symbiont pairs: two symbionts that both reach level 10 unlock a bonus together */
 export const PAIRS=[
  {k:'meta',n:'Metabolism',a:'gut',b:'mito',d:'All era income +5%',need:10},
  {k:'swarm',n:'Swarm',a:'film',b:'slime',d:'Auto-taps +25%',need:10},
- {k:'dorm',n:'Deep sleep',a:'tard',b:'plas',d:'Offline income +10 points',need:10}];
+ {k:'dorm',n:'Deep sleep',a:'tard',b:'plas',d:'Offline income +10 points',need:10},
+ {k:'cycle',n:'Life cycle',a:'rot',b:'mito',d:'Era prestige points +10%',need:10},
+ {k:'tide',n:'Plankton bloom',a:'dia',b:'film',d:'Golden cell rewards +25%',need:10}];
 export const pairOn=k=>{const p=PAIRS.find(x=>x.k==k)!;return !!L().mic&&recruited(p.a)&&recruited(p.b)&&symLv(p.a)>=p.need&&symLv(p.b)>=p.need};
 export const pairSleep=()=>pairOn('dorm')?.1:0;
 export const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
@@ -64,11 +70,12 @@ export const DUP=[
  {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:300,g:3.2,max:12},
  {k:'auto',n:'Magnetic stirrer',d:l=>l?`Stirs by itself every ${+autoP(l).toFixed(1)}s (1s closer each time)`:'Stirs the dish by itself',c:300,g:1.78,max:20},
  {k:'seed',n:'Strong spores',d:l=>`${Math.round(2*l)}% of strains arrive one level higher`,c:150,g:1.36,max:40},
- {k:'base',n:'Starter strain',d:l=>`New strains arrive at Lv ${1+l}`,c:2000,g:8,max:8},
+ {k:'base',n:'Starter strain',d:l=>`New strains arrive at Lv ${1+l}`,c:2000,g:8,max:30,at:8,g2:3.5},
  {k:'pip',n:'Auto pipette',d:l=>l?`Merges a pair by itself every ${Math.round(pipP(l))}s`:'Merges pairs by itself',c:800,g:1.69,max:20}];
 const autoP=l=>20/l,pipP=l=>120/l;
 export const upLv=k=>(L().up&&L().up[k])||0;
-export const upCost=u=>u.c*u.g**upLv(u.k);
+/* an upgrade with "at" gets cheaper steps (g2) after that level: Starter strain keeps its old price up to Lv 8, then each level costs 3.5x */
+export const upCost=(u:any)=>{const l=upLv(u.k);return u.at?u.c*u.g**Math.min(l,u.at)*u.g2**Math.max(0,l-u.at):u.c*u.g**l};
 export function buyUp(k){const u=DUP.find(x=>x.k==k);if(!u||!L().on)return false;const l=upLv(k),c=upCost(u);if(l>=u.max||L().cul<c)return false;L().cul-=c;if(!L().up)L().up={};L().up[k]=l+1;if(k=='dish')fixBoard();if(k=='base')liftLow();return true}
 /* strains below the Starter strain level would never find a partner, so they grow up to it */
 export function liftLow(){const B=L().board,b=baseLv();let n=0;for(let i=0;i<B.length;i++)if(B[i]&&B[i]<b){B[i]=b;n++}if(b>L().best)L().best=b;return n}
@@ -85,7 +92,7 @@ export const culM=()=>(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
-export const dripRate=()=>(1+.1*(S.era-1))*(1+.03*upLv('warm')); // your era speeds up the drip
+export const dripRate=()=>(1+.1*(S.era-1))*(1+.03*upLv('warm'))*X.geneDrip(); // your era speeds up the drip
 export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
 export const full=()=>L().board.every((x,i)=>x>0||moldAt(i));
 export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};

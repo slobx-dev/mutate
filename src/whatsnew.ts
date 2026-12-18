@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.36.0',items:[['lab','Petri Dish: Starter strain now goes to Lv 30'],['lab','Microbiome: 2 new symbionts, Rotifer (more DNA Echoes) and Diatom (longer boosts), 2 new pairs, and higher max levels'],['dna','Genome: 3 new genes (Drip, Echo, Clock), higher max levels, and Gene mastery: every 25 gene levels, Codons +25%'],['skull','Amber Dig: tap a fossil to dig for it next. Every 25 layers, drills hit 25% harder. Fossils now go to Lv 20']]},
  {v:'0.35.2',items:[['up','Closed the era complete pop-up? The goal bar now says the era is complete. Tap it to evolve'],['target','Buy amount is one button next to the era tabs, always in view: tap it for x1, x10, x100, Next or Max']]},
  {v:'0.35.1',items:[['up','More room for upgrades: the organism area is shorter, so the upgrade list starts higher'],['bolt','Boost chip shows one total and one timer. Tap it to see each boost']]},
  {v:'0.35.0',items:[['star','Best buy tag: one part per era that adds the most income for its price'],['clock','Welcome back now shows your offline limit and what is ready'],['up','New Stats page: income graph and run history (menu)'],['target','New Settings: scientific numbers, battery saver, colour-blind colours'],['bell','Calmer dots: no more pulsing, one quiet dot on an era tab when its prestige is worth it']]},

@@ -79,6 +79,8 @@ const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stro
  tard:'<ellipse rx="12" ry="7" fill="#e8d6c0"/><path d="M-8 6 v4 M-3 7 v4 M3 7 v4 M8 6 v4" stroke="#e8d6c0" stroke-width="2.5"/><circle cx="9" cy="-2" r="1.5" fill="#333"/>',
  plas:'<circle r="11" fill="none" stroke="#c88bff" stroke-width="3"/><circle r="5" fill="none" stroke="#ff9bd2" stroke-width="2.5"/>',
  mito:'<ellipse rx="13" ry="8" fill="#ff7a59"/><path d="M-9 0 q3 -5 6 0 t6 0 t6 0" stroke="#ffd166" stroke-width="2" fill="none"/>',
+ rot:'<path d="M-6 10 Q-10 0 -4 -6 Q0 -12 4 -6 Q10 0 6 10Z" fill="#9ef0ff" opacity=".8"/><path d="M-4 -7 l-3 -5 M4 -7 l3 -5" stroke="#9ef0ff" stroke-width="2"/><circle cy="0" r="2.5" fill="#0d3b44"/>',
+ dia:'<path d="M0 -13 L11 0 L0 13 L-11 0Z" fill="none" stroke="#7fb6ff" stroke-width="2.5"/><path d="M0 -13 V13 M-11 0 H11" stroke="#7fb6ff" stroke-opacity=".6" stroke-width="1.5"/>',
  slime:'<path d="M-12 8 Q-14 -6 -4 -6 Q-2 -12 4 -8 Q14 -8 12 4 Q13 10 4 9 Q-4 12 -12 8Z" fill="#ffd166"/><circle cx="-4" cy="0" r="2" fill="#a07a10"/><circle cx="4" cy="2" r="2" fill="#a07a10"/>'};
 const symIco=k=>`<svg width="34" height="34" viewBox="-17 -17 34 34">${SYMI[k]}</svg>`;
 function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;

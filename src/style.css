@@ -784,3 +784,12 @@ body.cb .tabs button.ready::after{background:#6ab8ff}
 #boostList{position:absolute;left:12px;top:40px;z-index:8;display:none;background:#000d;border:1px solid #ffd16655;border-radius:12px;padding:6px 10px;color:var(--gold);font-size:13px;min-width:120px}
 #boostList div{display:flex;justify-content:space-between;gap:14px;padding:2px 0}
 #boostList span{opacity:.85}
+
+/* 0.36.0: Lab rooms */
+.gmast{margin:4px 0 8px;font-size:13px;color:#d9c2ff}
+.gmast .bar{height:8px;margin-top:4px}
+.gmast .bar i{background:#c88bff}
+button.spec{font:inherit;color:inherit;cursor:pointer}
+.spec.pick{border-color:#ffb84d;box-shadow:0 0 12px #ffb84d66}
+.spec.pick b::after{content:' · digging';color:#ffb84d;font-weight:600;font-size:11px}
+.spec.maxed small::after{content:' · max';opacity:.7}
