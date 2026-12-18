@@ -23,7 +23,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.39.0';
+export const VER='0.40.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -475,6 +475,9 @@ function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${XU.ECHO}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Lineages':'Choose a lineage'}</h2><p>${first?'Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.':'Pick the lineage for this run.'}</p>
  <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`,true)}
 let lastEcho=0;
+/* auto Extinction: checked every few seconds, never while a pop-up is open or a payment or ad runs */
+setInterval(()=>{if(!C.autoExtOn()||modalOn()||extBusy>0||!C.extinctWorth())return;const g=C.extinct();vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions,auto:1});lastEcho=g;AU.sfx('boom');kids=[];shopKey='';tab='e1';save();renderShop();hud();
+ toast(`${XU.ECHO}<div><b>Auto Extinction: +${g} Echoes</b><span>Spend them on the Echo tree</span></div>`)},5000);
 function doExtinct(){const worth=C.extinctWorth();const g=C.extinct();if(worth)vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions});lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
  msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> ${XU.ECHO}.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">Open Echo tree</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
@@ -489,6 +492,7 @@ $('mMsg').addEventListener('click',e=>{
  const iv=T(e).closest('[data-inv]');if(iv){if(C.invest(+iv.dataset.inv)){save();msg(HP.mapHTML());hud()}return}
  const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
+ const dmb=T(e).closest('[data-dm]');if(dmb){if(C.buyDM(dmb.dataset.dm)){AU.sfx('buy');save();hud()}else AU.sfx('nope');msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
@@ -524,6 +528,8 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='fossils')msg(fossilHTML());
  if(a=='consts')msg(constHTML());
  if(a=='rulepick'){rulePick();return}
+ if(a=='dark'){msg(darkHTML());return}
+ if(a=='autoext'){S().autoExt=S().autoExt?0:1;ST.ev('auto_ext',{on:S().autoExt});save();msg(darkHTML());return}
  if(a=='rulerr'){const s=S();if(s.ruleFree>0||M.spendVials(C.RULE_REROLL)){if(!(s.ruleFree>0))ST.ev('vials_spent',{on:'rule_reroll',n:C.RULE_REROLL});C.rerollRule();AU.sfx('card');save()}else AU.sfx('nope');rulePick();return}
  if(a=='con_trade'||a=='con_ally'){conDone(a.slice(4));return}
  if(a=='tree')msg(treeHTML());
@@ -565,6 +571,10 @@ function rocket(ok){const el=document.createElement('div');el.className='rocket'
 /* Mass extinction and Big Bang */
 function fossilHTML(){const s=S(),free=s.fossils-s.fossilSpent;return `<h2>${ic('bones')} Fossils</h2><p>You have <b style="color:#e0c08a">${free}</b> Fossils. They survive Extinctions and Mass extinctions.</p>
  <div class="muts">${C.FOSSILS.map(f=>{const l=s.fshop[f.k]||0,max=f.k=='fEcho'?4:1;return `<div class="tnode"><div><b>${f.n}${max>1?` (${l}/${max})`:''}</b><br><span>${f.d}</span></div>${(s.linKept||{})[f.k]?'<em>Kept</em>':l>=max?'<em>Owned</em>':`<button class="btn sm" data-fos="${f.k}" ${free<f.c?'disabled':''}>${f.c} ${ic('bones')}</button>`}</div>`}).join('')}</div>`}
+/* Dark Matter (Big Bang 2) */
+function darkHTML(){const s=S(),free=C.dmFree();return `<h2>${ic('globe','#b48cff')} Dark Matter</h2><p>You have <b style="color:#b48cff">${fmt(free)}</b>. It builds up in every era, ${fmt(C.dmRate()*3600)} an hour right now, also while you are away. It survives every reset.</p>
+ <div class="muts">${C.DM_UP.map(u=>{const l=C.dmLvOf(u.k),c=C.dmCost(u.k);return `<div class="tnode"><div><b>${u.n}${l?` <span class="lv">Lv ${l}</span>`:''}</b><br><span>${u.d} +${Math.round(C.DM.per*100)}% per level · now x${C.dmX(u.k).toFixed(2)}</span></div><button class="btn sm" data-dm="${u.k}" ${free<c?'disabled':''}>${fmt(c)}</button></div>`}).join('')}</div>
+ <div class="srow"><span class="sic">${ic('skull')}</span><div><b>Auto Extinction</b><span>Goes extinct by itself once it would double your Echo bonus</span></div><button class="btn sm ${s.autoExt?'':'ghost'}" data-a="autoext">${s.autoExt?'On':'Off'}</button></div>`}
 function constHTML(){const s=S(),free=s.cpts-s.cSpent;return `<h2>Universe constants</h2><p>You have <b style="color:#e6dcff">${free}</b> points. Constants change the laws of every universe after this one.</p>
  <div class="muts">${C.CONSTS.map(c=>{const l=s.consts[c.k]||0;return `<div class="tnode"><div><b>${c.n} (${l}${c.max<99?'/'+c.max:''})</b><br><span>${c.d}</span></div>${l>=c.max?'<em>Max</em>':`<button class="btn sm" data-con="${c.k}" ${free<c.c(l)?'disabled':''}>${c.c(l)} pt${c.c(l)>1?'s':''}</button>`}</div>`}).join('')}</div>`}
 function massInfo(){const s=S();msg(`<h2>Mass extinction</h2><p>A far bigger reset than Extinction. It wipes your DNA Echoes and the Echo tree too, but leaves <b style="color:#e0c08a">Fossils</b> that last forever.</p>
@@ -618,7 +628,7 @@ function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);retu
  <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${XU.ECHO} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  ${s.lifeMuts>0||vet()?XU.menuTiles():''}
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: Big Bang (finish Cosmic mind, Mass extinctions ${s.massExt||0}/${C.BANG_MASS})`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>${s.rule?` · Rule: <b style="color:${C.RULES.find(r=>r.k==s.rule)?.col}">${C.RULES.find(r=>r.k==s.rule)?.n}</b>`:''}${C.bbNext()?`<br>${ic('lock')} Big Bang ${C.bbNext()!.n} opens ${C.bbNext()!.name}${C.BB_BUILT.includes(C.bbNext()!.k)?'':' (coming in an update)'}`:''}`}</p>
- <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="stats">${ic('up','#9ef0ff')}<span>Stats</span><b>${tm(C.runTime())}</b></button><button class="mrow" data-a="settings">${ic('target','#c9d6ff')}<span>Settings</span><b></b></button><button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${vet()?CU.menuRows():''}</div>
+ <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="stats">${ic('up','#9ef0ff')}<span>Stats</span><b>${tm(C.runTime())}</b></button><button class="mrow" data-a="settings">${ic('target','#c9d6ff')}<span>Settings</span><b></b></button>${C.dmOn()?`<button class="mrow" data-a="dark">${ic('globe','#b48cff')}<span>Dark Matter</span><b>${fmt(C.dmFree())}</b></button>`:''}<button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${vet()?CU.menuRows():''}</div>
  <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${NOTE} Music ${AU.set.m?'on':'off'}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${SPK} Sound ${AU.set.s?'on':'off'}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${ic('bolt')} Vibration</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${ic('bell')} Reminders</button>`:''}</div>
  <p class="odds" id="ver">Version ${VER} · ${CU.saveNote()}</p>
  ${C.extinctWorth()?`<p class="odds" style="color:#ffb3b3">${ic('skull')} Going extinct now would more than double your Echo bonus: ${x2(1+C.echoPer()*s.echoes)} to ${x2(1+C.echoPer()*(s.echoes+C.echoGain()))}</p>`:''}
@@ -693,6 +703,7 @@ if(M.NATIVE){CapApp.addListener('pause',()=>{pausedNative=true;goAway()});CapApp
 renderShop();hud();
 if(S().migrated){delete S().migrated;save();msg(`<h2>New balance</h2><p>This version changes how fast the game plays, so your old save was reset. Mutations now come on a timer, and every era has its own prestige.</p><button class="btn" data-a="close">Start evolving</button>`)}
 else if(S().era==1&&S().cells>=C.GOAL&&!modalOn())setTimeout(win,600);
+else if(S().lightRefund){const r=S().lightRefund;delete S().lightRefund;save();msg(`<h2>Speed of light changed</h2><p>Speed of light now gives x1.5 per level, up to level ${C.LIGHT_MAX}. You got <b style="color:#e6dcff">${r}</b> constant points back for the levels above that.</p><button class="btn" data-a="consts">Set constants</button>`)}
 else if(C.needRule()&&!modalOn())setTimeout(rulePick,400);
 else if(C.needLineage()&&!modalOn())setTimeout(lineagePick,400);
 else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);

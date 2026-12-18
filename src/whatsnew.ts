@@ -3,6 +3,10 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.40.0',items:[['up','Speed of light now gives x1.5 per level, up to level 20. Points for levels above 20 come back to you'],
+  ['star','Bigger numbers get names up to Vg (1e63) before switching to scientific form'],
+  ['globe','New after your 2nd Big Bang: Dark Matter. It builds up in every era, even offline, and buys 3 endless upgrades'],
+  ['skull','Dark Matter also opens Auto Extinction: your species goes extinct by itself once it would double your Echo bonus']]},
  {v:'0.39.0',items:[['globe','New: Universe rules. Every Big Bang, pick 1 of 3 rules for the new universe, each with a plus and a minus'],
   ['restart','One free reroll of the rules each Big Bang, more for 5 Vials'],
   ['star','Each of the first 10 Big Bangs opens something new. The menu and the Big Bang screen show what comes next'],

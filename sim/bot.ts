@@ -25,6 +25,11 @@ let seed=+(process.argv[4]||1);const rng=()=>{seed=(seed*16807)%2147483647;retur
 let seed2=seed*7919+13;Math.random=()=>{seed2=(seed2*48271)%2147483647;return seed2/2147483647};
 let t=0;C.clock.now=()=>t*1000;
 function bestBuy(list){let best=null,bc=Infinity;const i=C.S.era-1;const base=C.INC[i]();for(const g of list){const prev=C.unlockedFor(list,list.indexOf(g));if(!prev)continue;const c=C.costN(g,1);if(c>C.S[g.cur])continue;C.S.lv[g.id]=C.lv(g)+1;const gain=C.INC[i]()-base;C.S.lv[g.id]=C.lv(g)-1;const r=c/Math.max(1e-9,gain);if(r<bc){bc=r;best=g}}return best}
+/* number guard: every value in a run must stay under NUM_MAX (plan: under about 1e80, fail at 1e100) */
+const NUM_MAX=+(env.NUMMAX||1e100);export const numPeak={v:0,at:''};
+function walk(o,path,seen=new Set()){if(o==null||typeof o!='object'||seen.has(o))return;seen.add(o);for(const k in o){const v=o[k],p=path+'.'+k;if(typeof v=='number'){if(!isFinite(v)||Math.abs(v)>numPeak.v){numPeak.v=isFinite(v)?Math.abs(v):Infinity;numPeak.at=p}}else walk(v,p,seen)}}
+export function guard(label){walk(C.S,'S');C.INC.forEach((f,i)=>{const v=f();if(!isFinite(v)||v>numPeak.v){numPeak.v=isFinite(v)?v:Infinity;numPeak.at='INC['+i+']'}});
+ if(!(numPeak.v<NUM_MAX)){console.log(label,'NUMBER GUARD FAIL',numPeak.at,numPeak.v);process.exit(1)}}
 export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=t0;const S0=C.S;const log:any[]=[];let nextGold=60,nextVir=60,nextPred=60,lastEra=1,eraStart=t0;const stats={cards:0,resets:Array(10).fill(0)};let nextDis=120,nextCon=120;const NAMES=C.ERA_NAME;
  for(t=t0;t<t0+maxH*3600;t++){const S=C.S;
   for(let i=0;i<tps;i++)C.tap(rng);
@@ -37,6 +42,7 @@ export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=
   if(S.era==3&&C.goal3()){log.push(['Creature',(t-eraStart)/60,stats.cards,[...S.pts]]);if(env.STOP3)break;C.toEra(4);eraStart=t;stats.cards=0}
   if(S.era==4){while(C.settle()){}if(S.done4){log.push(['Species',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(5);eraStart=t;stats.cards=0}}
   if(S.era==5){for(const tc of C.TECH)if(C.buyTech(tc.k)&&env.TL)console.log("tech",tc.k,((t-eraStart)/60).toFixed(1),"min kps",C.fmt(C.kps()));if(S.done5){log.push(['Tribe',(t-eraStart)/60,stats.cards,[...S.pts]]);if(env.STOP5)break;C.toEra(6);eraStart=t;stats.cards=0}}
+  if(t%600==0)guard(label);
   if(C.ritualOn()&&C.ritualLeft()==0)C.ritual(rng);
   if(S.era==6){if(!S.path)C.choosePath(env.PATH||'sci');while(C.buildWonder()){}if(S.done6){log.push(['Civ',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(7);eraStart=t;stats.cards=0;if(env.SNAP)fs.writeFileSync(env.SNAP+'_'+label.split(' ')[0]+'.json',JSON.stringify({S:C.S,seed,seed2,t}))}}
   if(S.era==7){for(const m of C.MODS)C.buyMod(m.k);while(C.buildAI()){}if(S.done7){log.push(['Industry',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(8);eraStart=t;stats.cards=0}}
@@ -61,6 +67,7 @@ export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=
   // era prestige when it at least doubles that era's boost (checked every 10s)
   if(t%10==0)for(let i=0;i<S.era;i++){const g=C.ptsGain(i);const cur=C.ptsM(i),nxt=1+C.EP[i].per*(S.pts[i]+g);if(g>=1&&nxt/cur>=2&&C.canPrestige(i)){C.prestige(i);stats.resets[i]++}}
  }
+ guard(label);console.log(label,'number peak',numPeak.v.toExponential(2),'at',numPeak.at);
  log.forEach(l=>console.log(label,l[0].padEnd(9),l[1].toFixed(1)+' min','cards',l[2],'pts',l[3].join('/')));if(ext)console.log(label,'last segment',((t-segStart)/60).toFixed(1),'min after',exts,'extinctions');
  console.log(label,'lab best',C.S.lab.best,'mito',Lb.symLv('mito'),'labM',Lb.labM().toFixed(2),'dna',Math.round(C.S.lab.dna),'sym',JSON.stringify(C.S.lab.sym));console.log(label,'lab2 gen',JSON.stringify(C.S.lab.gen.lv),'dna',Math.round(C.S.lab.dna),'amb',JSON.stringify(C.S.lab.amb.spec),'layer',C.S.lab.amb.layer,'amber',Math.round(C.S.lab.amb.amber),JSON.stringify(C.S.lab.amb.dr),'sq',JSON.stringify(C.S.lab.gen.sq),'vat',JSON.stringify(C.S.lab.mut.vat),'mut',Math.round(C.S.lab.mut.mgTot),JSON.stringify(C.S.lab.mut.ser),'pan',JSON.stringify(C.S.lab.pan.pl),'sent',C.S.lab.pan.sent,'cul',C.fmt(C.S.lab.cul),'podc',C.fmt(X.podCost()));console.log(label,'resets',stats.resets.join('/'),'total',(t/60).toFixed(1),'min','echoes',C.echoGain(),'fossils',C.fossilGain(),'cpts',C.cptsGain(),'ach',C.achN());}
 function spendEchoes(){const S=C.S;if(C.needLineage())S.lineage='pred';for(let n=0;n<20;n++){const tr=C.TREE.filter(x=>!S.tree[x.k]).sort((a,b)=>a.c-b.c)[0];if(!tr||!C.buyTree(tr.k))break}
