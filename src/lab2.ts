@@ -3,6 +3,7 @@
 // Since v0.24 rooms 3 to 5 are idle producer rooms: Gene lab (sequencers), Excavation (drills vs rock layers), Vats (timed batches).
 // Panspermia: launch seed pods to planets.
 // No DOM here. Used by the app (labui.ts), core.ts (the boosts) and the pacing bot.
+import {t as tr,T as Tr} from './i18n';
 import {S,PACE} from './core';
 
 const L=()=>S.lab;
@@ -25,23 +26,23 @@ export const nextStep=l=>{for(const x of [10,25,50,75,100])if(l<x)return x;retur
 
 /* ================= Genome (Gene lab): sequencers make Codons by themselves; Codons buy gene boosts ================= */
 export const GENES=[
- {k:'grip',n:'Grip gene',d:l=>`Manual taps ${pct(.04*l)}`,c:8,g:1.7,max:50},
- {k:'luck',n:'Lucky gene',d:l=>`Golden cell rewards ${pct(.06*l)}`,c:12,g:1.7,max:50},
- {k:'sleep',n:'Sleep gene',d:l=>`Offline income +${3*l} points (up to 100%)`,c:20,g:1.8,max:10},
- {k:'spark',n:'Spark gene',d:l=>`Crit power +${(.1*l).toFixed(2)} in every era`,c:15,g:1.75,max:40},
- {k:'memo',n:'Memory gene',d:l=>`Era prestige points ${pct(.01*l)}`,c:30,g:1.9,max:40},
- {k:'cult',n:'Culture gene',d:l=>`Culture ${pct(.06*l)}`,c:10,g:1.65,max:60},
- {k:'drip',n:'Drip gene',d:l=>`Petri strains arrive ${pct(.04*l)} faster`,c:25,g:1.75,max:25},
- {k:'echo',n:'Echo gene',d:l=>`DNA Echoes from extinction ${pct(.02*l)}`,c:40,g:1.9,max:25},
- {k:'time',n:'Clock gene',d:l=>`Timed boosts last ${pct(.03*l)} longer`,c:35,g:1.85,max:25}];
+ {k:'grip',n:tr('Grip gene'),d:l=>`${Tr`Manual taps ${pct(.04*l)}`}`,c:8,g:1.7,max:50},
+ {k:'luck',n:tr('Lucky gene'),d:l=>`${Tr`Golden cell rewards ${pct(.06*l)}`}`,c:12,g:1.7,max:50},
+ {k:'sleep',n:tr('Sleep gene'),d:l=>`${Tr`Offline income +${3*l} points (up to 100%)`}`,c:20,g:1.8,max:10},
+ {k:'spark',n:tr('Spark gene'),d:l=>`${Tr`Crit power +${(.1*l).toFixed(2)} in every era`}`,c:15,g:1.75,max:40},
+ {k:'memo',n:tr('Memory gene'),d:l=>`${Tr`Era prestige points ${pct(.01*l)}`}`,c:30,g:1.9,max:40},
+ {k:'cult',n:tr('Culture gene'),d:l=>`${Tr`Culture ${pct(.06*l)}`}`,c:10,g:1.65,max:60},
+ {k:'drip',n:tr('Drip gene'),d:l=>`${Tr`Petri strains arrive ${pct(.04*l)} faster`}`,c:25,g:1.75,max:25},
+ {k:'echo',n:tr('Echo gene'),d:l=>`${Tr`DNA Echoes from extinction ${pct(.02*l)}`}`,c:40,g:1.9,max:25},
+ {k:'time',n:tr('Clock gene'),d:l=>`${Tr`Timed boosts last ${pct(.03*l)} longer`}`,c:35,g:1.85,max:25}];
 /* gene mastery: every 25 gene levels in total, all sequencers make 25% more Codons */
 export const geneSum=()=>GENES.reduce((a,g)=>a+genLv(g.k),0);
 export const MAST=25;
 export const geneMast=()=>1+.25*Math.floor(geneSum()/MAST);
 export const SEQ=[
- {k:'heli',n:'Helicase',dna:0},{k:'prim',n:'Primase',dna:40},{k:'liga',n:'Ligase',dna:150},
- {k:'poly',n:'Polymerase',dna:500},{k:'ribo',n:'Ribosome',dna:1500},{k:'spli',n:'Spliceosome',dna:5000},
- {k:'telo',n:'Telomerase',dna:15000},{k:'cris',n:'CRISPR',dna:5e4},{k:'prime',n:'Prime editor',dna:1.5e5}];
+ {k:'heli',n:tr('Helicase'),dna:0},{k:'prim',n:tr('Primase'),dna:40},{k:'liga',n:tr('Ligase'),dna:150},
+ {k:'poly',n:tr('Polymerase'),dna:500},{k:'ribo',n:tr('Ribosome'),dna:1500},{k:'spli',n:tr('Spliceosome'),dna:5000},
+ {k:'telo',n:tr('Telomerase'),dna:15000},{k:'cris',n:'CRISPR',dna:5e4},{k:'prime',n:tr('Prime editor'),dna:1.5e5}];
 export const GEN={p0:.25,pg:3.5,c0:5,cg:4.5,lg:1.13,boost:25,glowEvery:40,glowStay:15,glowSec:60};
 export const genLv=k=>(L().gen.lv[k])||0;
 export const sqLv=i=>(L().gen.sq&&L().gen.sq[i])||0;
@@ -72,15 +73,15 @@ export const geneTime=()=>1+.03*genLv('time');
 /* ================= Amber Dig (Excavation): drills chew through rock layers by themselves; tap the rock to help ================= */
 /* fossil specimens: every broken layer gives a bone; 3 bones complete the specimen and level it up */
 export const SPEC=[
- {k:'trilo',n:'Trilobite',d:l=>`Biomes cost ${Math.round(100-100*.93**l)}% less`,max:20,w:3},
- {k:'ammo',n:'Ammonite',d:l=>`Disasters pay ${pct(.5*l)} when you hide`,max:20,w:3},
- {k:'fly',n:'Dragonfly',d:l=>`Golden strains ${pct(.5*l)} more often`,max:20,w:2},
- {k:'saber',n:'Sabertooth',d:l=>`Crit chance +${+(l*.5).toFixed(1)}% in every era`,max:20,w:2},
- {k:'mammoth',n:'Mammoth',d:l=>`+${+(l*.25).toFixed(2)} auto-taps a second in every era`,max:20,w:1.5},
- {k:'dodo',n:'Dodo',d:l=>`Epic and Mythic cards ${pct(.05*l)} more likely`,max:20,w:1}];
+ {k:'trilo',n:tr('Trilobite'),d:l=>`${Tr`Biomes cost ${Math.round(100-100*.93**l)}% less`}`,max:20,w:3},
+ {k:'ammo',n:tr('Ammonite'),d:l=>`${Tr`Disasters pay ${pct(.5*l)} when you hide`}`,max:20,w:3},
+ {k:'fly',n:tr('Dragonfly'),d:l=>`${Tr`Golden strains ${pct(.5*l)} more often`}`,max:20,w:2},
+ {k:'saber',n:tr('Sabertooth'),d:l=>`${Tr`Crit chance +${+(l*.5).toFixed(1)}% in every era`}`,max:20,w:2},
+ {k:'mammoth',n:tr('Mammoth'),d:l=>`${Tr`+${+(l*.25).toFixed(2)} auto-taps a second in every era`}`,max:20,w:1.5},
+ {k:'dodo',n:tr('Dodo'),d:l=>`${Tr`Epic and Mythic cards ${pct(.05*l)} more likely`}`,max:20,w:1}];
 export const DRILLS=[
- {k:'hand',n:'Hand pick',dps:1,c:8},{k:'chis',n:'Chisel crew',dps:7,c:90},{k:'jack',n:'Jackhammer',dps:50,c:1100},
- {k:'core',n:'Core drill',dps:360,c:14000},{k:'laser',n:'Laser cutter',dps:2600,c:1.8e5},{k:'bore',n:'Tunnel borer',dps:19000,c:2.4e6}];
+ {k:'hand',n:tr('Hand pick'),dps:1,c:8},{k:'chis',n:tr('Chisel crew'),dps:7,c:90},{k:'jack',n:tr('Jackhammer'),dps:50,c:1100},
+ {k:'core',n:tr('Core drill'),dps:360,c:14000},{k:'laser',n:tr('Laser cutter'),dps:2600,c:1.8e5},{k:'bore',n:tr('Tunnel borer'),dps:19000,c:2.4e6}];
 export const AMB={hp0:25,hpG:1.2,rw0:4,rwG:1.16,lg:1.15,tapK:.3,bones:3};
 export const specLv=k=>L().amb.spec[k]||0;
 export const drLv=k=>(L().amb.dr&&L().amb.dr[k])||0;
@@ -122,15 +123,15 @@ export const ambLuck=()=>1+.05*specLv('dodo');
 
 /* ================= Mutagen Chamber (Vats): each vat brews a batch on a timer; level up for bigger batches, steps make it faster ================= */
 export const VATS=[
- {k:'v1',n:'Test tube',y:1,t:8,c:12},{k:'v2',n:'Bubbler',y:9,t:25,c:180},{k:'v3',n:'Distiller',y:80,t:75,c:3000},
- {k:'v4',n:'Centrifuge',y:700,t:200,c:5e4},{k:'v5',n:'Fusion vat',y:6500,t:500,c:9e5}];
+ {k:'v1',n:tr('Test tube'),y:1,t:8,c:12},{k:'v2',n:tr('Bubbler'),y:9,t:25,c:180},{k:'v3',n:tr('Distiller'),y:80,t:75,c:3000},
+ {k:'v4',n:tr('Centrifuge'),y:700,t:200,c:5e4},{k:'v5',n:tr('Fusion vat'),y:6500,t:500,c:9e5}];
 export const MUT={lg:1.16,cat:.1,lucky:.1};
 export const SERUM=[
- {k:'cat',n:'Catalyst',d:l=>`Mutations come ${pct(.03*l)} faster`,c:15,g:1.8,max:10},
- {k:'glow',n:'Glow serum',d:l=>`Epic and Mythic cards ${pct(.05*l)} more likely`,c:25,g:1.9,max:10},
- {k:'over',n:'Overclock',d:l=>`Auto-taps ${pct(.1*l)} stronger`,c:20,g:1.8,max:20},
- {k:'stab',n:'Heat lamp',d:l=>`Vats brew ${pct(.1*l)} faster`,c:30,g:2.2,max:10},
- {k:'yield',n:'Big flask',d:l=>`Mutagen ${pct(.25*l)}`,c:20,g:1.85,max:30}];
+ {k:'cat',n:tr('Catalyst'),d:l=>`${Tr`Mutations come ${pct(.03*l)} faster`}`,c:15,g:1.8,max:10},
+ {k:'glow',n:tr('Glow serum'),d:l=>`${Tr`Epic and Mythic cards ${pct(.05*l)} more likely`}`,c:25,g:1.9,max:10},
+ {k:'over',n:tr('Overclock'),d:l=>`${Tr`Auto-taps ${pct(.1*l)} stronger`}`,c:20,g:1.8,max:20},
+ {k:'stab',n:tr('Heat lamp'),d:l=>`${Tr`Vats brew ${pct(.1*l)} faster`}`,c:30,g:2.2,max:10},
+ {k:'yield',n:tr('Big flask'),d:l=>`${Tr`Mutagen ${pct(.25*l)}`}`,c:20,g:1.85,max:30}];
 export const serLv=k=>L().mut.ser[k]||0;
 export const serCost=s=>Math.ceil(s.c*4*(s.g+1.3)**serLv(s.k));
 export function buySerum(k){const M=L().mut,s=SERUM.find(x=>x.k==k);if(!s||!M.on||serLv(k)>=s.max)return false;const c=serCost(s);if(M.mg<c)return false;M.mg-=c;M.ser[k]=serLv(k)+1;return true}
@@ -157,14 +158,14 @@ export const serAuto=()=>1+.1*serLv('over');
 
 /* ================= Panspermia: launch seed pods with Culture, wait for them to land, grow planets ================= */
 export const PLANETS=[
- {k:'rust',n:'Rust world',d:l=>`Offline time limit +${l}h`,t:300,max:12,col:'#ff8a5c'},
- {k:'ocean',n:'Ocean moon',d:l=>`Culture ${pct(.2*l)}`,t:600,max:20,col:'#4fc3ff'},
- {k:'jungle',n:'Jungle world',d:l=>`DNA from merges ${pct(.15*l)}`,t:1200,max:20,col:'#7ddf64'},
- {k:'twin',n:'Twin suns',d:l=>`Amber picks come ${pct(.15*l)} faster`,t:1800,max:15,col:'#ffd166'},
- {k:'cryst',n:'Crystal planet',d:l=>`Mutagen ${pct(.2*l)}`,t:2700,max:15,col:'#e0e6ff'},
- {k:'giant',n:'Gas giant',d:l=>`All income ${pct(.01*l)}`,t:3600,max:30,col:'#c88bff'},
- {k:'ring',n:'Ring world',d:l=>`Genes sequence ${pct(.05*l)} faster`,t:4500,max:20,col:'#7fd8ff'},
- {k:'nebula',n:'Far nebula',d:l=>`DNA Echoes from extinction ${pct(.05*l)}`,t:5400,max:20,col:'#ff7ad9'}];
+ {k:'rust',n:tr('Rust world'),d:l=>`${Tr`Offline time limit +${l}h`}`,t:300,max:12,col:'#ff8a5c'},
+ {k:'ocean',n:tr('Ocean moon'),d:l=>`${Tr`Culture ${pct(.2*l)}`}`,t:600,max:20,col:'#4fc3ff'},
+ {k:'jungle',n:tr('Jungle world'),d:l=>`${Tr`DNA from merges ${pct(.15*l)}`}`,t:1200,max:20,col:'#7ddf64'},
+ {k:'twin',n:tr('Twin suns'),d:l=>`${Tr`Amber picks come ${pct(.15*l)} faster`}`,t:1800,max:15,col:'#ffd166'},
+ {k:'cryst',n:tr('Crystal planet'),d:l=>`${Tr`Mutagen ${pct(.2*l)}`}`,t:2700,max:15,col:'#e0e6ff'},
+ {k:'giant',n:tr('Gas giant'),d:l=>`${Tr`All income ${pct(.01*l)}`}`,t:3600,max:30,col:'#c88bff'},
+ {k:'ring',n:tr('Ring world'),d:l=>`${Tr`Genes sequence ${pct(.05*l)} faster`}`,t:4500,max:20,col:'#7fd8ff'},
+ {k:'nebula',n:tr('Far nebula'),d:l=>`${Tr`DNA Echoes from extinction ${pct(.05*l)}`}`,t:5400,max:20,col:'#ff7ad9'}];
 export const PAN={pods:2,cost:1e6,costG:1.5,swing:.7,perfect:.06,good:.18};
 export const plLv=k=>L().pan.pl[k]||0;
 export const podCost=()=>PAN.cost*PAN.costG**(L().pan.sent||0);

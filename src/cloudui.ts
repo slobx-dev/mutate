@@ -1,4 +1,5 @@
 // Screens for cloud save and rankings. Logic lives in cloud.ts.
+import {t as tr,T as Tr} from './i18n';
 import * as C from './core';
 import * as K from './cloud';
 import * as ST from './stats';
@@ -31,7 +32,7 @@ let where:'c'|'w'='c',per:'w'|'a'='w',editing=false;
 
 /* menu rows (only when cloud is set up) */
 export function menuRows(){if(!K.enabled)return '';
- return `<button class="mrow" data-cl="rank">${POD()}<span>Rankings</span><b>${K.flag(K.cs.cc)}</b></button><button class="mrow" data-cl="cloud">${CLOUD()}<span>Cloud save</span><b>${K.isGoogle()?CHECK:'Off'}</b></button>`}
+ return `<button class="mrow" data-cl="rank">${POD()}<span>${Tr`Rankings`}</span><b>${K.flag(K.cs.cc)}</b></button><button class="mrow" data-cl="cloud">${CLOUD()}<span>${Tr`Cloud save`}</span><b>${K.isGoogle()?CHECK:tr('Off')}</b></button>`}
 /* this device already used Rankings or Cloud save (survives a full restart) */
 export const known=()=>K.enabled&&(!!K.cs.name||!!K.cs.cc||!!K.cs.lastUp||Object.keys(K.cs.posted||{}).length>0||K.isGoogle());
 export const saveNote=()=>!K.enabled?'progress saves on this device':K.isGoogle()?'saved on this device and in the cloud':'progress saves on this device';
@@ -39,42 +40,42 @@ export const saveNote=()=>!K.enabled?'progress saves on this device':K.isGoogle(
 /* ---------- rankings ---------- */
 function rankHTML(){const cs=K.cs,sc=K.scores();if(where=='c'&&!cs.cc)return countryHTML(true);
  const seg=(k,v,html)=>`<button class="${k==v?'on':''}" data-rk="${k}">${html}</button>`;
- return `<h2>${POD()} Rankings</h2>
+ return `<h2>${Tr`${POD()} Rankings`}</h2>
  <div class="rkseg">${seg('c',where,`<span class="fl">${K.flag(cs.cc)}</span>${esc(K.ccName(cs.cc))}`)}${seg('w',where,GLOBE+' World')}</div>
- <div class="rkseg sm">${`<button class="${per=='w'?'on':''}" data-rp="w">${CLOCK} This week</button><button class="${per=='a'?'on':''}" data-rp="a">${INF} All time</button>`}</div>
+ <div class="rkseg sm">${`<button class="${per=='w'?'on':''}" data-rp="w">${Tr`${CLOCK} This week`}</button><button class="${per=='a'?'on':''}" data-rp="a">${Tr`${INF} All time`}</button>`}</div>
  <div id="rkbody" class="rkbody"><div class="rkwait">…</div></div>
  <div class="rkme">${editing?`<input id="rkname" maxlength="20" value="${esc(cs.name)}"><button class="btn sm" data-cl="nameok">OK</button>`:
   `<span class="fl">${K.flag(cs.cc)}</span><b>${esc(cs.name)}</b><button class="ibtn" data-cl="name" aria-label="Change name">${PEN}</button><button class="ibtn" data-cl="ctry" aria-label="Change country">${GLOBE}</button><button class="ibtn ${cs.show?'':'off'}" data-cl="eye" aria-label="Show me in rankings">${cs.show?EYE:EYEOFF}</button>`}</div>
- <p class="odds">${per=='w'?`${CLOCK} New week in ${dur(K.weekEndsIn())} · top 10% earn a badge · you: <b>${num(sc.week)}</b>`:`Evolution score: <b>${num(sc.all)}</b> · eras, prestiges and best production`}${C.S.ach.dev?' · developer mode: not ranked':''}${cs.show?'':' · hidden from rankings'}</p>`}
+ <p class="odds">${per=='w'?`${Tr`${CLOCK} New week in ${dur(K.weekEndsIn())} · top 10% earn a badge · you:`} <b>${num(sc.week)}</b>`:`${Tr`Evolution score:`} <b>${num(sc.all)}</b> ${Tr`· eras, prestiges and best production`}`}${C.S.ach.dev?' · developer mode: not ranked':''}${cs.show?'':' · hidden from rankings'}</p>`}
 async function fillBoard(){const id=K.boardId(per,where),el=$('rkbody');if(!el)return;
  try{await K.post();const b=await K.board(id);if(!$('rkbody')||K.boardId(per,where)!=id)return;
   const me=K.user()?.uid,R=(r:K.Row,k:number)=>`<div class="rkr ${r.id==me?'me':''}"><b>${k}</b><span class="fl">${K.flag(r.c)}</span><span class="nm">${medal(r.b|0)}${esc(r.id==me?K.cs.name:r.n)}${r.d?`<small class="dp" title="${C.depthName(r.d)}">${C.roman(r.d)}</small>`:''}</span><i style="background:${ERA_COL[(r.e||1)-1]}" title="${ERA_NAME[(r.e||1)-1]}"></i><em>${num(r.s)}</em></div>`;
-  const rival=!b.row?`<div class="rival">${POD('#93c9c0')}<span>${K.cs.show?'Play a little to join this board':'You are hidden'}</span></div>`:
-   b.rank==1?`<div class="rival top">${POD()}<span><b>#1</b> of ${num(b.total)}! Hold the top spot</span></div>`:
-   `<div class="rival">${POD()}<span><b>#${b.rank}</b> of ${num(b.total)} · <b>${num((b.above?.s||0)-b.row.s+1)}</b> to pass ${esc(b.above?.n||'#'+(b.rank-1))}</span></div>`;
-  el.innerHTML=rival+(b.rows.length?`<div class="rkl">${b.rows.map((r,k)=>R(r,k+1)).join('')}${b.row&&b.rank>100?`<div class="rkgap">⋯</div>${R(b.row,b.rank)}`:''}</div>`:`<div class="rkwait">No one here yet. Be the first!</div>`);
+  const rival=!b.row?`<div class="rival">${POD('#93c9c0')}<span>${K.cs.show?tr('Play a little to join this board'):tr('You are hidden')}</span></div>`:
+   b.rank==1?`<div class="rival top">${POD()}<span><b>#1</b> ${Tr`of ${num(b.total)}! Hold the top spot`}</span></div>`:
+   `<div class="rival">${POD()}<span><b>#${b.rank}</b> ${Tr`of ${num(b.total)} ·`} <b>${num((b.above?.s||0)-b.row.s+1)}</b> ${Tr`to pass ${esc(b.above?.n||'#'+(b.rank-1))}`}</span></div>`;
+  el.innerHTML=rival+(b.rows.length?`<div class="rkl">${b.rows.map((r,k)=>R(r,k+1)).join('')}${b.row&&b.rank>100?`<div class="rkgap">⋯</div>${R(b.row,b.rank)}`:''}</div>`:`<div class="rkwait">${Tr`No one here yet. Be the first!`}</div>`);
   el.querySelector('.rkr.me')?.scrollIntoView({block:'center'})}
- catch(e){const x=$('rkbody');if(x)x.innerHTML=`<div class="rkwait">${CLOUD('#93c9c0')} Offline? Try again later.</div>`}}
+ catch(e){const x=$('rkbody');if(x)x.innerHTML=`<div class="rkwait">${Tr`${CLOUD('#93c9c0')} Offline? Try again later.`}</div>`}}
 export function openRank(){if(!K.enabled)return;ST.ev('rank_open');editing=false;H.msg(rankHTML());fillBoard()}
 function countryHTML(first=false){const cs=K.cs;
- return `<h2>${GLOBE} Your country</h2><p>${first?'Pick where you play from. You can change it later.':'Rankings by country'}</p>
+ return `<h2>${Tr`${GLOBE} Your country`}</h2><p>${first?tr('Pick where you play from. You can change it later.'):tr('Rankings by country')}</p>
  <select id="ccSel" class="ccsel"><option value="">…</option>${K.countries().map(([c,n])=>`<option value="${c}" ${c==cs.cc?'selected':''}>${K.flag(c)} ${esc(n)}</option>`).join('')}</select>
  <div style="margin-top:12px"><button class="btn" data-cl="ccok">OK</button></div>`}
 
 /* ---------- cloud save ---------- */
-function cloudHTML(){if(!K.isGoogle())return `<h2>${CLOUD()} Cloud save</h2>
- <div class="cloudart">${PHONE}${CLOUD()}${PHONE}</div><p>Keep your progress safe and play on any phone.</p>
- <button class="btn gbtn" data-cl="signin">${G} Sign in with Google</button>
- <p class="odds">Only your game is saved. Rankings show your game name, never your Google name.</p>`;
- return `<h2>${CLOUD()} Cloud save</h2>
- <div class="stats"><div>${CHECK} Saved<b>${ago(K.cs.lastUp)}</b></div><div>${G} Google<b class="em">${esc(K.email())}</b></div></div>
- <p class="odds">Saves by itself every few minutes and when you leave the game.</p>
- <div class="mgrid"><button class="btn sm" data-cl="upnow">${UPI} Save now</button><button class="btn ghost sm" data-cl="del">${TRASH} Delete cloud data</button></div>`}
+function cloudHTML(){if(!K.isGoogle())return `<h2>${Tr`${CLOUD()} Cloud save`}</h2>
+ <div class="cloudart">${PHONE}${CLOUD()}${PHONE}</div><p>${Tr`Keep your progress safe and play on any phone.`}</p>
+ <button class="btn gbtn" data-cl="signin">${Tr`${G} Sign in with Google`}</button>
+ <p class="odds">${Tr`Only your game is saved. Rankings show your game name, never your Google name.`}</p>`;
+ return `<h2>${Tr`${CLOUD()} Cloud save`}</h2>
+ <div class="stats"><div>${Tr`${CHECK} Saved`}<b>${ago(K.cs.lastUp)}</b></div><div>${Tr`${G} Google`}<b class="em">${esc(K.email())}</b></div></div>
+ <p class="odds">${Tr`Saves by itself every few minutes and when you leave the game.`}</p>
+ <div class="mgrid"><button class="btn sm" data-cl="upnow">${Tr`${UPI} Save now`}</button><button class="btn ghost sm" data-cl="del">${Tr`${TRASH} Delete cloud data`}</button></div>`}
 function pickHTML(c:K.Cloud){const s=C.S;
- return `<h2>${CLOUD()} Cloud save found</h2><p>Which game do you want to keep?</p>
+ return `<h2>${Tr`${CLOUD()} Cloud save found`}</h2><p>${Tr`Which game do you want to keep?`}</p>
  <div class="svpick"><button data-cl="load">${CLOUD()}<b style="color:${ERA_COL[(c.era||1)-1]}">${ERA_NAME[(c.era||1)-1]}</b><span>${ago(c.at)}</span><em>${POD()} ${num(c.sc)}</em></button>
- <button data-cl="keep">${PHONE}<b style="color:${ERA_COL[s.era-1]}">${ERA_NAME[s.era-1]}</b><span>This phone</span><em>${POD()} ${num(C.evoScore())}</em></button></div>
- <p class="odds">The other one is replaced.</p>`}
+ <button data-cl="keep">${PHONE}<b style="color:${ERA_COL[s.era-1]}">${ERA_NAME[s.era-1]}</b><span>${Tr`This phone`}</span><em>${POD()} ${num(C.evoScore())}</em></button></div>
+ <p class="odds">${Tr`The other one is replaced.`}</p>`}
 let pending:K.Cloud|null=null;
 function askPick(c:K.Cloud){pending=c;H.msg(pickHTML(c))}
 
@@ -88,13 +89,13 @@ async function act(a:string,el:any){
  if(a=='ctry'){H.msg(countryHTML());return}
  if(a=='ccok'){const v=$('ccSel')?.value;if(!v)return;K.setCountry(v);where='c';openRank();return}
  if(busy)return;
- if(a=='signin'){busy=true;el.disabled=true;(window as any).__extBusy?.(true);try{const c=await K.signIn();ST.ev('cloud_signin');if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>Cloud save on</b><span>Your game is safe</span></div>`)}}
-  catch(e:any){const m=String(e?.message||e);if(!/cancel/i.test(m))H.msg(`<h2>${CLOUD()} Cloud save</h2><p>Sign-in did not work. Check your connection and try again.</p><p class="odds">${esc(m.slice(0,120))}</p><button class="btn" data-cl="cloud">Back</button>`);else H.msg(cloudHTML())}
+ if(a=='signin'){busy=true;el.disabled=true;(window as any).__extBusy?.(true);try{const c=await K.signIn();ST.ev('cloud_signin');if(c)askPick(c);else{H.msg(cloudHTML());H.toast(`${CLOUD()}<div><b>${Tr`Cloud save on`}</b><span>${Tr`Your game is safe`}</span></div>`)}}
+  catch(e:any){const m=String(e?.message||e);if(!/cancel/i.test(m))H.msg(`<h2>${Tr`${CLOUD()} Cloud save`}</h2><p>${Tr`Sign-in did not work. Check your connection and try again.`}</p><p class="odds">${esc(m.slice(0,120))}</p><button class="btn" data-cl="cloud">${Tr`Back`}</button>`);else H.msg(cloudHTML())}
   finally{busy=false;(window as any).__extBusy?.(false)}return}
- if(a=='upnow'){busy=true;el.disabled=true;try{await K.upload(true);H.msg(cloudHTML())}catch(e){el.textContent='Offline'}finally{busy=false}return}
- if(a=='del'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tap again to delete';return}busy=true;el.disabled=true;
-  try{await K.deleteAll();H.msg(`<h2>${TRASH} Deleted</h2><p>Your cloud save, rankings and account are gone. The game on this phone stays.</p><button class="btn" data-a="close">OK</button>`)}
-  catch(e){H.msg(`<h2>${TRASH} Not deleted</h2><p>Check your connection and try again.</p><button class="btn" data-cl="cloud">Back</button>`)}finally{busy=false}return}
+ if(a=='upnow'){busy=true;el.disabled=true;try{await K.upload(true);H.msg(cloudHTML())}catch(e){el.textContent=tr('Offline')}finally{busy=false}return}
+ if(a=='del'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent=tr('Tap again to delete');return}busy=true;el.disabled=true;
+  try{await K.deleteAll();H.msg(`<h2>${Tr`${TRASH} Deleted`}</h2><p>${Tr`Your cloud save, rankings and account are gone. The game on this phone stays.`}</p><button class="btn" data-a="close">OK</button>`)}
+  catch(e){H.msg(`<h2>${Tr`${TRASH} Not deleted`}</h2><p>${Tr`Check your connection and try again.`}</p><button class="btn" data-cl="cloud">${Tr`Back`}</button>`)}finally{busy=false}return}
  if(a=='load'&&pending){K.applyCloud(pending);pending=null;H.save();location.reload();return}
  if(a=='keep'){pending=null;busy=true;try{await K.keepLocal()}catch(e){}finally{busy=false}H.msg(cloudHTML());return}
 }
@@ -111,10 +112,10 @@ export function init(h:any){H=h;if(!K.enabled)return;
  setTimeout(async()=>{try{await K.init();
    const c=await K.newerCloud();if(c){const tryAsk=()=>{if(H.modalOn())setTimeout(tryAsk,3000);else askPick(c)};tryAsk();return}
    const r=await K.checkReward().catch(()=>null);
-   if(r){const n=X.rankPrize(r.tier);H.save();ST.ev('rank_prize',{tier:r.tier});H.toast(`${medal(r.tier)}<div><b>${r.tier==3?'#1 last week!':r.tier==2?'Top 10 last week!':'Top 10% last week!'}</b><span>Badge + ${n} Echoes + ${r.tier}h of income</span></div>`)}
+   if(r){const n=X.rankPrize(r.tier);H.save();ST.ev('rank_prize',{tier:r.tier});H.toast(`${medal(r.tier)}<div><b>${r.tier==3?'#1 last week!':r.tier==2?tr('Top 10 last week!'):tr('Top 10% last week!')}</b><span>${Tr`Badge + ${n} Echoes + ${r.tier}h of income`}</span></div>`)}
    await K.post();
    if(K.cs.cc&&K.cs.show&&!C.S.ach.dev){const b=await K.board(K.boardId('w','c'));
-    if(b.row)H.toast(`${POD()}<div><b>#${b.rank} in ${esc(K.ccName(K.cs.cc))}</b><span>${b.rank==1?'Top of the week!':`${num((b.above?.s||0)-b.row.s+1)} to pass #${b.rank-1} · this week`}</span></div>`)}}
+    if(b.row)H.toast(`${POD()}<div><b>${Tr`#${b.rank} in ${esc(K.ccName(K.cs.cc))}`}</b><span>${b.rank==1?tr('Top of the week!'):`${Tr`${num((b.above?.s||0)-b.row.s+1)} to pass #${b.rank-1} · this week`}`}</span></div>`)}}
   catch(e){}},6000);
  setInterval(()=>{if(!document.hidden)K.post()},180000);
  setInterval(()=>{if(!document.hidden)K.upload().catch(()=>{})},300000);
