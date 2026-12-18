@@ -440,7 +440,7 @@ export function tick(dt){
  labUnlocks();labTick(dt);XH.tick(dt);
  if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
 export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
-  const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s,S.evoNeed));return v}
+  const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s*evoRate(),S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
 const A=(k,n,d,v,goal,g='')=>({k,n,d,v,goal,g});
