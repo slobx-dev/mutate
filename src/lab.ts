@@ -139,8 +139,15 @@ export function labTick(dt,rng=Math.random){const l=L();if(!l.on)return;fixBoard
  X.lab2Tick(dt,rng);
  const au=upLv('auto');if(au){l.as=(l.as||0)+dt;const p=autoP(au);while(l.as>=p){l.as-=p;stir(PACE.k/4)}}
  const sl=upLv('pip');if(sl){l.sl+=dt;const p=pipP(sl);while(l.sl>=p){l.sl-=p;if(!autoMerge()){l.sl=0;break}}}
- /* Auto merge (bought with Vials, can be switched off): a full dish merges every pair by itself */
- if(auto.all&&l.amOff!=1&&full()&&pairs())mergeAll()}
+ /* Auto merge (bought with Vials, can be switched off): every 2 seconds it merges the lowest pair, and a full dish merges every pair at once */
+ if(auto.all&&l.amOff!=1){l.am=(l.am||0)+dt;if(full()&&pairs()){mergeAll();l.am=0}else if(l.am>=AM_T){l.am=0;autoMerge()}}}
+export const AM_T=2;
+/* seconds until the dish is full if nobody touches it (Infinity: never, because Auto merge or the Auto pipette keeps it clear).
+   Counts the drip, the Auto stirrer and Mold already on the dish; new Mold can make it fill a little sooner */
+export function fullIn(){const l=L();if(!l.on||full()||upLv('pip')||(auto.all&&l.amOff!=1))return Infinity;
+ let free=0;l.board.forEach((v:number,i:number)=>{if(!(v>0)&&!moldAt(i))free++});
+ const au=upLv('auto'),speed=1+(au?PACE.k/4/autoP(au):0);
+ return(dripLeft()+(free-1)*LAB.drip/dripRate())/speed}
 export const auto={all:false};
 /* offline: the dish keeps dripping and growing, up to 12 hours */
 export function labOffline(sec){const l=L();if(!l.on)return 0;const c0=l.culTot,s=Math.min(sec,12*3600),st=5;for(let t=0;t<s;t+=st)labTick(Math.min(st,s-t));return l.culTot-c0}

@@ -16,6 +16,7 @@ import * as CU from './cloudui';
 import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
+import * as XP from './xtra';
 import * as PR from './prefs';
 PR.apply();
 if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
@@ -23,7 +24,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.41.0';
+export const VER='0.42.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -620,7 +621,7 @@ function conTick(){const s=S(),now=Date.now();if(s.era!=9||s.done9||modalOn()||n
  msg(`<h2>Contact!</h2><p>A signal from <b style="color:#ff7ad9">${C.ALIENS[conK]}</b>. What do you offer them?</p>
  <div class="muts"><div class="tnode"><div><b style="color:#6fe39a">Trade</b><br><span>Safe. Gain 45 seconds of Influence.</span></div><button class="btn sm" data-a="con_trade">Trade</button></div>
  <div class="tnode"><div><b style="color:#ffd166">Alliance</b><br><span>Costs ${fmt(C.allyCost())} Influence. ${Math.round(C.allyOdds()*100)}%: a new ally, Influence x2 forever. Otherwise the gift is lost.</span></div><button class="btn sm" data-a="con_ally" ${can?'':'disabled'}>${can?'Ally':'Too poor'}</button></div></div>`,true)}
-function conDone(ch){const r=C.contact(ch);if(!r.trade)toast(r.ok?`${H_ALLY}<div><b>Alliance formed!</b><span>Ally ${S().allies}/${C.ALLY_GOAL} · Influence x${2**S().allies} now</span></div>`:`${H_ALLY}<div><b>They declined</b><span>The Influence is gone. Next time: ${Math.round(C.allyOdds()*100)}% chance</span></div>`);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
+function conDone(ch){const r=C.contact(ch,dev.ally=='win'?()=>0:dev.ally=='lose'?()=>1:Math.random);if(!r.trade)toast(r.ok?`${H_ALLY}<div><b>Alliance formed!</b><span>Ally ${S().allies}/${C.ALLY_GOAL} · Influence x${2**S().allies} now</span></div>`:`${H_ALLY}<div><b>They declined</b><span>The Influence is gone. Next time: ${Math.round(C.allyOdds()*100)}% chance</span></div>`);const b=stage.getBoundingClientRect();$('mMsg').classList.remove('on');
  popAt(b.width/2-50,b.height/2,r.trade?'Trade! +'+fmt(r.v):r.ok?'New ally!':'They refused…',r.ok?'#6fe39a':'#ff4d6d',true);pulse=2;shopKey='';renderShop();hud();save();if(S().done9)setTimeout(()=>winN(9),1200)}
 const NOTE=`<svg class="i" viewBox="-12 -12 24 24" fill="currentColor"><path d="M-2 -10 L8 -12 V4 a3.5 3 0 1 1 -2 -2.6 V-7 L0 -5.6 V7 a3.5 3 0 1 1 -2 -2.6Z"/></svg>`;
 const SPK=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -4 H-4 L2 -9 V9 L-4 4 H-9Z" fill="currentColor"/><path d="M5 -4 a6 6 0 0 1 0 8 M8 -7 a10 10 0 0 1 0 14"/></svg>`;
@@ -810,32 +811,71 @@ function firstPresInfo(){if(modalOn())return;const s=S();for(let i=0;i<s.era;i++
 setInterval(firstPresInfo,2000);
 /* developer mode: tap the version line in the menu 5 times */
 let verTaps=0;
-const dev={on:false,speed:1};try{dev.on=localStorage.getItem('mutate_dev')=='1'}catch(e){}
-function devHTML(){return `<h2>Developer</h2><p>Test helpers. Not in the real game.</p>
- <div class="devgrid">${[1,10,100].map(x=>`<button class="btn ${dev.speed==x?'':'ghost'} sm" data-a="d_speed${x}">Speed x${x}</button>`).join('')}
- <button class="btn ghost sm" data-a="d_inc10">+10 min income</button><button class="btn ghost sm" data-a="d_inc60">+1 hour income</button>
- <button class="btn ghost sm" data-a="d_mut">Mutation ready</button><button class="btn ghost sm" data-a="d_cur">Currency x1000</button>
- <button class="btn ghost sm" data-a="d_goal">Finish era goal</button><button class="btn ghost sm" data-a="d_pts">+20 era points</button>
- <button class="btn ghost sm" data-a="d_echo">+10 Echoes</button><button class="btn ghost sm" data-a="d_gold">Golden cell now</button>
- <button class="btn ghost sm" data-a="d_dis">Disaster now</button><button class="btn ghost sm" data-a="d_rit">Ritual ready</button>
- <button class="btn ghost sm" data-a="d_lab">Lab: unlock + loot</button><button class="btn ghost sm" data-a="d_con">Alien contact now</button><button class="btn ghost sm" data-a="d_fos">+10 Fossils</button><button class="btn ghost sm" data-a="d_cpt">+10 Constants</button></div>
- <p class="odds">Speed: x${dev.speed}</p>`}
-function devAct(k){const s=S(),i=C.eraI();s.ach.dev=1;
+const dev={on:false,speed:1,ally:'' as ''|'win'|'lose',sec:'run'};try{dev.on=localStorage.getItem('mutate_dev')=='1'}catch(e){}
+/* Developer section: grouped test helpers. Using any of them marks the save as a test save (no ranking posts). */
+const DB=(k:string,t:string,on=false)=>`<button class="btn ${on?'':'ghost'} sm" data-a="d_${k}">${t}</button>`;
+const DSEC:[string,string][]=[['run','Run'],['eras','Eras'],['bang','Big Bang'],['money','Currencies'],['shop','Shop'],['ntf','Reminders']];
+function devHTML(){const s=S(),tabs=DSEC.map(([k,n])=>DB('sec_'+k,n,dev.sec==k)).join('');let b='';
+ if(dev.sec=='run')b=[1,10,100].map(x=>DB('speed'+x,'Speed x'+x,dev.speed==x)).join('')+DB('inc10','+10 min income')+DB('inc60','+1 hour income')+DB('mut','Mutation ready')+DB('cur','Currency x1000')+DB('goal','Finish era goal')+DB('pts','+20 era points')+DB('echo','+10 Echoes')+DB('gold','Golden cell now')+DB('dis','Disaster now')+DB('rit','Ritual ready')+DB('skip','Skip timers')+DB('lab','Lab: unlock + loot')+DB('dish','Fill Petri dish');
+ if(dev.sec=='eras')b=Array.from({length:C.NE},(_,k)=>DB('era'+(k+1),(k+1)+' '+ERA_NAME[k],s.era==k+1)).join('')+DB('deep','Beyond +1 level')+DB('con','Alien contact now')+DB('ally1','+1 ally')+DB('allywin','Next ally: works',dev.ally=='win')+DB('allylose','Next ally: fails',dev.ally=='lose')+DB('inf','Influence x1000');
+ if(dev.sec=='bang')b=DB('bb1','+1 Big Bang count')+DB('bb0','Big Bang count to 0')+DB('mass0','Mass extinction 0/'+C.BANG_MASS)+DB('mass1','Mass extinction +1')+DB('bangnow','Big Bang now')+DB('reroll','Free rule reroll')+DB('cpt','+10 Constants')+DB('fos','+10 Fossils')+DB('dm','+100 Dark Matter');
+ if(dev.sec=='money')b=DB('v100','+100 Vials')+DB('v1000','+1000 Vials')+DB('v0','Vials to 0')+DB('vad','Reset free Vial ads')+DB('fos','+10 Fossils')+DB('dm','+100 Dark Matter')+DB('cpt','+10 Constants')+DB('echo','+10 Echoes');
+ if(dev.sec=='shop')b=DB('vu0','Clear Vial unlocks')+DB('warp3','+3 Time warps')+DB('daily','Daily reward ready')+DB('resetbuy','Reset purchases');
+ if(dev.sec=='ntf')b=NF.supported()?DB('nlist','Show reminders')+DB('nlog','Last fired')+X_plan().map(n=>DB('nfire'+n.id,'Fire in 10 s: '+n.title)).join('')+DB('nexact','Exact timing settings'):'<p>Reminders only work on the phone.</p>';
+ const info=dev.sec=='bang'?`Big Bangs ${s.bigBangs||0} · Mass ${s.massExt||0}/${C.BANG_MASS} · rule ${s.rule||'none'}`:dev.sec=='money'?`Vials ${M.st.vials||0} · Fossils ${s.fossils||0} · DM ${Math.floor(s.dm||0)}`:dev.sec=='shop'?`Owned: ${Object.keys(M.st.owned).join(', ')||'nothing'}`:`Speed x${dev.speed}`;
+ return `<h2>Developer</h2><p>Test helpers. Not in the real game. Using them hides this save from rankings.</p><div class="devgrid">${tabs}</div><div class="devgrid">${b}</div><p class="odds">${info}</p>`}
+const X_plan=()=>XP.plan();
+const devF=(t:number)=>new Date(t).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+async function devAsync(k:string):Promise<boolean>{
+ if(k=='resetbuy'){msg(`<h2>Reset purchases?</h2><p>This consumes every Google Play purchase on this account (packs, skins, warps, bundles) so you can buy them again as a tester, and clears them from this save. Your Cloud save is not touched.</p><button class="btn" data-a="d_resetbuy2">Reset purchases</button><button class="btn ghost" data-a="d_sec_shop">Cancel</button>`);return true}
+ if(k=='resetbuy2'){msg('<h2>Resetting…</h2><p>Talking to Google Play.</p>',true);const r=await M.resetPurchases();syncAuto();applySkin();renderShop();hud();msg(`<h2>Purchases reset</h2><p>${r}</p><button class="btn" data-a="d_sec_shop">Back</button>`);return true}
+ if(k=='nlist'){const l=await NF.pending(),ex=await NF.exactOk(),pl=XP.plan();
+  msg(`<h2>Reminders</h2><p>Permission: <b>${NF.isGranted()?'on':'off'}</b> · Reminders: <b>${NF.on()?'on':'off'}</b> · Exact timing: <b>${ex?'on':'off, can be minutes late'}</b></p><p class="odds">If you left now:<br>${pl.map(n=>`${n.title}: <b>${devF(n.at)}</b> (in ${Math.round((n.at-Date.now())/60000)} min)${n.clk?' · alarm':''}`).join('<br>')||'nothing'}</p><p class="odds">Armed now (empty while the game is open):<br>${l.map(n=>`${n.title}: <b>${devF(n.at)}</b>`).join('<br>')||'none'}</p><button class="btn" data-a="d_sec_ntf">Back</button>`);return true}
+ if(k=='nlog'){const l=await NF.firedLog();
+  msg(`<h2>Last fired</h2><p class="odds">${l.slice().reverse().map(n=>`${n.title}: due ${n.at?devF(n.at):'?'}, rang ${devF(n.fired)}${n.at?` · <b>${Math.round((n.fired-n.at)/1000)} s late</b>`:''}${n.shown?'':' · not shown, game was open'}`).join('<br>')||'Nothing has rung yet.'}</p><button class="btn" data-a="d_sec_ntf">Back</button>`);return true}
+ if(k.startsWith('nfire')){const n=XP.plan().find(x=>x.id==+k.slice(5));if(n){const at=await NF.fire(n);toast(`${ic('clock','#9ef0ff')}<div><b>${at?'Rings at '+devF(at):'Could not set it'}</b><span>${at?'Shows even with the game open':'Turn on notifications first'}</span></div>`)}msg(devHTML());return true}
+ if(k=='nexact'){NF.askExact();return true}
+ return false}
+function devAct(k){if(k.startsWith('sec_')){dev.sec=k.slice(4);msg(devHTML());return}
+ const s=S(),i=C.eraI();s.ach.dev=1;
+ if(['resetbuy','resetbuy2','nlist','nlog','nexact'].includes(k)||k.startsWith('nfire')){devAsync(k);return}
  if(k.startsWith('speed'))dev.speed=+k.slice(5);
  if(k=='inc10'||k=='inc60'){const sec=k=='inc10'?600:3600;C.INC.forEach((f,j)=>{const v=f()*sec;if(v)C.gainE(j,v)})}
  if(k=='mut'){s.evo=s.evoNeed;s.evoReady=1}
  if(k=='cur'){const v=Math.max(1000,s[CUR[i]]*999);C.gainE(i,v)}
  if(k=='goal'){if(s.era==1){s.cells=C.GOAL;s.div=10;s.done=1;close();win();return}if(s.era==2){s.done2=1;close();win2();return}if(s.era==3){s.done3=1;close();win3();return}if(s.era==4){s.biome=5;s.done4=1;close();win4();return}if(s.era==5){for(const t of C.TECH)s.tech[t.k]=1;s.done5=1;close();win5();return}
   if(s.era==6)s.wonder=5;if(s.era==7)s.ai=5;if(s.era==8)s.dyson=C.DYSON;if(s.era==9)s.allies=C.ALLY_GOAL;if(s.era==10)s.cosmic=5;s[C.DONE[s.era-1]]=1;close();winN(s.era);return}
+ {const m=/^era(\d+)$/.exec(k);if(m){const n=+m[1];for(let e=0;e<n-1;e++)s[C.DONE[e]]=1;if(n>=10)s.depth=0;close();toEra(n);return}}
+ if(k=='deep'){if(s.era!=C.NE){s[C.DONE[C.NE-2]]=1;close();toEra(C.NE)}s.done10=1;s.cosmic=5;if(!C.bbOpen('beyond'))s.bigBangs=Math.max(s.bigBangs||0,(C.BB_UNLOCKS.find(u=>u.k=='beyond')||{n:3}).n);C.goDeeper();close();tab='e'+C.NE;renderShop();hud();save();return}
  if(k=='pts')s.pts[i]+=20;
  if(k=='echo')s.echoes+=10;
  if(k=='gold')goldAt=0;
  if(k=='dis'){disAt=0;close();return}
  if(k=='rit')s.ritualAt=0;
+ if(k=='skip'){s.ritualAt=0;goldAt=0;conAt=Math.min(conAt,Date.now()+3000);if(s.lab)s.lab.dt=LA.LAB.drip}
  if(k=='con'){conAt=0;close();return}
+ if(k=='ally1'){s.allies=Math.min(C.ALLY_GOAL,(s.allies||0)+1);if(s.allies>=C.ALLY_GOAL)s.done9=1}
+ if(k=='allywin')dev.ally=dev.ally=='win'?'':'win';
+ if(k=='allylose')dev.ally=dev.ally=='lose'?'':'lose';
+ if(k=='inf')s.inf=Math.max(1000,(s.inf||0)*1000,C.allyCost()*2);
  if(k=='fos')s.fossils+=10;
+ if(k=='dm')s.dm=(s.dm||0)+100;
  if(k=='lab'){s.resets[0]=Math.max(1,s.resets[0]);C.tick(0);const l=s.lab;l.cul+=1e4;l.culTot+=1e4;l.dna+=200;l.dnaTot+=200;s.ach.maxEra=Math.max(8,s.ach.maxEra);C.tick(0);l.cul+=2e7;l.amb.amber+=200;l.mut.mg+=300}
+ if(k=='dish'&&s.lab&&s.lab.on){const B=s.lab.board;for(let j=0;j<B.length;j++)if(!B[j]&&!LA.moldAt(j))B[j]=1+(j%3)}
  if(k=='cpt')s.cpts+=10;
+ if(k=='bb1')s.bigBangs=(s.bigBangs||0)+1;
+ if(k=='bb0')s.bigBangs=0;
+ if(k=='mass0')s.massExt=0;
+ if(k=='mass1')s.massExt=Math.min(C.BANG_MASS,(s.massExt||0)+1);
+ if(k=='reroll')s.ruleFree=(s.ruleFree||0)+1;
+ if(k=='bangnow'){for(let e=0;e<C.NE;e++)s[C.DONE[e]]=1;if(s.era!=C.NE)C.toEra(C.NE);s.cosmic=5;s.massExt=C.BANG_MASS;close();doBang();return}
+ if(k=='v100')M.addVials(100);
+ if(k=='v1000')M.addVials(1000);
+ if(k=='v0'){M.st.vials=0;M.saveSt()}
+ if(k=='vad'){M.st.vAd={d:'',n:0};M.saveSt()}
+ if(k=='vu0'){M.st.vu={};M.saveSt();syncAuto();applySkin()}
+ if(k=='warp3'){M.st.warps+=3;M.saveSt()}
+ if(k=='daily'){M.st.dDay='';M.saveSt()}
  shopKey='';renderShop();hud();save();msg(devHTML())}
 
 /* first-time guide: short pointers for a brand new player, one at a time */
