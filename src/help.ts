@@ -16,7 +16,7 @@ function bestBuy(){const s=S(),list=ERAS[s.era-1];let best:any=null,br=Infinity;
 export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[i]];
  /* once the era is complete, evolving is the goal, ahead of everything else, and a tap on the bar opens the era-complete pop-up again
     (closing that pop-up with X used to leave no clear way back to it) */
- if(s.era==1?s.cells>=C.GOAL:s[C.DONE[i]]){const nx=s.era==10?'Era 10 complete: tap for the Big Bang':s.era==3?'Era 3 complete: tap to evolve or go extinct':`Era ${s.era} complete: tap to evolve to ${ERA_NAME[s.era]}`;return{t:nx,pct:1,win:s.era,col:'#ffd166',icon:s.era==10?'bang':'up'}}
+ if(s.era==1?s.cells>=C.GOAL:s[C.DONE[i]]){const nx=s.era==10?(C.bangReady()?'Era 10 complete: tap for the Big Bang':`Era 10 complete · Mass extinctions ${s.massExt||0}/${C.BANG_MASS} for the Big Bang`):s.era==3?'Era 3 complete: tap to evolve or go extinct':`Era ${s.era} complete: tap to evolve to ${ERA_NAME[s.era]}`;return{t:nx,pct:1,win:s.era,col:'#ffd166',icon:s.era==10?'bang':'up'}}
  if(s.evoReady)return{t:'Mutate is ready: pick a card',pct:1,id:'mut',col:'#ff7a59',icon:'dna'};
  for(let k=s.era-1;k>=0;k--)if(H.goodTime(k))return{t:`${EP[k].n} now: ${UNIT[k]} ${x2(C.ptsM(k))} → ${x2(1+EP[k].per*(s.pts[k]+C.ptsGain(k)))}`,pct:1,id:'b_pres'+k,tab:k+1,col:'#9be37c',icon:'restart'};
  if(L.dishNeedsYou())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};
@@ -34,7 +34,7 @@ export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[
  if(s.era==7)return s.ai<5?g(`Build ${C.AI[s.ai]} · need ${fmt(C.aiCost())}`,C.aiCost(),'b_ai'):{t:'Evolve: Space',pct:1,id:'b_goal7',tab:7,col,icon:'up'};
  if(s.era==8)return s.dyson<C.DYSON?g(`Launch Dyson panel ${s.dyson+1} · need ${fmt(C.launchCost())}`,C.launchCost(),'b_launch'):{t:'Evolve: Galactic',pct:1,id:'b_goal8',tab:8,col,icon:'up'};
  if(s.era==9)return s.allies<C.ALLY_GOAL?(s.inf>=C.allyCost()?{t:`Ready for ally ${s.allies+1}/${C.ALLY_GOAL} · aliens call in ${mmss(H.conIn())}`,pct:1,id:'b_ally',tab:9,col,icon:'target'}:g(`Keep Influence for ally ${s.allies+1}/${C.ALLY_GOAL} · need ${fmt(C.allyCost())}`,C.allyCost(),'b_ally')):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
- return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:'Big Bang: a new universe',pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
+ return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:C.bangReady()?'Big Bang: a new universe':`Big Bang needs ${C.BANG_MASS} Mass extinctions · ${s.massExt||0}/${C.BANG_MASS}`,pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
 function stepGoal(i,st):Goal{const list=ERAS[i];const b=st.k=='b'?list.find(g=>C.lv(g)==0):st.k=='l'?list.reduce((m,g)=>C.lv(g)>C.lv(m)?g:m,list[0]):null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
 let gKey='',gText='',gAt=0;
 /* the bar pops in only when the goal itself changes. Numbers inside the same goal update quietly (no pop): right away for most goals,

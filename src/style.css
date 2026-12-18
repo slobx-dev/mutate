@@ -724,7 +724,7 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .modal .box{will-change:transform}
 /* first minutes: the shop shows only what the next step needs */
 #shop.e0 .buyrow,#shop.e0 .conn,#shop.e0 .steps,#shop.e0 .divide,#shop.e0 .tapbox,#shop.e0 .item.locked,
-#shop.e1 .buyrow,#shop.e1 .conn,#shop.e1 .steps,#shop.e1 .tapbox,#shop.e1 .item.locked{display:none}
+#shop.e1 .conn,#shop.e1 .steps,#shop.e1 .tapbox,#shop.e1 .item.locked{display:none}
 
 /* quest pills on the main screen: daily missions and the weekly challenge, each with its countdown */
 #quest{position:absolute;left:10px;top:44px;z-index:4;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
@@ -795,3 +795,9 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .spec.pick{border-color:#ffb84d;box-shadow:0 0 12px #ffb84d66}
 .spec.pick b::after{content:' · digging';color:#ffb84d;font-weight:600;font-size:11px}
 .spec.maxed small::after{content:' · max';opacity:.7}
+/* 0.37.1: upgrade cards in two short rows: rate, then small chips; tap for the full text */
+.item p[data-full]{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:1px;line-height:1.35;max-height:2.7em;overflow:hidden}
+.item p .r{color:var(--ink);font-weight:600}
+.item p .ch{white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
+.item p .ch svg{width:14px;height:14px;flex:none}
+#shop.e0 .qbar{display:none}

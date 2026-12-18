@@ -32,6 +32,8 @@ let where:'c'|'w'='c',per:'w'|'a'='w',editing=false;
 /* menu rows (only when cloud is set up) */
 export function menuRows(){if(!K.enabled)return '';
  return `<button class="mrow" data-cl="rank">${POD()}<span>Rankings</span><b>${K.flag(K.cs.cc)}</b></button><button class="mrow" data-cl="cloud">${CLOUD()}<span>Cloud save</span><b>${K.isGoogle()?CHECK:'Off'}</b></button>`}
+/* this device already used Rankings or Cloud save (survives a full restart) */
+export const known=()=>K.enabled&&(!!K.cs.name||!!K.cs.cc||!!K.cs.lastUp||Object.keys(K.cs.posted||{}).length>0||K.isGoogle());
 export const saveNote=()=>!K.enabled?'progress saves on this device':K.isGoogle()?'saved on this device and in the cloud':'progress saves on this device';
 
 /* ---------- rankings ---------- */
