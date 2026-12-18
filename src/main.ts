@@ -23,7 +23,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.40.0';
+export const VER='0.41.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -127,6 +127,7 @@ const presRow=i=>`<div class="item pres"><div class="ic"><svg width="34" height=
 const connRow=i=>`<div class="conn" id="conn_${i}"></div>`;
 const tapBox=()=>`<div class="tapbox"><h3>Tap upgrades <span id="tapinfo"></span></h3><div class="tapgrid">${C.TU.map((u,j)=>`<button class="tb" id="tb_${j}" data-tu="${j}"><b>${u.n}</b><span id="td_${j}"></span><em id="tc_${j}"></em></button>`).join('')}</div></div>`;
 const TABN=['Amoeba','Colony','Creature','Species','Tribe','Civ','Industry','Space','Galaxy','Cosmic'];
+const tabN=(i:number)=>i==9&&S().depth?C.depthName(S().depth):TABN[i];
 const PARTS=['amoeba parts','colony parts','organs','species traits','tribe skills','buildings','machines','space works','star works','mind parts'];
 const chips=(names,n,col)=>`<div class="chips">${names.map((b,k)=>`<span class="biome ${k<n?'done':k==n?'next':''}" style="${k<n?'background:'+col+'55':''}">${k<=n?b:'???'}</span>`).join('')}</div>`;
 const projRow=(id,title,desc,col)=>`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M-13 12 L0 -13 L13 12Z" fill="none" stroke="${col}" stroke-width="3"/><circle cy="4" r="4" fill="${col}"/></svg></div><div><h3>${title}</h3>${PAST?'':`<p>${desc}</p>`}</div><button class="buy" id="${id}"></button></div>`;
@@ -137,11 +138,12 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  const pres=i=>s.era>i&&s.run[i]>=EP[i].base*.3?presRow(i):'';
  const tb=n=>n==cur?tapBox():'';
  const qbtn=`<button class="qcyc" data-qc="1" aria-label="Buy amount, tap to change"><small>Buy</small>${mLabel(mode)}</button>`;
- if(s.era==1)return `<div class="shead qbar"><div class="tabs"><button data-t="e1" class="on" aria-label="${TABN[0]}" style="--c:${ERA_COL[0]}">${RI(0)}<span>${TABN[0]}</span></button></div>${qbtn}</div>`+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
+ if(s.era==1)return `<div class="shead qbar"><div class="tabs"><button data-t="e1" class="on" aria-label="${tabN(0)}" style="--c:${ERA_COL[0]}">${RI(0)}<span>${tabN(0)}</span></button></div>${qbtn}</div>`+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
  /* from era 2 on, the era tabs and the buy amount share one pinned bar: the amount is one button that cycles x1, x10, x100, Next, Max */
- const tabs=`<div class="shead"><div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div>${qbtn}</div>`;
+ const tabs=`<div class="shead"><div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${tabN(n-1)}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${tabN(n-1)}</span>`:''}</button>`).join('')}</div>${qbtn}</div>`;
  const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy <i id="abN" class="abn">${s.autoBuy?'spends '+abPct()+'%':'off'}</i></span><span class="abpct">${C.AUTOPCT.map(p=>`<button data-ap="${p}" class="${C.autoFrac()==p?'on':''}" aria-label="Spend ${p*100}%">${p*100}</button>`).join('')}</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
- const head=n=>tabs+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
+ const presAll=C.beyondOpen()?`<div class="item pres"><div class="ic">${ic('restart','#9be37c')}</div><div><h3>Reset every ready era</h3>${PAST?'':'<p>Runs each era reset that now gives at least x1.5 to its income.</p>'}</div><button class="buy" id="b_presall"></button></div>`:'';
+ const head=n=>tabs+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1])+presAll;
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
   const jobs=`<div class="jobs"><h3>Cell jobs</h3>${J.map(j=>`<div class="job"><div><b>${j[1]}</b><p id="jd_${j[0]}"></p></div><span class="pct" id="jp_${j[0]}"></span><button data-j="${j[0]}" data-s="-1" aria-label="Less ${j[1]}">&minus;</button><button data-j="${j[0]}" data-s="1" aria-label="More ${j[1]}">+</button></div>`).join('')}</div>`;
@@ -168,7 +170,8 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  if(tab=='e9'){const g=s.allies<C.ALLY_GOAL?`<div class="item goal" id="b_ally"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg></div><div><h3>Allies ${s.allies}/${C.ALLY_GOAL}</h3><p>Aliens call about every 2 min. Keep ${RI(8)} <b id="allyc"></b> Influence and tap Ally when they call (next call in <b id="allyt"></b>): ${Math.round(C.allyOdds()*100)}% they join, Influence x2 forever. ${C.ALLY_GOAL} allies finish the era.</p></div></div>`
    :goalRow('b_goal9','United galaxy','Every star speaks with one voice.','#ff7ad9');
   return head(9)+g+ritN(9)+pres(8)+tb(9)+rowsHTML(G9,9)}
- const c=s.cosmic<5?projRow('b_cos',C.COSMIC[s.cosmic],`Rewrite reality, step ${s.cosmic+1}/5. Entropy x1.5 each.${s.cosmic==4?' Then: Big Bang.':''}`,'#e6dcff'):goalRow('b_goal10','Big Bang','Start a new universe with new laws.','#e6dcff');
+ const d=s.depth||0,deep=C.canDeeper()?goalRow('b_deeper',C.depthName(d+1),`Go one era deeper. Entropy and its parts reset, the era runs 10% slower, and your next Big Bang gives +${Math.round(C.BEYOND.cp*100*(d+1))}% Cosmic points.`,'#b48cff'):'';
+ const c=s.cosmic<5?projRow('b_cos',C.COSMIC[s.cosmic],`Rewrite reality, step ${s.cosmic+1}/5. Entropy x1.5 each.${s.cosmic==4?(C.beyondOpen()?' Then: Big Bang or go deeper.':' Then: Big Bang.'):''}`,'#e6dcff')+(d&&C.bangReady()?goalRow('b_goal10','Big Bang','Start a new universe with new laws.','#e6dcff'):''):goalRow('b_goal10','Big Bang','Start a new universe with new laws.','#e6dcff')+deep;
  return head(10)+c+chips(C.COSMIC,s.cosmic,'#e6dcff')+ritN(10)+pres(9)+tb(10)+rowsHTML(G10,10);
 }
 let shopKey='';
@@ -213,6 +216,8 @@ function renderShop(){const s=S();
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
   if(s[d]){const ev=(d=='done2'&&s.era==2)||(d=='done3'&&s.era==3);gb.textContent=ev?'Evolve':'Done';gb.disabled=!ev;fill(gb,1,1)}else{gb.innerHTML=`${fmt(G)}${need(G,s[cur])}`;gb.disabled=s[cur]<G;fill(gb,G,s[cur])}}
  const bb=$('b_biome');if(bb){const c=C.biomeCost();bb.innerHTML=`${fmt(c)}${need(c,s.pop)}`;bb.disabled=s.pop<c;fill(bb,c,s.pop)}
+ const bd=$('b_deeper');if(bd&&!bd.dataset.sure){bd.innerHTML='Go deeper';fill(bd,1,1)}
+ const pa=$('b_presall');if(pa&&!pa.dataset.sure){const n=C.presAllList().length;pa.innerHTML=n?`Reset ${n}<small>${n==1?'era':'eras'}</small>`:'None<small>ready</small>';pa.disabled=!n;fill(pa,1,n?1:0)}
  const g4=$('b_goal4');if(g4){g4.textContent=s.era==4?'Evolve':'Done';g4.disabled=s.era!=4;fill(g4,1,1)}
  for(const t of C.TECH){const b=$('tc_'+t.k);if(!b)continue;b.innerHTML=s.done5&&t.k=='agri'?'Evolve':`${fmt(t.c)}${need(t.c,s.kno)}`;if(s.done5&&t.k=='agri'){b.disabled=s.era!=5;fill(b,1,1)}else if(!b.hasAttribute('data-lock')){b.disabled=!C.techUnlocked(C.TECH.indexOf(t))||s.kno<t.c;fill(b,t.c,s.kno)}}
  const pb2=(id,c,have,lbl?)=>{const b=$(id);if(!b)return;b.innerHTML=lbl||`${fmt(c)}${need(c,have)}`;b.disabled=!lbl&&have<c;fill(b,c,lbl?c:have)};
@@ -257,6 +262,9 @@ $('shop').addEventListener('click',e=>{const s=S();
  if(b.id=='b_launch'){const r=C.launch();if(r){const bb=stage.getBoundingClientRect();rocket(r.ok);popAt(bb.width/2-50,bb.height/2,r.ok?'Launch success!':'Rocket exploded!',r.ok?'#6fe39a':'#ff4d6d',true);if(s.done8)setTimeout(()=>winN(8),1200)}shopKey='';renderShop();hud();return}
  if(b.dataset.mod){if(C.buyMod(b.dataset.mod)){burst(C.MODS.find(m=>m.k==b.dataset.mod).n+'!')}shopKey='';renderShop();hud();return}
  const gm=/^b_goal(6|7|8|9|10)$/.exec(b.id);if(gm){winN(+gm[1]);return}
+ if(b.id=='b_deeper'){if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Tap again<small>to go deeper</small>';setTimeout(()=>{delete b.dataset.sure},3000);return}delete b.dataset.sure;goDeeper();return}
+ if(b.id=='b_presall'){if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Tap again<small>to reset</small>';setTimeout(()=>{delete b.dataset.sure},3000);return}
+  delete b.dataset.sure;const n=C.prestigeAll();if(n){ST.ev('era_prestige_all',{eras:n});kids=[];AU.sfx('prestige');burst(`${n} eras reset!`);F.sparksAt(b,'#9be37c',18,90);shopKey='';save();renderShop();hud()}return}
  if(b.id=='b_rit'){const r=C.ritual();if(r){const col=['#6fe39a','#5fb8ff','#c88bff','#ffd166'][r.k];burst(r.n+'!');$('ritd').innerHTML=`<b style="color:${col}">${r.n}</b>: ${r.d}`}renderShop();hud();return}
  if(b.dataset.tech){if(s.done5&&b.dataset.tech=='agri'){win5();return}if(C.buyTech(b.dataset.tech)){const t=C.TECH.find(x=>x.k==b.dataset.tech);burst(t.n+'!');if(s.done5)setTimeout(win5,900)}shopKey='';renderShop();hud();return}
  if(b.dataset.p!=null){const i=+b.dataset.p;if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Tap again<small>to reset</small>';setTimeout(()=>{delete b.dataset.sure},3000);return}
@@ -524,6 +532,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='massinfo')massInfo();
  if(a=='mass'){if(T(e).dataset.sure)doMass();else{T(e).dataset.sure=1;T(e).textContent='Tap again: wipe Echoes too'}}
  if(a=='win10')winN(10);
+ if(a=='deeper'){goDeeper();return}
  if(a=='bigbang'){if(!C.bangReady()){winN(10);return}if(T(e).dataset.sure)doBang();else{T(e).dataset.sure=1;T(e).textContent='Tap again: new universe'}}
  if(a=='fossils')msg(fossilHTML());
  if(a=='consts')msg(constHTML());
@@ -556,10 +565,13 @@ const WIN:any[]=[,,,,,
  ['Your star is wrapped in a Dyson sphere. The galaxy is waiting.','Rocket launches',s=>s.launches],
  ['The galaxy speaks with one voice. Only the mind itself is left to grow.','Contacts',s=>s.contacts],
  ['You rewrote reality. A Big Bang will start a new universe, with laws you choose.','Big Bangs',s=>s.bigBangs]];
+function goDeeper(){const d0=S().depth||0;if(!C.goDeeper())return;ST.ev('beyond',{depth:S().depth});AU.sfx('era');close();
+ F.banner(C.depthName(S().depth),d0?'Even deeper':'Beyond the Cosmic mind','#b48cff');kids=[];shopKey='';tab='e10';save();renderShop();hud()}
 function winN(n){save();const s=S(),w=WIN[n];const last=n==10;
- msg(`<h2>Era ${n} complete</h2><p>${w[0]}</p>
+ msg(`<h2>${last&&s.depth?C.depthName(s.depth):'Era '+n} complete</h2><p>${w[0]}</p>
  <div class="stats"><div>Era ${n} time<b>${tm(s[C.PLAY[n-1]])}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>${w[1]}<b>${w[2](s)}</b></div><div>${last?'Constants from Big Bang':XU.ECHO+' if extinct now'}<b style="color:#ffd166">+${last?C.cptsGain():C.echoGain()}</b></div></div>
- ${last?(C.bangReady()?`${bbLine(true)}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="bigbang">Big Bang</button></div>`:`<p>${ic('lock')} The Big Bang needs <b>${C.BANG_MASS} Mass extinctions</b> in this universe. You have done <b>${s.massExt||0}</b>. A Mass extinction now gives <b style="color:#e0c08a">+${C.fossilGain()}</b> ${ic('bones')}, and the next climb is faster.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="massinfo">${ic('bones')} Mass extinction</button></div>`):`<button class="btn" data-a="era${n+1}">Evolve: ${ERA_NAME[n]} era</button>`}`)}
+ ${last?(C.bangReady()?`${bbLine(true)}<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="bigbang">Big Bang</button></div>`:`<p>${ic('lock')} The Big Bang needs <b>${C.BANG_MASS} Mass extinctions</b> in this universe. You have done <b>${s.massExt||0}</b>. A Mass extinction now gives <b style="color:#e0c08a">+${C.fossilGain()}</b> ${ic('bones')}, and the next climb is faster.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="massinfo">${ic('bones')} Mass extinction</button></div>`):`<button class="btn" data-a="era${n+1}">Evolve: ${ERA_NAME[n]} era</button>`}
+ ${last&&C.canDeeper()?`<p style="margin-top:14px">${ic('globe','#b48cff')} Or go deeper to <b style="color:#b48cff">${C.depthName((s.depth||0)+1)}</b>: the Cosmic parts start over, 10% slower, and your next Big Bang gives <b>+${Math.round(C.BEYOND.cp*100*((s.depth||0)+1))}%</b> Cosmic points.</p><button class="btn ghost" data-a="deeper">Go deeper</button>`:''}`)}
 const win5=()=>winN(5);
 /* the era-complete pop-up for the current era. The goal bar opens it again if it was closed with X */
 function winFor(e:number){if(e==1)win();else if(e==2)win2();else if(e==3)win3();else if(e==4)win4();else winN(e)}
@@ -625,7 +637,7 @@ function whatsNew(){const list=WN.unseen();if(!list.length)return;if(wnNew){WN.m
   msg(`<h2>${ic('gift','#ffd166')} What's new</h2>${list.map(n=>`<div class="wnv">v${n.v}</div><div class="wnl">${n.items.map(i=>`<div>${ic(i[0],'#9ef0ff')}<span>${i[1]}</span></div>`).join('')}</div>`).join('')}<button class="btn" data-a="close">OK</button>`)},1500)}
 setTimeout(whatsNew,3000);
 function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);return `<h2>Your organism</h2>
- <div class="stats"><div>${ic('globe')} Era<b>${ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${XU.ECHO} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
+ <div class="stats"><div>${ic('globe')} Era<b>${C.eraI()==9?C.depthName(s.depth||0):ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${ic('clock')} Run<b>${tm(C.runTime())}</b></div><div>${ic('skull')} Extinctions<b>${s.extinctions}</b></div><div>${XU.ECHO} Echoes<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
  ${s.lifeMuts>0||vet()?XU.menuTiles():''}
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${ic('lock')} Next unlock: first Extinction`:s.massExt==0?`${ic('lock')} Next unlock: Industry era`:s.bigBangs==0?`${ic('lock')} Next unlock: Big Bang (finish Cosmic mind, Mass extinctions ${s.massExt||0}/${C.BANG_MASS})`:`${ic('bang')} Big Bangs: <b>${s.bigBangs}</b>${s.rule?` · Rule: <b style="color:${C.RULES.find(r=>r.k==s.rule)?.col}">${C.RULES.find(r=>r.k==s.rule)?.n}</b>`:''}${C.bbNext()?`<br>${ic('lock')} Big Bang ${C.bbNext()!.n} opens ${C.bbNext()!.name}${C.BB_BUILT.includes(C.bbNext()!.k)?'':' (coming in an update)'}`:''}`}</p>
  <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="stats">${ic('up','#9ef0ff')}<span>Stats</span><b>${tm(C.runTime())}</b></button><button class="mrow" data-a="settings">${ic('target','#c9d6ff')}<span>Settings</span><b></b></button>${C.dmOn()?`<button class="mrow" data-a="dark">${ic('globe','#b48cff')}<span>Dark Matter</span><b>${fmt(C.dmFree())}</b></button>`:''}<button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${vet()?CU.menuRows():''}</div>

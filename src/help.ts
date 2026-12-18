@@ -16,7 +16,7 @@ function bestBuy(){const s=S(),list=ERAS[s.era-1];let best:any=null,br=Infinity;
 export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[i]];
  /* once the era is complete, evolving is the goal, ahead of everything else, and a tap on the bar opens the era-complete pop-up again
     (closing that pop-up with X used to leave no clear way back to it) */
- if(s.era==1?s.cells>=C.GOAL:s[C.DONE[i]]){const nx=s.era==10?(C.bangReady()?'Era 10 complete: tap for the Big Bang':`Era 10 complete · Mass extinctions ${s.massExt||0}/${C.BANG_MASS} for the Big Bang`):s.era==3?'Era 3 complete: tap to evolve or go extinct':`Era ${s.era} complete: tap to evolve to ${ERA_NAME[s.era]}`;return{t:nx,pct:1,win:s.era,col:'#ffd166',icon:s.era==10?'bang':'up'}}
+ if(s.era==1?s.cells>=C.GOAL:s.era==10?C.era10Done():s[C.DONE[i]]){const e10=C.depthName(s.depth||0)+' complete';const nx=s.era==10?(C.bangReady()?e10+(C.canDeeper()?': Big Bang or go deeper':': tap for the Big Bang'):C.canDeeper()?e10+': tap to go deeper':`${e10} · Mass extinctions ${s.massExt||0}/${C.BANG_MASS} for the Big Bang`):s.era==3?'Era 3 complete: tap to evolve or go extinct':`Era ${s.era} complete: tap to evolve to ${ERA_NAME[s.era]}`;return{t:nx,pct:1,win:s.era,col:'#ffd166',icon:s.era==10?'bang':'up'}}
  if(s.evoReady)return{t:'Mutate is ready: pick a card',pct:1,id:'mut',col:'#ff7a59',icon:'dna'};
  for(let k=s.era-1;k>=0;k--)if(H.goodTime(k))return{t:`${EP[k].n} now: ${UNIT[k]} ${x2(C.ptsM(k))} → ${x2(1+EP[k].per*(s.pts[k]+C.ptsGain(k)))}`,pct:1,id:'b_pres'+k,tab:k+1,col:'#9be37c',icon:'restart'};
  if(L.dishNeedsYou())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};

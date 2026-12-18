@@ -87,7 +87,7 @@ export function addBoost(x:number,ms:number){const t=clock.now();boostSync();con
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
 export const PACE={k:4,e:[7.6,21,46,61,290,650,1200,500,260,380]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
-export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1]/(S.rule=='fast'&&S.era<=5?2:1);
+export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1]/(S.rule=='fast'&&S.era<=5?2:1)*(S.era>=NE?BEYOND.slow**(S.depth||0):1);
 export const clock={now:()=>Date.now()};
 
 /* helpers */
@@ -356,7 +356,24 @@ export const CONSTS=[
  {k:'luck',n:'Planck luck',d:'Epic and Mythic cards 50% more likely',max:3,c:l=>3+l*2},
  {k:'echo',n:'Memory of the void',d:'Each DNA Echo gives +5% more',max:5,c:l=>2+l},
  {k:'start',n:'Head start',d:'Every run starts in the Creature era',max:1,c:()=>8}];
-export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4)))):0;
+export const cptsGain=()=>S.done10?Math.max(3,Math.floor(3*Math.cbrt(S.entTotal/(LATE.c10B*LATE.c10M**4))*(1+BEYOND.cp*(S.depth||0)))):0;
+/* ===== Beyond eras (Big Bang 3): after Cosmic mind, go one era deeper. Each depth replays the Cosmic projects about 10% slower,
+   and every depth reached in this universe adds 3% to the Cosmic points of its Big Bang. Depth resets with the run. ===== */
+export const BEYOND={slow:1.1,cp:.03};
+const ROMAN=[['M',1000],['CM',900],['D',500],['CD',400],['C',100],['XC',90],['L',50],['XL',40],['X',10],['IX',9],['V',5],['IV',4],['I',1]] as const;
+export const roman=(n:number)=>{let r='';for(const [s,v] of ROMAN)while(n>=v){r+=s;n-=v}return r};
+export const depthName=(d:number)=>d>0?'Beyond '+roman(d):ERA_NAME[NE-1];
+export const beyondOpen=()=>bbOpen('beyond');
+export const era10Done=()=>!!S.done10&&S.cosmic>=5;
+export const canDeeper=()=>beyondOpen()&&S.era==NE&&era10Done();
+export function goDeeper(){if(!canDeeper())return false;const i=NE-1,g=prestige(i);
+ if(!g){S.run[i]=0;S[CUR[i]]=0;for(const gg of ERAS[i])S.lv[gg.id]=0}
+ S.cosmic=0;S.depth=(S.depth||0)+1;S[PLAY[NE-1]]=0;
+ if(S.depth>(S.ach.deep||0))S.ach.deep=S.depth;return true}
+/* buy max for era prestiges: every era where a reset now gives at least x1.5 to that era's income */
+export const presWorth=(i:number)=>{const g=ptsGain(i);return S.era>i&&g>=1&&(1+EP[i].per*(S.pts[i]+g))/ptsM(i)>=1.5};
+export const presAllList=()=>beyondOpen()?[...Array(NE).keys()].filter(presWorth):[];
+export function prestigeAll(){let n=0;for(const i of presAllList())if(prestige(i))n++;return n}
 export function buyConst(k){const c=CONSTS.find(x=>x.k==k);if(!c)return false;const l=S.consts[k]||0;if(l>=c.max||S.cpts-S.cSpent<c.c(l))return false;S.cSpent+=c.c(l);S.consts[k]=l+1;return true}
 /* ===== Big Bang unlocks: the n-th Big Bang ever opens one new system (each opens once, for good) ===== */
 export const BB_UNLOCKS=[
@@ -371,7 +388,7 @@ export const BB_UNLOCKS=[
  {n:9,k:'map',name:'Multiverse map',d:'Each Big Bang places a node, clusters give bonuses',easy:'Auto Big Bang'},
  {n:10,k:'collapse',name:'Multiverse collapse',d:'The tier above the Big Bang',easy:'Keeps the map and codex'}];
 /* built: the unlocks that exist in this version. The rest show as coming in an update */
-export const BB_BUILT=['rules','dark'];
+export const BB_BUILT=['rules','dark','beyond'];
 export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&(S.bigBangs||0)>=u.n};
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */

@@ -3,6 +3,10 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.41.0',items:[['globe','New after your 3rd Big Bang: Beyond eras. Finish Cosmic mind, then go deeper to Beyond I, II, III and on'],
+  ['up','Each depth replays the Cosmic parts about 10% slower and adds +3% Cosmic points to your next Big Bang'],
+  ['restart','Reset every ready era with one button, from your 3rd Big Bang'],
+  ['star','Rankings show how deep each player has gone']]},
  {v:'0.40.0',items:[['up','Speed of light now gives x1.5 per level, up to level 20. Points for levels above 20 come back to you'],
   ['star','Bigger numbers get names up to Vg (1e63) before switching to scientific form'],
   ['globe','New after your 2nd Big Bang: Dark Matter. It builds up in every era, even offline, and buys 3 endless upgrades'],

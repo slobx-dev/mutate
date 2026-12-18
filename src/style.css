@@ -564,6 +564,7 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .rkr:nth-child(1) b{color:#ffd166}.rkr:nth-child(2) b{color:#cfd8e6}.rkr:nth-child(3) b{color:#d08a4e}
 .rkr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:5px}
 .rkr i{width:10px;height:10px;border-radius:50%}
+.rkr .dp{color:#b48cff;font-size:11px;font-weight:800;flex:none}
 .rkr em{font-style:normal;font-family:'Lilita One',Nunito,sans-serif;color:var(--ink)}
 .rkr.me{background:#0e5d55;outline:2px solid var(--cell)}
 .rkgap{text-align:center;color:var(--dim);line-height:1}
