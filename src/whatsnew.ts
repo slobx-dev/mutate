@@ -3,6 +3,12 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.38.0',items:[['vial','New: Vials. Earn them from ads, mission chests, achievements and every reset'],
+  ['bolt','Spend Vials on time: x2 income for 1 hour, Time warps, doubled offline income'],
+  ['dna','Not happy with your mutation cards? Deal new ones for 3 Vials'],
+  ['lab','Petri auto merge: a full dish merges by itself, and you can switch it off'],
+  ['globe','Three new skins for Vials: Aurora, Coral and Obsidian'],
+  ['star','Vials only buy time and looks, never power']]},
  {v:'0.37.1',items:[['clock','Industry, Space, Galactic and Cosmic mind take longer, so each era feels like a real step'],['bang','The Big Bang now needs 2 Mass extinctions in the same universe. The menu and the era 10 pop-up show how many you have'],['target','Allies cost more Influence, so saving for an alliance matters'],['up','Upgrade cards fit in 2 rows with icons. Tap the second line for the full text'],['target','Buy amount button is back in the Amoeba era after a Big Bang or a restart'],['bolt','Auto tapper switched off no longer pulses or shows +0'],['trophy','Rankings and Cloud save stay in the menu after a restart']]},
  {v:'0.37.0',items:[['trophy','28 new late-game achievements: Big Bangs, mass extinctions, Echoes, constants, speed runs, the new symbionts and genes, deep Amber layers and a Completionist trophy'],['target','Galactic: the goal bar and Allies card explain alliances, with a countdown to the next alien call'],['bolt','After you tap Ally you see if it worked, and your chance for next time'],['up','Mass extinction pop-up: labels no longer overlap the text'],['star','Achievements that said Max out now show the level they need, since Lab rooms go higher']]},
  {v:'0.36.0',items:[['lab','Petri Dish: Starter strain now goes to Lv 30'],['lab','Microbiome: 2 new symbionts, Rotifer (more DNA Echoes) and Diatom (longer boosts), 2 new pairs, and higher max levels'],['dna','Genome: 3 new genes (Drip, Echo, Clock), higher max levels, and Gene mastery: every 25 gene levels, Codons +25%'],['skull','Amber Dig: tap a fossil to dig for it next. Every 25 layers, drills hit 25% harder. Fossils now go to Lv 20']]},

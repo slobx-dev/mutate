@@ -13,7 +13,7 @@ export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
 export const ADS_PER_DAY=Infinity; // no daily limit
 export const AD_BOOST_H=.25,AD_BOOST_MAX_H=2,WARP_H=4;
 
-export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string};
+export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string,vials?:number};
 /* Product IDs must match the in-app products made in the Play Console (Monetize > Products > In-app products).
    cons: consumable, the number of time warps it gives. grants: a bundle unlocks these items too. */
 export const PRODUCTS:Product[]=[
@@ -25,6 +25,10 @@ export const PRODUCTS:Product[]=[
  {id:'mutate_starter',n:'Starter pack',d:'3 Time warps + Golden skin',test:'€1.99'},
  {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:3},
  {id:'mutate_warp10',n:'10 Time warps',d:'4h each · save 25%',test:'€2.49',cons:10},
+ {id:'mutate_vials_150',n:'150 Vials',d:'A handful',test:'€0.99',vials:150},
+ {id:'mutate_vials_800',n:'800 Vials',d:'+7% extra',test:'€4.99',vials:800},
+ {id:'mutate_vials_1700',n:'1,700 Vials',d:'+15% extra',test:'€9.99',vials:1700,tag:'Popular'},
+ {id:'mutate_vials_3600',n:'3,600 Vials',d:'+20% extra',test:'€19.99',vials:3600,tag:'Best value'},
  {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
  {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'},
  {id:'skin_lava',n:'Lava skin',d:'Looks only',test:'€0.99',skin:'lava'},
@@ -50,10 +54,13 @@ export const SKINS:any={
  lava:{n:'Lava',f:'hue-rotate(-160deg) saturate(3) contrast(1.3)',pay:'skin_lava'},
  frost:{n:'Frost',f:'hue-rotate(20deg) saturate(.5) brightness(1.4)',pay:'skin_frost'},
  toxic:{n:'Toxic',f:'hue-rotate(-80deg) saturate(3) brightness(1.2)',pay:'skin_toxic'},
- prism:{n:'Prism',f:'saturate(1.6)',anim:1,pay:'skin_prism'}};
+ prism:{n:'Prism',f:'saturate(1.6)',anim:1,pay:'skin_prism'},
+ aurora:{n:'Aurora',f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
+ coral:{n:'Coral',f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
+ obsidian:{n:'Obsidian',f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1}};
 
 const KEY='mutate_store';
-export let st:any={owned:{},warps:0,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
+export let st:any={owned:{},warps:0,vials:0,vu:{},vAd:{d:'',n:0},vAch:-1,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
 function loadSt(){try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}}
 export function saveSt(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 export const owns=id=>!!st.owned[id];
@@ -61,7 +68,7 @@ export function applyPerks(){C.perks.x2=owns('mutate_supporter')?1:0;C.perks.luc
 const today=()=>new Date().toISOString().slice(0,10);
 export const adsLeft=()=>ADS_PER_DAY;
 export const supporter=()=>!!st.owned.mutate_supporter;
-export const ownsSkin=k=>{const s=SKINS[k];if(!s)return false;if(s.ok){try{return !!s.ok()}catch(e){return false}}return !!st.owned[s.pay]};
+export const ownsSkin=k=>{const s=SKINS[k];if(!s)return false;if(s.ok){try{return !!s.ok()}catch(e){return false}}if(s.vial)return !!(st.vu||{})['skin_'+k];return !!st.owned[s.pay]};
 export const price=p=>st.prices[p.id]||(NATIVE?'Buy':p.test);
 /* the price of the items a bundle unlocks, bought one by one (for the "save" label) */
 export const bundleWorth=p=>(p.grants||[]).reduce((a,id)=>a+parseFloat((PRODUCTS.find(x=>x.id==id)?.test||'0').replace(/[^0-9.]/g,'')),0);
@@ -145,22 +152,23 @@ async function finishAll(){for(const f of [...st.fin])await finish(f.tok,f.cons)
 /* Give the player what they bought. tok: the Google Play purchase token, so one purchase is never granted twice. */
 function grant(id,tok?:string){const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;
  if(tok){if(st.toks.includes(tok))return false;st.toks.push(tok);if(st.toks.length>60)st.toks=st.toks.slice(-60)}
- if(p.cons)st.warps+=p.cons;
+ if(p.vials){st.vials=(st.vials||0)+p.vials}
+ else if(p.cons)st.warps+=p.cons;
  else{if(id=='mutate_starter'&&!st.owned[id])st.warps+=3;st.owned[id]=1;for(const g of p.grants||[])st.owned[g]=1}
  delete st.pend[id];saveSt();applyPerks();return true}
 export const pending=()=>Object.keys(st.pend).filter(id=>Date.now()-st.pend[id]<7*864e5);
 
 /* Buy a product. In the browser this is a free test purchase. Returns 'ok', 'cancel', 'pending' or an error text. */
 export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return 'Unknown item';
- if(!p.cons&&st.owned[id])return 'Already owned';
+ if(!p.cons&&!p.vials&&st.owned[id])return 'Already owned';
  if(!NATIVE){grant(id);return 'ok'}
  try{const t:any=await bq(()=>NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:false,autoAcknowledgePurchases:false}));
-  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!p.cons);return 'ok'}
+  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!(p.cons||p.vials));return 'ok'}
   st.pend[id]=Date.now();saveSt();return 'pending'}
  catch(e:any){const m=String(e?.message||e);
   if(/pending/i.test(m)){st.pend[id]=Date.now();saveSt();return 'pending'}
   if(/cancel/i.test(m))return 'cancel';
-  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons?'ok':m}
+  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons||p.vials?'ok':m}
   if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return 'Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.';
   if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return 'This item is not available yet. Try again later.';
   return m}}
@@ -174,8 +182,26 @@ export async function restore(quiet=false):Promise<number>{if(!NATIVE||checking)
   for(const t of purchases as any[]){const p=PRODUCTS.find(x=>x.id==t.productIdentifier);if(!p)continue;
    if(t.purchaseState&&t.purchaseState!='1'){st.pend[p.id]=st.pend[p.id]||Date.now();continue}
    const tok=t.purchaseToken||t.transactionId;
-   if(p.cons){if(grant(p.id,tok))n++;if(tok)await finish(tok,true)}
+   if(p.cons||p.vials){if(grant(p.id,tok))n++;if(tok)await finish(tok,true)}
    else{const had=st.owned[p.id]&&(p.grants||[]).every(g=>st.owned[g]);if(!had){grant(p.id,tok);n++}
     if(tok&&t.isAcknowledged!==true)await finish(tok,false)}}
   saveSt();applyPerks()}catch(e){}
  checking=false;return n}
+
+/* ---------- Vials: a soft currency that never buys power. Bought in packs or earned by playing.
+   Free Vials are about 20 to 30% of the smallest pack per week for an active player. ---------- */
+export const VIAL={ad:1,adDay:2,chest:1,ext:1,mass:3,bang:10,achEvery:10};
+/* what Vials buy: convenience and looks only */
+export const VSHOP={reroll:3,offx2:5,boost1h:10,warp:40,automerge:250,skin:120};
+export const vials=()=>st.vials||0;
+export function addVials(n:number){if(!(n>0))return 0;st.vials=(st.vials||0)+n;saveSt();return n}
+export function spendVials(n:number){if((st.vials||0)<n)return false;st.vials-=n;saveSt();return true}
+export const vUnlocked=(k:string)=>!!(st.vu||{})[k];
+export function vUnlock(k:string,cost:number){if(vUnlocked(k)||!spendVials(cost))return false;(st.vu||(st.vu={}))[k]=1;saveSt();return true}
+/* Vials from watching an ad: a few a day */
+export const vAdLeft=()=>{const d=today();if(!st.vAd||st.vAd.d!=d)st.vAd={d,n:0};return Math.max(0,VIAL.adDay-st.vAd.n)};
+export function vAdTake(){if(!vAdLeft())return 0;st.vAd.n++;return addVials(VIAL.ad)}
+/* 1 Vial for every 10 achievements (counted once, also for achievements earned before Vials existed) */
+export function vAchCheck(n:number){const m=Math.floor(n/VIAL.achEvery);if(st.vAch<0){st.vAch=0}if(m>st.vAch){const g=m-st.vAch;st.vAch=m;addVials(g);return g}return 0}
+/* only shown once Google Play knows the product, so packs stay hidden until they exist in the Play Console */
+export const packOn=(p:Product)=>!NATIVE||!!st.prices[p.id];
