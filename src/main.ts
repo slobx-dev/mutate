@@ -22,7 +22,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.35.1';
+export const VER='0.35.2';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -129,6 +129,7 @@ const TABN=['Amoeba','Colony','Creature','Species','Tribe','Civ','Industry','Spa
 const PARTS=['amoeba parts','colony parts','organs','species traits','tribe skills','buildings','machines','space works','star works','mind parts'];
 const chips=(names,n,col)=>`<div class="chips">${names.map((b,k)=>`<span class="biome ${k<n?'done':k==n?'next':''}" style="${k<n?'background:'+col+'55':''}">${k<=n?b:'???'}</span>`).join('')}</div>`;
 const projRow=(id,title,desc,col)=>`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><path d="M-13 12 L0 -13 L13 12Z" fill="none" stroke="${col}" stroke-width="3"/><circle cy="4" r="4" fill="${col}"/></svg></div><div><h3>${title}</h3>${PAST?'':`<p>${desc}</p>`}</div><button class="buy" id="${id}"></button></div>`;
+const QM:any[]=[1,10,100,'next','max'],mLabel=m=>m=='max'?'Max':m=='next'?'Next':'x'+m;
 function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  const modes=`<div class="buyrow">${[1,10,100,'next','max'].map(m=>`<button data-m="${m}" class="${m==mode?'on':''}">${m=='max'?'Max':m=='next'?'Next':'x'+m}</button>`).join('')}</div>`;
  const divide=`<div class="item divide"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><circle cx="-6" r="8" fill="#ff7a59"/><circle cx="6" r="8" fill="#ff9b7d"/></svg></div>
@@ -136,9 +137,10 @@ function shopHTML(){const s=S(),cur=s.era;PAST=+tab.slice(1)<cur;
  const pres=i=>s.era>i&&s.run[i]>=EP[i].base*.3?presRow(i):'';
  const tb=n=>n==cur?tapBox():'';
  if(s.era==1)return modes+connRow(0)+HP.stepsHTML(0)+divide+pres(0)+tapBox()+rowsHTML(G1,1);
- const tabs=`<div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div>`;
+ /* from era 2 on, the era tabs and the buy amount share one pinned bar: the amount is one button that cycles x1, x10, x100, Next, Max */
+ const tabs=`<div class="shead"><div class="tabs">${[...Array(cur)].map((_,k)=>cur-k).map(n=>`<button data-t="e${n}" class="${tab=='e'+n?'on':''}" aria-label="${TABN[n-1]}" style="--c:${ERA_COL[n-1]}">${RI(n-1)}${tab=='e'+n?`<span>${TABN[n-1]}</span>`:''}</button>`).join('')}</div><button class="qcyc" data-qc="1" aria-label="Buy amount, tap to change"><small>Buy</small>${mLabel(mode)}</button></div>`;
  const auto=(n,what)=>n<cur?`<div class="toggle"><span>${ic('auto')} Auto-buy <i id="abN" class="abn">${s.autoBuy?'spends '+abPct()+'%':'off'}</i></span><span class="abpct">${C.AUTOPCT.map(p=>`<button data-ap="${p}" class="${C.autoFrac()==p?'on':''}" aria-label="Spend ${p*100}%">${p*100}</button>`).join('')}</span><button id="ab" class="${s.autoBuy?'on':''}">${s.autoBuy?'On':'Off'}</button></div>`:'';
- const head=n=>tabs+modes+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
+ const head=n=>tabs+connRow(n-1)+HP.stepsHTML(n-1)+auto(n,PARTS[n-1]);
  if(tab=='e1')return head(1)+divide+pres(0)+rowsHTML(G1,1);
  if(tab=='e2'){const J=[['f','Feeders'],['m','Movers'],['d','Defenders']];
   const jobs=`<div class="jobs"><h3>Cell jobs</h3>${J.map(j=>`<div class="job"><div><b>${j[1]}</b><p id="jd_${j[0]}"></p></div><span class="pct" id="jp_${j[0]}"></span><button data-j="${j[0]}" data-s="-1" aria-label="Less ${j[1]}">&minus;</button><button data-j="${j[0]}" data-s="1" aria-label="More ${j[1]}">+</button></div>`).join('')}</div>`;
@@ -209,7 +211,7 @@ function renderShop(){const s=S();
   if(s[d]){const ev=(d=='done2'&&s.era==2)||(d=='done3'&&s.era==3);gb.textContent=ev?'Evolve':'Done';gb.disabled=!ev;fill(gb,1,1)}else{gb.innerHTML=`${fmt(G)}${need(G,s[cur])}`;gb.disabled=s[cur]<G;fill(gb,G,s[cur])}}
  const bb=$('b_biome');if(bb){const c=C.biomeCost();bb.innerHTML=`${fmt(c)}${need(c,s.pop)}`;bb.disabled=s.pop<c;fill(bb,c,s.pop)}
  const g4=$('b_goal4');if(g4){g4.textContent=s.era==4?'Evolve':'Done';g4.disabled=s.era!=4;fill(g4,1,1)}
- for(const t of C.TECH){const b=$('tc_'+t.k);if(!b)continue;b.innerHTML=s.done5&&t.k=='agri'?'Evolve':`${fmt(t.c)}${need(t.c,s.kno)}`;if(!b.hasAttribute('data-lock')){b.disabled=!C.techUnlocked(C.TECH.indexOf(t))||s.kno<t.c;fill(b,t.c,s.kno)}}
+ for(const t of C.TECH){const b=$('tc_'+t.k);if(!b)continue;b.innerHTML=s.done5&&t.k=='agri'?'Evolve':`${fmt(t.c)}${need(t.c,s.kno)}`;if(s.done5&&t.k=='agri'){b.disabled=s.era!=5;fill(b,1,1)}else if(!b.hasAttribute('data-lock')){b.disabled=!C.techUnlocked(C.TECH.indexOf(t))||s.kno<t.c;fill(b,t.c,s.kno)}}
  const pb2=(id,c,have,lbl?)=>{const b=$(id);if(!b)return;b.innerHTML=lbl||`${fmt(c)}${need(c,have)}`;b.disabled=!lbl&&have<c;fill(b,c,lbl?c:have)};
  if($('b_wonder'))pb2('b_wonder',C.wonderCost(),s.gold);if($('b_ai'))pb2('b_ai',C.aiCost(),s.data);if($('b_launch'))pb2('b_launch',C.launchCost(),s.star);if($('b_cos'))pb2('b_cos',C.cosmicCost(),s.ent);
  if($('allyc'))$('allyc').textContent=fmt(C.allyCost());
@@ -235,6 +237,7 @@ function renderShop(){const s=S();
 $('shop').addEventListener('click',e=>{const s=S();
  const cn=T(e).closest('.conn');if(cn){msg(HP.breakdown(+cn.id.slice(5)));return}
  const m=T(e).closest('[data-m]');if(m){mode=isNaN(m.dataset.m)?m.dataset.m:+m.dataset.m;renderShop();return}
+ if(T(e).closest('[data-qc]')){const i=QM.indexOf(mode);mode=QM[(i+1)%QM.length];AU.sfx('buy');renderShop();return}
  const t=T(e).closest('[data-t]');if(t){const sh=$('shop');tabY[tab]=sh.scrollTop;tab=t.dataset.t;renderShop();sh.scrollTop=tabY[tab]||0;return}
  const ap=T(e).closest('[data-ap]');if(ap){s.autoPct=+ap.dataset.ap;renderShop();save();return}
  if(T(e).closest('#ab')){s.autoBuy=s.autoBuy?0:1;renderShop();return}
@@ -536,6 +539,8 @@ function winN(n){save();const s=S(),w=WIN[n];const last=n==10;
  <div class="stats"><div>Era ${n} time<b>${tm(s[C.PLAY[n-1]])}</b></div><div>Run time<b>${tm(C.runTime())}</b></div><div>${w[1]}<b>${w[2](s)}</b></div><div>${last?'Constants from Big Bang':XU.ECHO+' if extinct now'}<b style="color:#ffd166">+${last?C.cptsGain():C.echoGain()}</b></div></div>
  ${last?`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not yet</button><button class="btn" data-a="bigbang">Big Bang</button></div>`:`<button class="btn" data-a="era${n+1}">Evolve: ${ERA_NAME[n]} era</button>`}`)}
 const win5=()=>winN(5);
+/* the era-complete pop-up for the current era. The goal bar opens it again if it was closed with X */
+function winFor(e:number){if(e==1)win();else if(e==2)win2();else if(e==3)win3();else if(e==4)win4();else winN(e)}
 /* age path choice (era 6) */
 function pathPick(){msg(`<h2>Choose your age</h2><p>How will your civilization grow? This lasts for the rest of this run.</p>
  <div class="muts">${C.PATHS.map(p=>`<div class="tnode"><div><b style="color:${p.col}">${p.n}</b><br><span>${p.d}</span></div><button class="btn sm" data-path="${p.k}">Choose</button></div>`).join('')}</div>`,true)}
@@ -790,6 +795,6 @@ LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});
 XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny});
 CU.init({ic,msg,save,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
-HP.init({ic,RI,msg,modalOn,setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});
+HP.init({ic,RI,msg,modalOn,winFor,setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});
 
 ST.prop('max_era',S().ach.maxEra);ST.prop('extinctions',S().extinctions||0);

@@ -10,10 +10,13 @@ const x2=v=>'x'+(v>=100?fmt(v):v>=10?v.toFixed(1):v.toFixed(2));
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 
 /* ===== 1. Goal bar: the single best next step ===== */
-type Goal={t:string,pct:number,id?:string,tab?:number,col?:string,icon?:string};
+type Goal={t:string,pct:number,id?:string,tab?:number,col?:string,icon?:string,win?:number};
 function bestBuy(){const s=S(),list=ERAS[s.era-1];let best:any=null,br=Infinity;
  list.forEach((g,i)=>{if(!C.unlockedFor(list,i))return;const l=C.lv(g),c=g.c*1.15**l;const gain=g.p*C.mile(l+1)*(l+1)-g.p*C.mile(l)*l;const r=c/Math.max(1e-9,gain);if(r<br){br=r;best=g}});return best}
 export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[i]];
+ /* once the era is complete, evolving is the goal, ahead of everything else, and a tap on the bar opens the era-complete pop-up again
+    (closing that pop-up with X used to leave no clear way back to it) */
+ if(s.era==1?s.cells>=C.GOAL:s[C.DONE[i]]){const nx=s.era==10?'Era 10 complete: tap for the Big Bang':s.era==3?'Era 3 complete: tap to evolve or go extinct':`Era ${s.era} complete: tap to evolve to ${ERA_NAME[s.era]}`;return{t:nx,pct:1,win:s.era,col:'#ffd166',icon:s.era==10?'bang':'up'}}
  if(s.evoReady)return{t:'Mutate is ready: pick a card',pct:1,id:'mut',col:'#ff7a59',icon:'dna'};
  for(let k=s.era-1;k>=0;k--)if(H.goodTime(k))return{t:`${EP[k].n} now: ${UNIT[k]} ${x2(C.ptsM(k))} → ${x2(1+EP[k].per*(s.pts[k]+C.ptsGain(k)))}`,pct:1,id:'b_pres'+k,tab:k+1,col:'#9be37c',icon:'restart'};
  if(L.dishNeedsYou())return{t:'Petri dish is full: merge strains',pct:1,id:'labTab',col:'#9ef0ff',icon:'lab'};
@@ -39,10 +42,10 @@ let gKey='',gText='',gAt=0;
 export const goalKey=(g:Goal)=>g.t.replace(/\d[\d.,]*\s?[A-Za-z]{0,2}\b/g,'#')+'|'+(g.icon||'')+'|'+(g.id||'');
 function goalTick(){const el=$('goalbar');if(!el)return;if(H.guideOn()){el.style.display='none';return}el.style.display='flex';
  const g=nextGoal();const k=goalKey(g),now=Date.now();
- if(k!==gKey){gKey=k;gText=g.t;gAt=now;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';F.play(el,'newgoal')}
+ if(k!==gKey){gKey=k;gText=g.t;gAt=now;el.innerHTML=`${H.ic(g.icon||'target',g.col)}<span>${g.t}</span><i></i>`;el.dataset.id=g.id||'';el.dataset.tab=g.tab||'';el.dataset.win=g.win?String(g.win):'';F.play(el,'newgoal')}
  else if(g.t!==gText&&(g.icon!='restart'||now-gAt>=30000)){gText=g.t;gAt=now;const sp=el.querySelector('span');if(sp)sp.textContent=g.t}
  el.style.setProperty('--p',(g.pct*100).toFixed(1)+'%');el.style.setProperty('--c',g.col||'#7cf2c4')}
-function goGoal(){const el=$('goalbar'),id=el.dataset.id,t=+el.dataset.tab;if(t&&t!=+H.tab().slice(1)&&S().era>1){H.setTab(t)}
+function goGoal(){const el=$('goalbar');if(el.dataset.win){if(!H.modalOn())H.winFor(+el.dataset.win);return}const id=el.dataset.id,t=+el.dataset.tab;if(t&&t!=+H.tab().slice(1)&&S().era>1){H.setTab(t)}
  setTimeout(()=>{const target=id&&$(id);if(!target)return;if(id=='labTab'){target.click();return}target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('hl');setTimeout(()=>target.classList.remove('hl'),2400)},60)}
 
 /* ===== 2. Era steps card ===== */

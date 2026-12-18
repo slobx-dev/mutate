@@ -531,7 +531,10 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 @keyframes abp{0%{box-shadow:0 0 0 0 #ffd166aa}100%{box-shadow:0 0 0 8px #ffd16600}}
 .tabs button.abp{animation:abp .8s ease-out}
 /* the era tabs stay pinned at the top of the list while you scroll */
-#shop>.tabs{position:sticky;top:0;z-index:6;margin:0 -12px;padding:8px 16px 0;background:#021619;box-shadow:0 6px 8px -6px #0008}
+#shop>.shead{position:sticky;top:0;z-index:6;margin:0 -12px;padding:8px 12px 0 16px;background:#021619;box-shadow:0 6px 8px -6px #0008;display:flex;align-items:flex-end;gap:6px}
+#shop>.shead>.tabs{flex:1;min-width:0;padding:0}
+.qcyc{flex:none;height:40px;min-width:62px;margin-bottom:2px;border-radius:12px;background:var(--cell);color:#03302a;font-family:'Lilita One',Nunito,sans-serif;font-size:17px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 8px}
+.qcyc small{font-family:Nunito,sans-serif;font-size:10px;font-weight:700;opacity:.75}
 .symt{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#ff9bd2;background:#ff9bd222;border-radius:99px;padding:1px 8px;margin:2px 0}
 .symt .i{width:12px;height:12px}
 .skgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
