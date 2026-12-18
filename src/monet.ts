@@ -1,5 +1,6 @@
 // Ads and Google Play purchases. On a phone it uses AdMob and Google Play Billing.
 // In the browser it runs in test mode: fake ads and free test purchases.
+import {t as tr,T as Tr} from './i18n';
 import {Capacitor} from '@capacitor/core';
 import {AdMob,AdmobConsentStatus,RewardAdPluginEvents} from '@capacitor-community/admob';
 import {NativePurchases,PURCHASE_TYPE} from '@capgo/native-purchases';
@@ -17,47 +18,47 @@ export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:
 /* Product IDs must match the in-app products made in the Play Console (Monetize > Products > In-app products).
    cons: consumable, the number of time warps it gives. grants: a bundle unlocks these items too. */
 export const PRODUCTS:Product[]=[
- {id:'mutate_pro',n:'Pro bundle',d:'Supporter + Lucky + Offline',test:'€7.99',grants:['mutate_supporter','mutate_lucky','mutate_offline'],tag:'Best value'},
- {id:'mutate_supporter',n:'Supporter pack',d:'x2 income · no ads needed',test:'€4.99',tag:'Popular'},
- {id:'mutate_lucky',n:'Lucky DNA',d:'Epic & Mythic x2 as likely',test:'€2.99'},
- {id:'mutate_offline',n:'Offline pro',d:'100% offline income · 24h',test:'€2.99'},
- {id:'mutate_auto',n:'Auto-tapper',d:'+10 taps/sec in every era',test:'€2.99'},
- {id:'mutate_starter',n:'Starter pack',d:'3 Time warps + Golden skin',test:'€1.99'},
+ {id:'mutate_pro',n:tr('Pro bundle'),d:tr('Supporter + Lucky + Offline'),test:'€7.99',grants:['mutate_supporter','mutate_lucky','mutate_offline'],tag:tr('Best value')},
+ {id:'mutate_supporter',n:tr('Supporter pack'),d:'x2 income · no ads needed',test:'€4.99',tag:tr('Popular')},
+ {id:'mutate_lucky',n:tr('Lucky DNA'),d:tr('Epic & Mythic x2 as likely'),test:'€2.99'},
+ {id:'mutate_offline',n:tr('Offline pro'),d:'100% offline income · 24h',test:'€2.99'},
+ {id:'mutate_auto',n:tr('Auto-tapper'),d:tr('+10 taps/sec in every era'),test:'€2.99'},
+ {id:'mutate_starter',n:tr('Starter pack'),d:'3 Time warps + Golden skin',test:'€1.99'},
  {id:'mutate_warp3',n:'3 Time warps',d:'4h of income each',test:'€0.99',cons:3},
  {id:'mutate_warp10',n:'10 Time warps',d:'4h each · save 25%',test:'€2.49',cons:10},
- {id:'mutate_vials_150',n:'150 Vials',d:'A handful',test:'€0.99',vials:150},
- {id:'mutate_vials_800',n:'800 Vials',d:'+7% extra',test:'€4.99',vials:800},
- {id:'mutate_vials_1700',n:'1,700 Vials',d:'+13% extra',test:'€9.99',vials:1700,tag:'Popular'},
- {id:'mutate_vials_3600',n:'3,600 Vials',d:'+20% extra',test:'€19.99',vials:3600,tag:'Best value'},
- {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
- {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'},
- {id:'skin_lava',n:'Lava skin',d:'Looks only',test:'€0.99',skin:'lava'},
- {id:'skin_frost',n:'Frost skin',d:'Looks only',test:'€0.99',skin:'frost'},
- {id:'skin_toxic',n:'Toxic skin',d:'Looks only',test:'€0.99',skin:'toxic'},
- {id:'skin_prism',n:'Prism skin',d:'Shifts through every colour',test:'€1.99',skin:'prism'}];
+ {id:'mutate_vials_150',n:'150 Vials',d:tr('A handful'),test:'€0.99',vials:150},
+ {id:'mutate_vials_800',n:'800 Vials',d:tr('+7% extra'),test:'€4.99',vials:800},
+ {id:'mutate_vials_1700',n:'1,700 Vials',d:tr('+13% extra'),test:'€9.99',vials:1700,tag:tr('Popular')},
+ {id:'mutate_vials_3600',n:'3,600 Vials',d:tr('+20% extra'),test:'€19.99',vials:3600,tag:tr('Best value')},
+ {id:'skin_neon',n:tr('Neon skin'),d:tr('Looks only'),test:'€0.99',skin:'neon'},
+ {id:'skin_void',n:tr('Void skin'),d:tr('Looks only'),test:'€0.99',skin:'void'},
+ {id:'skin_lava',n:tr('Lava skin'),d:tr('Looks only'),test:'€0.99',skin:'lava'},
+ {id:'skin_frost',n:tr('Frost skin'),d:tr('Looks only'),test:'€0.99',skin:'frost'},
+ {id:'skin_toxic',n:tr('Toxic skin'),d:tr('Looks only'),test:'€0.99',skin:'toxic'},
+ {id:'skin_prism',n:tr('Prism skin'),d:tr('Shifts through every colour'),test:'€1.99',skin:'prism'}];
 /* skins: paid ones come from a product; earned ones (ok) unlock by playing and stay unlocked */
 const S_=()=>C.S;
 export const SKINS:any={
- moss:{n:'Moss',f:'hue-rotate(-50deg) saturate(1.3)',req:'Reach the Colony era',ok:()=>S_().ach.maxEra>=2},
- ember:{n:'Ember',f:'hue-rotate(-140deg) saturate(1.8)',req:'Reach the Creature era',ok:()=>S_().ach.maxEra>=3},
- ocean:{n:'Ocean',f:'hue-rotate(40deg) saturate(1.5)',req:'Reach the Species era',ok:()=>S_().ach.maxEra>=4},
- petri:{n:'Petri',f:'hue-rotate(-100deg) saturate(1.2)',req:'Grow a level 11 strain',ok:()=>(S_().lab.best||0)>=11},
- fossil:{n:'Fossil',f:'sepia(.9) saturate(.8) brightness(.9)',req:'Complete a fossil in the Amber Dig',ok:()=>(S_().lab.amb.specs||0)>=1},
- royal:{n:'Royal',f:'hue-rotate(100deg) saturate(1.6)',req:'Reach the Civilization era',ok:()=>S_().ach.maxEra>=6},
- chrome:{n:'Chrome',f:'grayscale(1) brightness(1.3) contrast(1.2)',req:'Reach the Industry era',ok:()=>S_().ach.maxEra>=7},
- trophy:{n:'Rose gold',f:'sepia(1) saturate(5) hue-rotate(-25deg) brightness(1.2) contrast(1.1)',req:'Earn 100 achievements',ok:()=>Object.keys(S_().ach.done).length>=100},
- nebula:{n:'Nebula',f:'hue-rotate(120deg) saturate(2.5) brightness(1.15)',req:'Reach the Galactic era',ok:()=>S_().ach.maxEra>=9},
- cosmic:{n:'Cosmic',f:'invert(1) hue-rotate(180deg) saturate(2)',req:'Start a Big Bang',ok:()=>(S_().bigBangs||0)>=1},
- gold:{n:'Golden',f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)',pay:'mutate_starter'},
- neon:{n:'Neon',f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)',pay:'skin_neon'},
- void:{n:'Void',f:'invert(.88) hue-rotate(200deg) saturate(1.4)',pay:'skin_void'},
- lava:{n:'Lava',f:'hue-rotate(-160deg) saturate(3) contrast(1.3)',pay:'skin_lava'},
- frost:{n:'Frost',f:'hue-rotate(20deg) saturate(.5) brightness(1.4)',pay:'skin_frost'},
- toxic:{n:'Toxic',f:'hue-rotate(-80deg) saturate(3) brightness(1.2)',pay:'skin_toxic'},
- prism:{n:'Prism',f:'saturate(1.6)',anim:1,pay:'skin_prism'},
- aurora:{n:'Aurora',f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
- coral:{n:'Coral',f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
- obsidian:{n:'Obsidian',f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1}};
+ moss:{n:tr('Moss'),f:'hue-rotate(-50deg) saturate(1.3)',req:tr('Reach the Colony era'),ok:()=>S_().ach.maxEra>=2},
+ ember:{n:tr('Ember'),f:'hue-rotate(-140deg) saturate(1.8)',req:tr('Reach the Creature era'),ok:()=>S_().ach.maxEra>=3},
+ ocean:{n:tr('Ocean'),f:'hue-rotate(40deg) saturate(1.5)',req:tr('Reach the Species era'),ok:()=>S_().ach.maxEra>=4},
+ petri:{n:tr('Petri'),f:'hue-rotate(-100deg) saturate(1.2)',req:tr('Grow a level 11 strain'),ok:()=>(S_().lab.best||0)>=11},
+ fossil:{n:tr('Fossil'),f:'sepia(.9) saturate(.8) brightness(.9)',req:tr('Complete a fossil in the Amber Dig'),ok:()=>(S_().lab.amb.specs||0)>=1},
+ royal:{n:tr('Royal'),f:'hue-rotate(100deg) saturate(1.6)',req:tr('Reach the Civilization era'),ok:()=>S_().ach.maxEra>=6},
+ chrome:{n:tr('Chrome'),f:'grayscale(1) brightness(1.3) contrast(1.2)',req:tr('Reach the Industry era'),ok:()=>S_().ach.maxEra>=7},
+ trophy:{n:tr('Rose gold'),f:'sepia(1) saturate(5) hue-rotate(-25deg) brightness(1.2) contrast(1.1)',req:tr('Earn 100 achievements'),ok:()=>Object.keys(S_().ach.done).length>=100},
+ nebula:{n:tr('Nebula'),f:'hue-rotate(120deg) saturate(2.5) brightness(1.15)',req:tr('Reach the Galactic era'),ok:()=>S_().ach.maxEra>=9},
+ cosmic:{n:tr('Cosmic'),f:'invert(1) hue-rotate(180deg) saturate(2)',req:tr('Start a Big Bang'),ok:()=>(S_().bigBangs||0)>=1},
+ gold:{n:tr('Golden'),f:'sepia(1) saturate(3.5) hue-rotate(-12deg) brightness(1.05)',pay:'mutate_starter'},
+ neon:{n:tr('Neon'),f:'hue-rotate(150deg) saturate(2.2) brightness(1.1)',pay:'skin_neon'},
+ void:{n:tr('Void'),f:'invert(.88) hue-rotate(200deg) saturate(1.4)',pay:'skin_void'},
+ lava:{n:tr('Lava'),f:'hue-rotate(-160deg) saturate(3) contrast(1.3)',pay:'skin_lava'},
+ frost:{n:tr('Frost'),f:'hue-rotate(20deg) saturate(.5) brightness(1.4)',pay:'skin_frost'},
+ toxic:{n:tr('Toxic'),f:'hue-rotate(-80deg) saturate(3) brightness(1.2)',pay:'skin_toxic'},
+ prism:{n:tr('Prism'),f:'saturate(1.6)',anim:1,pay:'skin_prism'},
+ aurora:{n:tr('Aurora'),f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
+ coral:{n:tr('Coral'),f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
+ obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1}};
 
 const KEY='mutate_store';
 export let st:any={owned:{},warps:0,vials:0,vu:{},vAd:{d:'',n:0},vAch:-1,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
@@ -69,7 +70,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 export const adsLeft=()=>ADS_PER_DAY;
 export const supporter=()=>!!st.owned.mutate_supporter;
 export const ownsSkin=k=>{const s=SKINS[k];if(!s)return false;if(s.ok){try{return !!s.ok()}catch(e){return false}}if(s.vial)return !!(st.vu||{})['skin_'+k];return !!st.owned[s.pay]};
-export const price=p=>st.prices[p.id]||(NATIVE?'Buy':p.test);
+export const price=p=>st.prices[p.id]||(NATIVE?tr('Buy'):p.test);
 /* the price of the items a bundle unlocks, bought one by one (for the "save" label) */
 export const bundleWorth=p=>(p.grants||[]).reduce((a,id)=>a+parseFloat((PRODUCTS.find(x=>x.id==id)?.test||'0').replace(/[^0-9.]/g,'')),0);
 
@@ -114,8 +115,8 @@ export function adBoost(h=AD_BOOST_H,maxH=AD_BOOST_MAX_H){const now=Date.now();s
 
 /* Daily login rewards: a 7-day streak in the player's local time. One missed day a week is forgiven; a longer gap starts over at day 1.
    Day 7 also gives a few Vials. Kept in the store state, so it survives prestiges and resets. */
-export const DAILY=[{k:'boost',h:.5,n:'x2 income',s:'30 min'},{k:'inc',h:1/3,n:'Instant income',s:'20 min'},{k:'boost',h:1,n:'x2 income',s:'1 hour'},
- {k:'inc',h:1,n:'Instant income',s:'1 hour'},{k:'boost',h:2,n:'x2 income',s:'2 hours'},{k:'inc',h:2,n:'Instant income',s:'2 hours'},{k:'warp',h:WARP_H,n:'Time warp',s:WARP_H+' hours',vials:3}];
+export const DAILY=[{k:'boost',h:.5,n:'x2 income',s:'30 min'},{k:'inc',h:1/3,n:tr('Instant income'),s:'20 min'},{k:'boost',h:1,n:'x2 income',s:'1 hour'},
+ {k:'inc',h:1,n:tr('Instant income'),s:'1 hour'},{k:'boost',h:2,n:'x2 income',s:'2 hours'},{k:'inc',h:2,n:tr('Instant income'),s:'2 hours'},{k:'warp',h:WARP_H,n:tr('Time warp'),s:WARP_H+' hours',vials:3}];
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 const ago=(n:number)=>{const y=new Date();y.setDate(y.getDate()-n);return dayKey(y)};
 const wkNum=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5/7)};
@@ -165,8 +166,8 @@ function grant(id,tok?:string){const p=PRODUCTS.find(x=>x.id==id);if(!p)return f
 export const pending=()=>Object.keys(st.pend).filter(id=>Date.now()-st.pend[id]<7*864e5);
 
 /* Buy a product. In the browser this is a free test purchase. Returns 'ok', 'cancel', 'pending' or an error text. */
-export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return 'Unknown item';
- if(!p.cons&&!p.vials&&st.owned[id])return 'Already owned';
+export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return tr('Unknown item');
+ if(!p.cons&&!p.vials&&st.owned[id])return tr('Already owned');
  if(!NATIVE){grant(id);return 'ok'}
  try{const t:any=await bq(()=>NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:false,autoAcknowledgePurchases:false}));
   if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!(p.cons||p.vials));return 'ok'}
@@ -175,8 +176,8 @@ export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id)
   if(/pending/i.test(m)){st.pend[id]=Date.now();saveSt();return 'pending'}
   if(/cancel/i.test(m))return 'cancel';
   if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons||p.vials?'ok':m}
-  if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return 'Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.';
-  if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return 'This item is not available yet. Try again later.';
+  if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return tr('Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.');
+  if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return tr('This item is not available yet. Try again later.');
   return m}}
 
 /* Check Google Play for purchases: restores one-time items (new phone or reinstall), and finishes
@@ -200,9 +201,9 @@ export async function resetPurchases():Promise<string>{let n=0,bad=0;
  if(NATIVE){try{await finishAll();const {purchases}=await bq(()=>NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP}));
   for(const t of purchases as any[]){const tok=t.purchaseToken||t.transactionId;if(!tok)continue;
    try{await bq(()=>NativePurchases.consumePurchase({purchaseToken:tok}));n++}catch(e){bad++}}}
-  catch(e:any){return 'Google Play did not answer: '+String(e?.message||e)}}
+  catch(e:any){return tr('Google Play did not answer: ')+String(e?.message||e)}}
  const had=Object.keys(st.owned).length;st.owned={};st.toks=[];st.fin=[];st.pend={};if(st.skin&&SKINS[st.skin]?.pay)st.skin='';saveSt();applyPerks();
- return NATIVE?`Google Play: ${n} purchase${n==1?'':'s'} consumed${bad?`, ${bad} failed (try again)`:''}. Cleared ${had} owned item${had==1?'':'s'} from this save.`:`Cleared ${had} owned item${had==1?'':'s'} (browser test mode).`}
+ return NATIVE?`${Tr`Google Play: ${n} purchase${n==1?'':'s'} consumed${bad?`${Tr`, ${bad} failed (try again)`}`:''}. Cleared ${had} owned item${had==1?'':'s'} from this save.`}`:`${Tr`Cleared ${had} owned item${had==1?'':'s'} (browser test mode).`}`}
 
 /* ---------- Vials: a soft currency that never buys power. Bought in packs or earned by playing.
    Free Vials are about 20 to 30% of the smallest pack per week for an active player. ---------- */

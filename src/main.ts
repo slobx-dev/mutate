@@ -7,7 +7,7 @@ import '@fontsource/nunito/latin-ext-800.css';
 import '@fontsource/lilita-one/latin-ext-400.css';
 import './style.css';
 import * as C from './core';
-import {T as Tr,t as tr} from './i18n';
+import {T as Tr,t as tr,LANGS,lang,setLang} from './i18n';
 import * as SC from './scene';
 import * as M from './monet';
 import * as LU from './labui';
@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.44.0';
+export const VER='0.45.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -446,7 +446,7 @@ function disDone(ch){const r=C.disaster(ch);const b=stage.getBoundingClientRect(
 /* mutations */
 let hand:any[]=[];
 function deal(){hand=C.deal();const n=hand.length;
- $('cards').style.gridTemplateColumns=`${Tr`repeat(${n},minmax(0,1fr))`}`;
+ $('cards').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
  $('cards').innerHTML=hand.map((h,i)=>`<button class="card" data-i="${i}" style="--c:${R[h.r].c}"><div class="r">${R[h.r].n}</div><b>${h.t}</b><span>${h.d}</span></button>`).join('');
  const w=C.weights(),tot=w.reduce((a,b)=>a+b,0);
  $('odds').textContent=`${Tr`Odds: ${R.map((r,i)=>r.n+' '+Math.round(w[i]/tot*1000)/10+'%').join(' · ')} · Epic guaranteed in ${Math.max(0,40-S().sinceEpic)} deals`}`;
@@ -503,7 +503,7 @@ let abSum=0,abAt=0;const abPct=()=>Math.round(C.autoFrac()*100);
 function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
  const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`${Tr`+${abSum} bought`}`:S().autoBuy?'spends '+abPct()+'%':'off';el.classList.toggle('hit',on)}
 }
-function toEra(n){if(n>1&&S().era==n-1)TR.eraDone(n-1);C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.moment('era',ERA_NAME[n-1],tr('A new era begins'),ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
+function toEra(n){if(n>1&&S().era==n-1)TR.eraDone(n-1);C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.moment('era',ERA_NAME[n-1],tr('A new era begins'),ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(Tr`${ERA_NAME[n-1]} era!`);renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>${Tr`Auto-buy is on`}</b><span>${Tr`Era 1 parts buy themselves · switch on the era 1 tab`}</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${Tr`${XU.ECHO} Echoes`}</h2><p>${Tr`You have`} <b style="color:#ffd166">${free}</b> ${Tr`unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.`}</p>
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${Tr`${t.c} Echo${t.c>1?'es':''}`}</button>`}</div>`).join('')}</div>
@@ -532,6 +532,7 @@ $('mMsg').addEventListener('click',e=>{
  const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
+ const lg=T(e).closest('[data-lang]') as HTMLElement|null;if(lg){const l=lg.dataset.lang as any;if(l!=lang){ST.ev('language',{lang:l,from:lang});save();setLang(l);setTimeout(()=>location.reload(),150)}return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
  if(a=='menu'){msg(menuHTML());return}
@@ -693,8 +694,9 @@ function statsHTML(){const s=S(),h=s.hist||{inc:[],runs:[]},pts=h.inc.filter((p:
  return `<h2>${Tr`${ic('up','#9ef0ff')} Stats`}</h2>${graph}
  <div class="stats"><div>${Tr`${ic('clock')} This run`}<b>${tm(C.runTime())}</b></div><div>${Tr`${ic('star')} Best run`}<b>${s.bestRun?tm(s.bestRun):'-'}</b></div><div>${Tr`${ic('bolt')} Taps`}<b>${fmt(s.lifeTaps)}</b></div><div>${Tr`${ic('dna')} Mutations`}<b>${fmt(s.lifeMuts)}</b></div><div>${Tr`${ic('skull')} Extinctions`}<b>${s.extinctions}</b></div><div>${Tr`${ic('trophy')} Achievements`}<b>${C.achN()}</b></div></div>
  <h3 class="sub">${Tr`Run history`}</h3>${runs}<button class="btn ghost" data-a="menu">${Tr`Back`}</button>`}
-function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=>`<div class="tnode"><div><b>${t}</b><br><span>${d}</span></div><button class="btn sm ${on?'':'ghost'}" data-a="${a}">${on?'On':tr('Off')}</button></div>`;
+function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=>`<div class="tnode"><div><b>${t}</b><br><span>${d}</span></div><button class="btn sm ${on?'':'ghost'}" data-a="${a}">${on?tr('On'):tr('Off')}</button></div>`;
  return `<h2>${Tr`${ic('target','#c9d6ff')} Settings`}</h2><div class="muts">
+ <div class="tnode"><div><b>${tr('Language')}</b></div><div class="langs">${LANGS.map(l=>`<button class="btn sm ${l.k==lang?'':'ghost'}" data-lang="${l.k}">${l.n}</button>`).join('')}</div></div>
  ${row('p_sci',P.sci,tr('Scientific numbers'),`${Tr`Show big numbers as ${(1.5e6).toExponential(2).replace('+','')} instead of 1.50M`}`)}
  ${row('p_batt',P.batt,tr('Battery saver'),tr('Smoother on old phones: fewer animations and effects'))}
  ${row('p_cb',P.cb,tr('Colour-blind colours'),tr('Blue and orange instead of green and red for ready, good and warning'))}
@@ -949,7 +951,7 @@ function claimDaily(x=1){const r=M.claimDaily(x);$('mMsg').classList.remove('on'
  popAt(b.width/2-60,b.height/2,r.r.k=='warp'?`${Tr`+${x} Time warp${x>1?'s':''}! (in the shop)`}`:r.r.k=='boost'?`${Tr`Income x2 for ${x>1?'double ':''}${r.r.s}!`}`:`${Tr`+${x>1?'2x ':''}${r.r.s} of income!`}`,'#ffd166',true);if(r.vials)setTimeout(()=>popAt(b.width/2-40,b.height/2+40,`${Tr`+${r.vials} Vials!`}`,'#3ff2ff',true),700);pulse=2;save();hud();renderShop()}
 setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
 
-$('mut').innerHTML=ic('dna')+' Mutate';$('cellic').innerHTML=CELLI;
+$('mut').innerHTML=ic('dna')+' '+tr('Mutate');{const m=$('mCards');m.querySelector('h2')!.textContent=tr('Mutation');m.querySelector('p')!.textContent=tr('Your organism is changing. Pick one.');$('evolab').textContent=tr('Evolution');document.documentElement.lang=lang}$('cellic').innerHTML=CELLI;
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */
 async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
 LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});

@@ -1,6 +1,7 @@
 // The Lab: side systems that live outside the eras and survive prestiges.
 // Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
 // No DOM here. Used by the app (labui.ts) and the pacing bot.
+import {t as tr,T as Tr} from './i18n';
 import {S,PACE,ruleCul} from './core';
 import * as X from './lab2';
 export {freshLab} from './core';
@@ -10,18 +11,18 @@ const L=()=>S.lab;
 
 /* names for strain levels (shown on the board and as "best strain") */
 export const STRAIN=['Speck','Coccus','Rod','Comma','Spiral','Chain','Cluster','Star','Ring','Bloom','Crown','Prism','Halo','Nova','Titan','Elder','Primal','Mythic','Eternal','Origin','Vortex','Aurora','Eclipse','Quasar','Pulsar','Nebula','Comet','Zenith','Apex','Sovereign','Phoenix','Leviathan','Colossus','Behemoth','Oracle','Sphinx','Chimera','Hydra','Kraken','Basilisk','Valkyrie','Titanus','Aeon','Cosmos','Infinity','Paragon','Genesis','Omega','Ascendant','Radiant','Sublime','Empyrean','Celestial','Divine','Transcendent','Absolute','Ultimate','Singularity','Apotheosis','Eden','Alpha','Prime','Immortal','Everlasting','Boundless','Supreme','Godspore','Ouroboros','Axiom','Nirvana','Zero Point','Big Bang','Life Itself','The First','Mutate'];
-export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||'Mutate';
+export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||tr('Mutate');
 
 /* symbionts: recruited once with DNA, then levelled with Culture. Each one powers a system of the main game (the eras), not the dish */
 export const SYM=[
- {k:'gut',n:'Gut flora',t:'Parts',ic:'up',d:l=>`Era parts ${Math.round((1-partD(l))*100)}% cheaper`,rec:0,c:40,g:2.6,max:40},
- {k:'film',n:'Biofilm',t:'Golden cells',ic:'star',d:l=>`Golden cells appear ${pct(.05*l)} more often`,rec:5,c:150,g:2.8,max:40},
- {k:'tard',n:'Tardigrade',t:'Offline',ic:'clock',d:l=>`Offline time limit +${offH(l)}h`,rec:15,c:60,g:2.2,max:24},
- {k:'plas',n:'Plasmid',t:'Mutations',ic:'dna',d:l=>`Mutations come ${pct(.02*l)} faster`,rec:30,c:100,g:2.5,max:50},
- {k:'mito',n:'Mitochondria',t:'Income',ic:'bolt',d:l=>`All era income ${pct(.01*l)}`,rec:60,c:80,g:1.9,max:999},
- {k:'slime',n:'Slime mold',t:'Auto-taps',ic:'auto',d:l=>`+${+(.25*l).toFixed(2)} auto-taps per second`,rec:120,c:400,g:2.7,max:40},
- {k:'rot',n:'Rotifer',t:'Echoes',ic:'skull',d:l=>`DNA Echoes from extinction ${pct(.03*l)}`,rec:400,c:2e5,g:2.6,max:30},
- {k:'dia',n:'Diatom',t:'Boosts',ic:'clock',d:l=>`Timed boosts last ${pct(.04*l)} longer`,rec:900,c:1e6,g:2.7,max:30}];
+ {k:'gut',n:tr('Gut flora'),t:tr('Parts'),ic:'up',d:l=>`${Tr`Era parts ${Math.round((1-partD(l))*100)}% cheaper`}`,rec:0,c:40,g:2.6,max:40},
+ {k:'film',n:tr('Biofilm'),t:tr('Golden cells'),ic:'star',d:l=>`${Tr`Golden cells appear ${pct(.05*l)} more often`}`,rec:5,c:150,g:2.8,max:40},
+ {k:'tard',n:tr('Tardigrade'),t:tr('Offline'),ic:'clock',d:l=>`${Tr`Offline time limit +${offH(l)}h`}`,rec:15,c:60,g:2.2,max:24},
+ {k:'plas',n:tr('Plasmid'),t:tr('Mutations'),ic:'dna',d:l=>`${Tr`Mutations come ${pct(.02*l)} faster`}`,rec:30,c:100,g:2.5,max:50},
+ {k:'mito',n:tr('Mitochondria'),t:tr('Income'),ic:'bolt',d:l=>`${Tr`All era income ${pct(.01*l)}`}`,rec:60,c:80,g:1.9,max:999},
+ {k:'slime',n:tr('Slime mold'),t:tr('Auto-taps'),ic:'auto',d:l=>`${Tr`+${+(.25*l).toFixed(2)} auto-taps per second`}`,rec:120,c:400,g:2.7,max:40},
+ {k:'rot',n:tr('Rotifer'),t:tr('Echoes'),ic:'skull',d:l=>`${Tr`DNA Echoes from extinction ${pct(.03*l)}`}`,rec:400,c:2e5,g:2.6,max:30},
+ {k:'dia',n:tr('Diatom'),t:tr('Boosts'),ic:'clock',d:l=>`${Tr`Timed boosts last ${pct(.04*l)} longer`}`,rec:900,c:1e6,g:2.7,max:30}];
 const partD=l=>.985**l,offH=l=>+(.5*l).toFixed(1);
 /* what the symbionts give the main game (read by core.ts) */
 export const symPart=()=>L().mic?partD(symLv('gut')):1;
@@ -33,11 +34,11 @@ export const symBoost=()=>L().mic&&recruited('dia')?1+.04*symLv('dia'):1;
 export const symAuto=()=>L().mic&&recruited('slime')?.25*symLv('slime')*(pairOn('swarm')?1.25:1):0;
 /* symbiont pairs: two symbionts that both reach level 10 unlock a bonus together */
 export const PAIRS=[
- {k:'meta',n:'Metabolism',a:'gut',b:'mito',d:'All era income +5%',need:10},
- {k:'swarm',n:'Swarm',a:'film',b:'slime',d:'Auto-taps +25%',need:10},
- {k:'dorm',n:'Deep sleep',a:'tard',b:'plas',d:'Offline income +10 points',need:10},
- {k:'cycle',n:'Life cycle',a:'rot',b:'mito',d:'Era prestige points +10%',need:10},
- {k:'tide',n:'Plankton bloom',a:'dia',b:'film',d:'Golden cell rewards +25%',need:10}];
+ {k:'meta',n:tr('Metabolism'),a:'gut',b:'mito',d:tr('All era income +5%'),need:10},
+ {k:'swarm',n:tr('Swarm'),a:'film',b:'slime',d:tr('Auto-taps +25%'),need:10},
+ {k:'dorm',n:tr('Deep sleep'),a:'tard',b:'plas',d:tr('Offline income +10 points'),need:10},
+ {k:'cycle',n:tr('Life cycle'),a:'rot',b:'mito',d:tr('Era prestige points +10%'),need:10},
+ {k:'tide',n:tr('Plankton bloom'),a:'dia',b:'film',d:tr('Golden cell rewards +25%'),need:10}];
 export const pairOn=k=>{const p=PAIRS.find(x=>x.k==k)!;return !!L().mic&&recruited(p.a)&&recruited(p.b)&&symLv(p.a)>=p.need&&symLv(p.b)>=p.need};
 export const pairSleep=()=>pairOn('dorm')?.1:0;
 export const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
@@ -64,14 +65,14 @@ export function labUnlocks(){const l=L();let n=0;if(LAB.off)return 0;
 /* dish upgrades: paid with Culture, right inside the Petri Dish, open from the start.
    Most of them come in many small levels with gently rising costs, so there is always a cheap next step and none of them maxes out early */
 export const DUP=[
- {k:'stir',n:'Stirring rod',d:l=>`Each tap on the dish: ${+stirSec(l).toFixed(1)}s closer to the next strain`,c:20,g:1.36,max:50},
- {k:'warm',n:'Warm incubator',d:l=>`New strains ${'+'+Math.round(3*l)}% faster`,c:40,g:1.34,max:50},
- {k:'agar',n:'Rich agar',d:l=>`Culture +${25*l}%`,c:60,g:1.9,max:999},
- {k:'dish',n:'Bigger dish',d:l=>`+${l} slot${l==1?'':'s'}`,c:300,g:3.2,max:12},
- {k:'auto',n:'Magnetic stirrer',d:l=>l?`Stirs by itself every ${+autoP(l).toFixed(1)}s (1s closer each time)`:'Stirs the dish by itself',c:300,g:1.78,max:20},
- {k:'seed',n:'Strong spores',d:l=>`${Math.round(2*l)}% of strains arrive one level higher`,c:150,g:1.36,max:40},
- {k:'base',n:'Starter strain',d:l=>`New strains arrive at Lv ${1+l}`,c:2000,g:8,max:30,at:8,g2:3.5},
- {k:'pip',n:'Auto pipette',d:l=>l?`Merges a pair by itself every ${Math.round(pipP(l))}s`:'Merges pairs by itself',c:800,g:1.69,max:20}];
+ {k:'stir',n:tr('Stirring rod'),d:l=>`${Tr`Each tap on the dish: ${+stirSec(l).toFixed(1)}s closer to the next strain`}`,c:20,g:1.36,max:50},
+ {k:'warm',n:tr('Warm incubator'),d:l=>`${Tr`New strains ${'+'+Math.round(3*l)}% faster`}`,c:40,g:1.34,max:50},
+ {k:'agar',n:tr('Rich agar'),d:l=>`${Tr`Culture +${25*l}%`}`,c:60,g:1.9,max:999},
+ {k:'dish',n:tr('Bigger dish'),d:l=>`${Tr`+${l} slot${l==1?'':'s'}`}`,c:300,g:3.2,max:12},
+ {k:'auto',n:tr('Magnetic stirrer'),d:l=>l?`${Tr`Stirs by itself every ${+autoP(l).toFixed(1)}s (1s closer each time)`}`:tr('Stirs the dish by itself'),c:300,g:1.78,max:20},
+ {k:'seed',n:tr('Strong spores'),d:l=>`${Tr`${Math.round(2*l)}% of strains arrive one level higher`}`,c:150,g:1.36,max:40},
+ {k:'base',n:tr('Starter strain'),d:l=>`${Tr`New strains arrive at Lv ${1+l}`}`,c:2000,g:8,max:30,at:8,g2:3.5},
+ {k:'pip',n:tr('Auto pipette'),d:l=>l?`${Tr`Merges a pair by itself every ${Math.round(pipP(l))}s`}`:tr('Merges pairs by itself'),c:800,g:1.69,max:20}];
 const autoP=l=>20/l,pipP=l=>120/l;
 export const upLv=k=>(L().up&&L().up[k])||0;
 /* an upgrade with "at" gets cheaper steps (g2) after that level: Starter strain keeps its old price up to Lv 8, then each level costs 3.5x */

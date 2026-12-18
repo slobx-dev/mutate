@@ -1,6 +1,7 @@
 // Extras: daily missions, creature card album, weekly event, rival organism, lifetime stats, return notifications plan.
 // Rules only (no DOM), used by the app (xtraui.ts) and the pacing bot. State lives in S.x (see freshX in core.ts) and
 // is kept through every prestige, extinction and Big Bang, and travels with the cloud save.
+import {t as tr} from './i18n';
 import * as C from './core';
 import * as Lb from './lab';
 import * as X from './lab2';
@@ -23,19 +24,19 @@ const incSec=(sec:number)=>{const v=C.INC.map(f=>f()*sec);v.forEach((a,i)=>{if(a
 export type Kind={k:string,n:string,icon:string,g:[number,number,number],cur:()=>number,ok:()=>boolean,u?:string,rel?:boolean};
 const L=()=>C.S.lab;
 export const KINDS:Kind[]=[
- {k:'tap',n:'Tap',icon:'target',g:[100,300,700],cur:()=>C.S.lifeTaps,ok:()=>true},
- {k:'mut',n:'Pick mutations',icon:'dna',g:[2,5,10],cur:()=>C.S.lifeMuts,ok:()=>true},
- {k:'gold',n:'Catch golden cells',icon:'star',g:[1,2,4],cur:()=>C.S.ach.gold||0,ok:()=>true},
- {k:'vir',n:'Pop viruses',icon:'shield',g:[2,5,10],cur:()=>C.S.ach.viruses||0,ok:()=>C.S.era==2&&!C.S.done2},
- {k:'merge',n:'Merge strains',icon:'lab',g:[5,12,25],cur:()=>L().merges||0,ok:()=>!!L().on},
- {k:'dna',n:'Earn DNA',icon:'dna',g:[3,10,25],cur:()=>L().dnaTot||0,ok:()=>!!L().on},
- {k:'play',n:'Play minutes',icon:'clock',g:[5,12,25],cur:()=>x().st.play/60,ok:()=>true},
- {k:'ad',n:'Watch ads',icon:'play',g:[1,2,3],cur:()=>x().c.ads||0,ok:()=>true},
- {k:'pr',n:'Prestige',icon:'up',g:[1,1,2],cur:()=>C.S.ach.pr||0,ok:()=>C.S.ach.maxEra>=2},
- {k:'crit',n:'Land crits',icon:'bolt',g:[8,20,45],cur:()=>C.S.ach.crits||0,ok:()=>true},
- {k:'pred',n:'Beat predators',icon:'skull',g:[1,2,4],cur:()=>C.S.ach.preds||0,ok:()=>C.S.era==3&&!C.S.done3},
- {k:'drop',n:'Find creature cards',icon:'star',g:[1,2,4],cur:()=>x().st.drops||0,ok:()=>C.S.lifeMuts>0},
- {k:'era',n:'Reach a new era',icon:'globe',g:[1,1,1],cur:()=>C.S.ach.maxEra,ok:()=>C.S.ach.maxEra<10}];
+ {k:'tap',n:tr('Tap'),icon:'target',g:[100,300,700],cur:()=>C.S.lifeTaps,ok:()=>true},
+ {k:'mut',n:tr('Pick mutations'),icon:'dna',g:[2,5,10],cur:()=>C.S.lifeMuts,ok:()=>true},
+ {k:'gold',n:tr('Catch golden cells'),icon:'star',g:[1,2,4],cur:()=>C.S.ach.gold||0,ok:()=>true},
+ {k:'vir',n:tr('Pop viruses'),icon:'shield',g:[2,5,10],cur:()=>C.S.ach.viruses||0,ok:()=>C.S.era==2&&!C.S.done2},
+ {k:'merge',n:tr('Merge strains'),icon:'lab',g:[5,12,25],cur:()=>L().merges||0,ok:()=>!!L().on},
+ {k:'dna',n:tr('Earn DNA'),icon:'dna',g:[3,10,25],cur:()=>L().dnaTot||0,ok:()=>!!L().on},
+ {k:'play',n:tr('Play minutes'),icon:'clock',g:[5,12,25],cur:()=>x().st.play/60,ok:()=>true},
+ {k:'ad',n:tr('Watch ads'),icon:'play',g:[1,2,3],cur:()=>x().c.ads||0,ok:()=>true},
+ {k:'pr',n:tr('Prestige'),icon:'up',g:[1,1,2],cur:()=>C.S.ach.pr||0,ok:()=>C.S.ach.maxEra>=2},
+ {k:'crit',n:tr('Land crits'),icon:'bolt',g:[8,20,45],cur:()=>C.S.ach.crits||0,ok:()=>true},
+ {k:'pred',n:tr('Beat predators'),icon:'skull',g:[1,2,4],cur:()=>C.S.ach.preds||0,ok:()=>C.S.era==3&&!C.S.done3},
+ {k:'drop',n:tr('Find creature cards'),icon:'star',g:[1,2,4],cur:()=>x().st.drops||0,ok:()=>C.S.lifeMuts>0},
+ {k:'era',n:tr('Reach a new era'),icon:'globe',g:[1,1,1],cur:()=>C.S.ach.maxEra,ok:()=>C.S.ach.maxEra<10}];
 const scaled=new Set(['tap','merge','dna','crit']);
 export const kind=(k:string)=>KINDS.find(a=>a.k==k)!;
 export type Mis={k:string,d:number,goal:number,base:number,got:number,r:{t:string,n:number}};
@@ -48,11 +49,11 @@ function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].
  const n=t=='inc'?INCMIN[d]:t=='dna'?Math.round([2,5,12][d]*sc):t=='cul'?[3,8,16][d]:t=='boost'?[5,10,15][d]:1;
  return {t,n}}
 /* short explanations, shown when a mission is tapped */
-export const HELP:Record<string,string>={tap:'Tap the big cell in the middle.',mut:'Pick a mutation when the evolution bar fills.',gold:'Tap the golden cells that float across the screen.',
- vir:'Viruses are the red spiky things in the Colony era (era 2). Tap one several times to pop it before it steals your Biomass.',
- pred:'Predators are the purple fish in the Creature era (era 3). Tap one several times to eat it before it escapes.',
- merge:'Drag two equal strains onto each other in the Lab dish.',dna:'DNA drops from high-level strains in the Lab.',play:'Keep the game open and play.',ad:'Watch a reward video (optional).',
- pr:'Evolve or reset an era (Bloom, Extinction or Big Bang).',crit:'Tap for a critical hit (a bigger number pops up).',drop:'Creature cards drop when you pick mutations.',era:'Evolve into the next era.'};
+export const HELP:Record<string,string>={tap:tr('Tap the big cell in the middle.'),mut:tr('Pick a mutation when the evolution bar fills.'),gold:tr('Tap the golden cells that float across the screen.'),
+ vir:tr('Viruses are the red spiky things in the Colony era (era 2). Tap one several times to pop it before it steals your Biomass.'),
+ pred:tr('Predators are the purple fish in the Creature era (era 3). Tap one several times to eat it before it escapes.'),
+ merge:tr('Drag two equal strains onto each other in the Lab dish.'),dna:tr('DNA drops from high-level strains in the Lab.'),play:tr('Keep the game open and play.'),ad:tr('Watch a reward video (optional).'),
+ pr:tr('Evolve or reset an era (Bloom, Extinction or Big Bang).'),crit:tr('Tap for a critical hit (a bigger number pops up).'),drop:tr('Creature cards drop when you pick mutations.'),era:tr('Evolve into the next era.')};
 const swapBad=()=>{const m=x().m;let ch=false;if(m.day!=dkey())return false;
  const used=new Set<string>(m.list.map((a:Mis)=>a.k)),rng=seeded(hash(m.day+'swap'+(C.S.ach.maxEra|0)+m.list.length));
  m.list.forEach((a:Mis,i:number)=>{const kd=kind(a.k);if(a.got||(kd&&kd.ok())||(kd&&ready(a)))return;
@@ -129,11 +130,11 @@ export function claimWeekly(j:number,mul=1){const c=weekly()[j];if(!c||!wReady(c
 
 /* ================= card album ================= */
 export const CARDS:string[][]=[
- ['Blob','Pseudopod','Cyst','Glow amoeba','First cell'],['Volvox','Biofilm','Coral polyp','Reef giant','Hive mind'],
- ['Worm','Trilobite','Jellyfish','Anglerfish','Leviathan'],['Salamander','Dragonfly','Sabertooth','Mammoth','Thunderbird'],
- ['Scout','Hunter','Healer','Shaman','Fire elder'],['Farmer','Scribe','Merchant','Pharaoh','Oracle'],
- ['Miner','Engineer','Inventor','Tycoon','Automaton'],['Pilot','Rover','Satellite','Colonist','Starship'],
- ['Envoy','Probe swarm','Nebula whale','Star council','Dyson mind'],['Echo','Void moth','Time weaver','Dimension walker','The Omniscient']];
+ [tr('Blob'),tr('Pseudopod'),tr('Cyst'),tr('Glow amoeba'),tr('First cell')],[tr('Volvox'),tr('Biofilm'),tr('Coral polyp'),tr('Reef giant'),tr('Hive mind')],
+ [tr('Worm'),tr('Trilobite'),tr('Jellyfish'),tr('Anglerfish'),tr('Leviathan')],[tr('Salamander'),tr('Dragonfly'),tr('Sabertooth'),tr('Mammoth'),tr('Thunderbird')],
+ [tr('Scout'),tr('Hunter'),tr('Healer'),tr('Shaman'),tr('Fire elder')],[tr('Farmer'),tr('Scribe'),tr('Merchant'),tr('Pharaoh'),tr('Oracle')],
+ [tr('Miner'),tr('Engineer'),tr('Inventor'),tr('Tycoon'),tr('Automaton')],[tr('Pilot'),tr('Rover'),tr('Satellite'),tr('Colonist'),tr('Starship')],
+ [tr('Envoy'),tr('Probe swarm'),tr('Nebula whale'),tr('Star council'),tr('Dyson mind')],[tr('Echo'),tr('Void moth'),tr('Time weaver'),tr('Dimension walker'),tr('The Omniscient')]];
 export const CARD_N=CARDS.length*5;
 export const has=(e:number,r:number)=>(x().cards[e+'_'+r]||0)>0;
 export const ownedN=()=>Object.keys(x().cards).filter(k=>x().cards[k]>0).length;
@@ -150,11 +151,11 @@ export function drop(h:{r:number},rng=Math.random){if(rng()>=ALB.drop)return nul
 
 /* ================= weekly event ================= */
 export const EVENTS=[
- {k:'tap',n:'Tap storm',d:'Taps x2',icon:'target',col:'#7cf2c4'},
- {k:'evo',n:'Mutation fever',d:'Mutations 30% faster',icon:'dna',col:'#c88bff'},
- {k:'inc',n:'Windfall',d:'All income +10%',icon:'coin',col:'#ffd166'},
- {k:'cost',n:'Bargain week',d:'Parts 8% cheaper',icon:'bag',col:'#ff9bd2'},
- {k:'gold',n:'Golden rush',d:'Golden cells 1.5x as often',icon:'star',col:'#ffb84d'}];
+ {k:'tap',n:tr('Tap storm'),d:tr('Taps x2'),icon:'target',col:'#7cf2c4'},
+ {k:'evo',n:tr('Mutation fever'),d:tr('Mutations 30% faster'),icon:'dna',col:'#c88bff'},
+ {k:'inc',n:tr('Windfall'),d:tr('All income +10%'),icon:'coin',col:'#ffd166'},
+ {k:'cost',n:tr('Bargain week'),d:tr('Parts 8% cheaper'),icon:'bag',col:'#ff9bd2'},
+ {k:'gold',n:tr('Golden rush'),d:tr('Golden cells 1.5x as often'),icon:'star',col:'#ffb84d'}];
 export const evNow=()=>EVENTS[((week()%EVENTS.length)+EVENTS.length)%EVENTS.length];
 const evIs=(k:string)=>evNow().k==k;
 C.XH.inc=()=>albumM()*(evIs('inc')?1.1:1);
@@ -193,11 +194,11 @@ export function loseRival(){const r=x().rv;if(r.state==3){r.n='';r.cool=now()+36
 /* ================= stats ================= */
 export function statsList(){const s=C.S,a=s.ach,t=x().st;
  return [
-  {k:'clock',n:'Time played',v:t.play,time:1},{k:'globe',n:'Days played',v:t.days||1},{k:'up',n:'Best era',v:a.maxEra,max:10},
-  {k:'target',n:'Taps',v:s.lifeTaps},{k:'dna',n:'Mutations',v:s.lifeMuts},{k:'star',n:'Golden cells',v:a.gold||0},
-  {k:'trophy',n:'Achievements',v:C.achN(),max:C.ACH.length},{k:'lab',n:'Merges',v:L().merges||0},{k:'skull',n:'Extinctions',v:a.ex||0},
-  {k:'bang',n:'Big Bangs',v:a.bb||0},{k:'gift',n:'Missions done',v:x().m.done},{k:'card',n:'Cards',v:ownedN(),max:CARD_N},
-  {k:'shield',n:'Rival wins',v:x().rv.wins},{k:'bolt',n:'Best tap combo',v:t.cmb||0}]}
+  {k:'clock',n:tr('Time played'),v:t.play,time:1},{k:'globe',n:tr('Days played'),v:t.days||1},{k:'up',n:tr('Best era'),v:a.maxEra,max:10},
+  {k:'target',n:tr('Taps'),v:s.lifeTaps},{k:'dna',n:tr('Mutations'),v:s.lifeMuts},{k:'star',n:tr('Golden cells'),v:a.gold||0},
+  {k:'trophy',n:tr('Achievements'),v:C.achN(),max:C.ACH.length},{k:'lab',n:tr('Merges'),v:L().merges||0},{k:'skull',n:tr('Extinctions'),v:a.ex||0},
+  {k:'bang',n:tr('Big Bangs'),v:a.bb||0},{k:'gift',n:tr('Missions done'),v:x().m.done},{k:'card',n:tr('Cards'),v:ownedN(),max:CARD_N},
+  {k:'shield',n:tr('Rival wins'),v:x().rv.wins},{k:'bolt',n:tr('Best tap combo'),v:t.cmb||0}]}
 
 /* ================= return notifications: what to schedule when the app goes to the background ================= */
 export type Note={id:number,at:number,title:string,body:string,abs?:1,clk?:1};
@@ -207,10 +208,10 @@ export type Note={id:number,at:number,title:string,body:string,abs?:1,clk?:1};
 export function plan():Note[]{const out:Note[]=[],t=now();const s=C.S;if(!(s.total>0))return out;
  /* offline earning stops at the same cap the game uses when you come back */
  const h=C.offCapH();
- if(!s.evoReady){const sec=Math.max(0,s.evoNeed-s.evo)/Math.max(1e-9,C.evoRate());if(sec>45&&sec<=h*3600)out.push({id:1,at:t+sec*1000,title:'Mutation ready!',body:'Your cells are itching to evolve. Pick a new trait.',clk:1})}
- {const sec=Lb.fullIn();if(sec>60&&sec<=Math.min(h,12)*3600)out.push({id:2,at:t+sec*1000,title:'Petri dish is full',body:'Strains are piling up. Merge them!',clk:1})}
- out.push({id:3,at:t+h*3600e3,title:'Colony at capacity',body:'Your cells stopped earning. Come collect!'});
- {const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);if(d.getTime()-t>2*3600e3)out.push({id:4,at:d.getTime(),abs:1,title:'New missions',body:'Fresh goals and a bonus chest are waiting.'})}
+ if(!s.evoReady){const sec=Math.max(0,s.evoNeed-s.evo)/Math.max(1e-9,C.evoRate());if(sec>45&&sec<=h*3600)out.push({id:1,at:t+sec*1000,title:tr('Mutation ready!'),body:tr('Your cells are itching to evolve. Pick a new trait.'),clk:1})}
+ {const sec=Lb.fullIn();if(sec>60&&sec<=Math.min(h,12)*3600)out.push({id:2,at:t+sec*1000,title:tr('Petri dish is full'),body:tr('Strains are piling up. Merge them!'),clk:1})}
+ out.push({id:3,at:t+h*3600e3,title:tr('Colony at capacity'),body:tr('Your cells stopped earning. Come collect!')});
+ {const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);if(d.getTime()-t>2*3600e3)out.push({id:4,at:d.getTime(),abs:1,title:tr('New missions'),body:tr('Fresh goals and a bonus chest are waiting.')})}
  /* last-resort check-in if nothing else got through (phone cleaned the app, long break) */
- out.push({id:5,at:t+72*3600e3,title:'Your cells miss you',body:'Come back and see what grew while you were away.'});
+ out.push({id:5,at:t+72*3600e3,title:tr('Your cells miss you'),body:tr('Come back and see what grew while you were away.')});
  return out}
