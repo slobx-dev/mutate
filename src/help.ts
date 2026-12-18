@@ -48,13 +48,17 @@ export function stepsFill(i){const el=$('steps_'+i);if(!el||!H)return;const st=C
  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 
 /* ===== 3. Why this number? ===== */
-function base(i){const s=S();const sum=l=>l.reduce((a,g)=>a+C.gp(g),0);return i==0?sum(C.G1):i==1?s.cells/C.GOAL+sum(C.G2):1+sum(ERAS[i])}
+function base(i){const s=S();const sum=l=>l.reduce((a,g)=>a+C.gp(g),0)/C.crewM(i);return i==0?sum(C.G1):i==1?s.cells/C.GOAL+sum(C.G2):1+sum(ERAS[i])}
 export function breakdown(i){const s=S(),tot=C.INC[i]();const b=base(i);
  const F:[string,number,string][]=[];
  const add=(n,v,d)=>{if(v>1.001||v<.999)F.push([n,v,d])};
  add('Mutation cards',s[C.GLOB[i]],'Cards you picked in this era');
  add(`${EP[i].p}`,C.ptsM(i),`From ${EP[i].n}. Reset this era for more`);
  if(i==0)add('Cells',C.cellM(),'More cells, more Nutrients. Divide!');
+ add('Era milestones',C.crewM(i),'Every milestone of any '+C.PARTN[i]+' multiplies all of them');
+ add('Heritage',C.herM(i),'Finished eras before this one: x1.5 for the last, x1.2 before that');
+ add('Past prestiges',C.ptsG(),'Points from every era prestige you ever did, all eras');
+ add('Reinvest',C.invM(),'Old eras you reinvested in');
  add('DNA Echoes',C.echoM(),'Unspent Echoes from Extinction');
  add('Lab',L.labM(),'Best strain, Mitochondria and Gas giant');
  add('Achievements & stars',C.achM(),'Each achievement +0.1% to 0.3%, each era star +2%');
@@ -74,10 +78,12 @@ export function mapHTML(){const s=S(),c=C.conn;
   const node=`<div class="mnode ${on?'':'off'}" style="--c:${ERA_COL[i]}"><span class="mi">${on?H.RI(i):'?'}</span><div><b>${on?ERA_NAME[i]:'???'}</b><small>${on?`${fmt(inc)} ${UNIT[i]}/s`:`Era ${i+1}`}</small></div>${on&&s.pts[i]?`<em>${EP[i].p} ${x2(C.ptsM(i))}</em>`:''}</div>`;
   const arrow=i<C.NE-1?`<div class="marrow ${i+1<s.era?'on':''}" style="--c:${ERA_COL[i]}"><i></i><span>${i+1<s.era?`${cap(UNIT[i])} → ${UNIT[i+1]} ${x2(link(i+1))}`:''}</span></div>`:'';return node+arrow}).join('');
  const back=[['Coral reef','Colony','Nutrients',c.reefToNut()],['Mouth','Creature','Nutrients',c.mouthToNut()],['Stomach','Creature','Biomass',c.stomToBio()],['Biomes','Species','Energy',c.biomeToEng()],['Fire','Tribe','Nutrients',c.techToNut()]].filter(b=>(b[3] as number)>1.001);
- const all=[['Lab',L.labM(),'#9ef0ff','lab'],['DNA Echoes',C.echoM(),'#ffd166','tree'],['Achievements & stars',C.achM(),'#ffd166','trophy'],['Shop & constants',C.deepM(),'#c88bff','bolt']].filter(b=>(b[1] as number)>1.001);
+ const all=[['Lab',L.labM(),'#9ef0ff','lab'],['DNA Echoes',C.echoM(),'#ffd166','tree'],['Achievements & stars',C.achM(),'#ffd166','trophy'],['Shop & constants',C.deepM(),'#c88bff','bolt'],['Past prestiges',C.ptsG(),'#7cf2c4','restart']].filter(b=>(b[1] as number)>1.001);
+ const inv=[...Array(Math.max(0,s.era-1))].map((_,j)=>j).filter(j=>C.INC[j]()>0).map(j=>{const open=C.invOpen(j),ok=open&&s[C.CUR[j]]>=C.invCost(j);return `<button class="mrow" ${ok?'':'disabled'} data-inv="${j}">${H.RI(j)}<span>${cap(UNIT[j])} ${s.inv[j]}/${C.INV.max}</span><b>${open?(ok?'Reinvest':fmt(C.invCost(j))):'Max'}</b></button>`}).join('');
  return `<h2>${H.ic('globe')} Connection map</h2><p>Each era feeds the next. Older eras keep earning.</p><div class="cmap">${eras}</div>
  ${back.length?`<div class="mside"><b>${H.ic('restart')} Later eras help earlier ones</b>${back.map(b=>`<span>${b[0]} (${b[1]}) → ${b[2]} ${x2(b[3] as number)}</span>`).join('')}</div>`:''}
  ${all.length?`<div class="mside"><b>${H.ic('bolt','#ffd166')} Boosting every era</b>${all.map(b=>`<span style="color:${b[2]}">${H.ic(b[3],b[2])} ${b[0]} ${x2(b[1] as number)}</span>`).join('')}</div>`:''}
+ ${inv?`<div class="mside"><b>${H.ic('up','#7cf2c4')} Reinvest older eras (all income +${Math.round(C.INV.per*100)}% each, now ${x2(C.invM())})</b><small>Auto-buy does this for you when it is on</small></div><div class="mrows">${inv}</div>`:''}
  <button class="btn" data-a="close">Got it</button>`}
 
 /* ===== 5. First-time tours: dim everything but one thing, explain it, next ===== */
