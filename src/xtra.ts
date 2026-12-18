@@ -36,6 +36,7 @@ export const KINDS:Kind[]=[
 const scaled=new Set(['tap','merge','dna']);
 export const kind=(k:string)=>KINDS.find(a=>a.k==k)!;
 export type Mis={k:string,d:number,goal:number,base:number,got:number,r:{t:string,n:number}};
+export const DAILY_N=5,DIFF=[0,0,1,1,2];
 const REW=[['inc','dna','cul'],['dna','cul','boost','inc'],['boost','dna','cul','echo']];
 const INCMIN=[3,8,15];
 function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].length)];
@@ -43,9 +44,9 @@ function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].
  const sc=scale();
  const n=t=='inc'?INCMIN[d]:t=='dna'?Math.round([2,5,12][d]*sc):t=='cul'?[3,8,16][d]:t=='boost'?[5,10,15][d]:1;
  return {t,n}}
-export function ensureDay(){const m=x().m,k=dkey();if(m.day==k&&m.list.length==3)return false;
+export function ensureDay(){const m=x().m,k=dkey();if(m.day==k&&m.list.length>=3)return false;
  const rng=seeded(hash(k+(C.S.ach.maxEra|0)));const used=new Set<string>(),sc=scale(),list:Mis[]=[];
- for(let d=0;d<3;d++){const pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0)&&(a.k!='merge'&&a.k!='dna'||true));
+ for(let n=0;n<DAILY_N;n++){const d=DIFF[n];let pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0));if(!pool.length)pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&a.k!='era'&&a.k!='pr');if(!pool.length)break;
   const kd=pool[Math.floor(rng()*pool.length)];used.add(kd.k);
   let goal=kd.g[d];if(scaled.has(kd.k))goal=Math.max(1,Math.round(goal*sc));
   const base=kd.cur();list.push({k:kd.k,d,goal,base,got:0,r:mkReward(d,rng)})}
@@ -53,7 +54,7 @@ export function ensureDay(){const m=x().m,k=dkey();if(m.day==k&&m.list.length==3
 export const prog=(a:Mis)=>{const kd=kind(a.k);return Math.max(0,Math.min(a.goal,kd.cur()-a.base))};
 export const ready=(a:Mis)=>!a.got&&prog(a)>=a.goal;
 export const readyN=()=>{ensureDay();return x().m.list.filter(ready).length+(chestReady()?1:0)};
-export const chestReady=()=>{const m=x().m;return !m.chest&&m.list.length==3&&m.list.every(a=>a.got)};
+export const chestReady=()=>{const m=x().m;return !m.chest&&m.list.length>=3&&m.list.every(a=>a.got)};
 export const streakNow=()=>{const m=x().m;if(!m.last)return 0;return dnum()-m.last<=2?m.streak:0}; // a streak you can still keep (one skipped day)
 /* the streak counts the days you claimed at least one reward; one missed day a week is forgiven */
 function bumpStreak(){const m=x().m,today=dnum();if(m.last==today)return;const wk=week();
@@ -73,7 +74,30 @@ export function claim(i:number,mul=1){ensureDay();const a=x().m.list[i];if(!a||!
 export const chestReward=()=>{const st=Math.min(7,Math.max(1,x().m.streak||1));return {inc:Math.round(12+st*2),echo:C.S.extinctions?1:0,dna:L().on?Math.round(6*scale()):0}};
 export function claimChest(mul=1){if(!chestReady())return null;const r=chestReward(),m=x().m;m.chest=1;m.all++;incSec(r.inc*60*mul);if(r.echo)C.addEchoes(r.echo*mul);if(r.dna){L().dna+=r.dna*mul;L().dnaTot+=r.dna*mul}return r}
 /* a mission or chest is waiting (red dot) */
-export const missionDot=()=>readyN()>0;
+export const missionDot=()=>readyN()>0||weeklyReady();
+
+/* time to local midnight, when new daily missions come */
+export const dayLeft=()=>{const d=new Date(now());d.setHours(24,0,0,0);return d.getTime()-now()};
+
+/* ================= weekly challenge =================
+   One goal for everybody for the whole week (same on every phone: the week number picks it), three tiers, one prize each.
+   Resets on Monday 00:00 UTC with the rankings, so the weekly board is its leaderboard. */
+const WKINDS=['tap','mut','gold','vir','merge','dna'];
+const WTIER=[3,6,10];
+export type WC={k:string,goals:number[],cur:number,got:number};
+export const WEEKLY_N=3;
+export function ensureWeek(){const w=x().wc,wk=week();if(w.wk==wk&&w.list&&w.list.length==WEEKLY_N&&w.list.every((a:any)=>kind(a.k)))return false;
+ const rng=seeded(hash('wk'+wk)),pool=KINDS.filter(a=>WKINDS.includes(a.k)&&a.ok());w.list=[];
+ for(let i=0;i<WEEKLY_N&&pool.length;i++){const kd=pool.splice(Math.floor(rng()*pool.length),1)[0];w.list.push({k:kd.k,base:kd.cur(),got:0})}
+ w.wk=wk;return true}
+export function weekly():WC[]{ensureWeek();return x().wc.list.map((a:any)=>{const kd=kind(a.k),mul=scaled.has(kd.k)?scale():1;
+ return {k:a.k,goals:WTIER.map(t=>Math.max(1,Math.round(kd.g[2]*t*mul))),cur:Math.max(0,kd.cur()-a.base),got:a.got}})}
+export const WREW=[{t:'inc',n:30},{t:'inc',n:90},{t:'echo',n:1}];
+export const wReward=(i:number)=>{const r=WREW[i];return r.t=='echo'&&!C.S.extinctions?(L().on?{t:'dna',n:Math.round(10*scale())}:{t:'boost',n:20}):r};
+export const wReady=(c:WC)=>c.got<3&&c.cur>=c.goals[c.got];
+export const weeklyReady=()=>weekly().some(wReady);
+export const weekTiers=()=>weekly().reduce((a,c)=>a+c.got,0);
+export function claimWeekly(j:number,mul=1){const c=weekly()[j];if(!c||!wReady(c))return null;const i=c.got,r=wReward(i);x().wc.list[j].got=i+1;bumpStreak();grant(r,mul);return {r,n:r.n*mul,i,k:c.k}}
 
 /* ================= card album ================= */
 export const CARDS:string[][]=[
