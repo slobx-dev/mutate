@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.29.7';
+export const VER='0.31.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -192,7 +192,7 @@ function renderShop(){const s=S();
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
   setH(b,`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`);b.disabled=have<c;fill(b,c,have);
   setT($('l_'+g.id),l?'Lv '+l:'');
-  if(l){const sy=C.synM(g);setT($('p_'+g.id),`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`)}
+  if(l){const sy=C.synM(g);setT($('p_'+g.id),`${fmt(C.gp(g)*C.gmul(g))}/s · next x${mileX(l)} at ${nextMile(l)}, all ${C.PARTN[C.ERAS.findIndex(a=>a.includes(g))]}s x${C.CREW.x}${sy>1?` · ${C.synPrev(g).n} x${sy}`:''}`)}
   const nm=nextMile(l),pm=C.prevMile(l);$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
  const db=$('b_div');if(db){const dc=C.divCost();if(s.era==1&&s.cells>=C.GOAL){db.textContent='Evolve';db.disabled=false;fill(db,1,1)}else{db.innerHTML=`x${s.divX}<br>${fmt(dc)}${need(dc,s.nut)}`;db.disabled=s.nut<dc;fill(db,dc,s.nut)}}
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
@@ -440,6 +440,7 @@ $('mMsg').addEventListener('click',e=>{
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
  const sk=T(e).closest('[data-skin]');if(sk&&!sk.disabled){M.st.skin=sk.dataset.skin;M.saveSt();applySkin();msg(shopHTML2());return}
  const fo=T(e).closest('[data-fos]');if(fo){if(C.buyFossil(fo.dataset.fos)){save();msg(fossilHTML());hud()}return}
+ const iv=T(e).closest('[data-inv]');if(iv){if(C.invest(+iv.dataset.inv)){save();msg(HP.mapHTML());hud()}return}
  const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}

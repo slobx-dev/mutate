@@ -44,7 +44,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  eng:0,engTotal:0,tapM3:1,glob3:1,play3:0,done3:0,preds:0,
  pop:0,popTotal:0,tapM4:1,glob4:1,play4:0,done4:0,biome:0,disasters:0,
  kno:0,knoTotal:0,tapM5:1,glob5:1,play5:0,done5:0,tech:{} as any,rituals:0,ritualAt:0,
- autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
+ autoE:z5(),inv:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  cmbL:0,lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
@@ -72,12 +72,12 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
  if(o&&(!o.v||o.v<6)){/* v0.5 and older used different balance: start fresh */S=fresh();S.migrated=1;return}
  if(S.auto&&!o.autoE){S.autoE=z5();S.autoE[S.era-1]=S.auto;S.auto=0}
  S.lab=Object.assign(freshLab(),{mv:0},S.lab||{});migrateLab();S.ach=Object.assign({done:{},gold:0,myth:0,maxEra:1},S.ach||{});S.x=Object.assign(freshX(),S.x||{});
- for(const k of ['autoE','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
+ for(const k of ['autoE','inv','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
  lifeInit()}
 export function reset(){S=fresh()}
 export const boost={x:1,until:0};
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
-export const PACE={k:4,e:[2.5,5,16,16,16,16,16,16,16,16]};
+export const PACE={k:4,e:[7.6,21,46,61,290,650,520,130,190,200]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
 export const pace=()=>PACE.e[Math.min(NE,Math.max(1,S.era))-1];
 export const clock={now:()=>Date.now()};
@@ -104,7 +104,13 @@ export const viewI=()=>view.i>=0&&view.i<S.era?view.i:S.era-1;
 const PREV:any={};for(const l of ERAS)l.forEach((g,i)=>PREV[g.id]=l[(i+l.length-1)%l.length]);
 export const synM=g=>{const p=PREV[g.id],l=p?lv(p):0;return l>=250?1.5:l>=100?1.25:1};
 export const synPrev=g=>PREV[g.id];
-export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1)*synM(g);
+/* era milestones: every milestone (10, 25, 50, 75, 100, then every 50 levels) of ANY generator in an era multiplies ALL generators of that era,
+   so cheap low-tier generators are worth levelling too */
+export const CREW={x:1.1};
+const ERA_OF:any={};ERAS.forEach((l,i)=>l.forEach(g=>ERA_OF[g.id]=i));
+export const crewN=i=>ERAS[i].reduce((a,g)=>a+mileN(lv(g)),0);
+export const crewM=i=>CREW.x**crewN(i);
+export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1)*synM(g)*crewM(ERA_OF[g.id]);
 const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 
 /* multipliers */
@@ -115,7 +121,20 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 export const perks={x2:0,lucky:0,adUntil:0,off:0,auto:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
 export const deepM=()=>2**(S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
-export const gM=()=>echoM()*deepM()*labM()*achM()*XH.inc()/pace();
+/* every era prestige you ever did gives a little to all income (log scale, so old eras stay useful) */
+export const PTSG={x:.03};
+export const ptsG=()=>1+PTSG.x*S.pts.reduce((a,p)=>a+Math.log10(1+p),0);
+/* heritage: finishing an era's goal boosts the next era x1.5 and the one after x1.2 (until the next Extinction) */
+export const HER={a:1.5,b:1.2};
+const doneI=i=>i<0?0:S[DONE[i]];
+export const herM=i=>(doneI(i-1)?HER.a:1)*(doneI(i-2)?HER.b:1);
+/* reinvest: spend an older era's own currency (autoBuy saves up for it) for a small bonus to all income, until the next Extinction */
+export const INV={max:8,per:.02,secs:20,grow:1.5};
+export const invM=()=>1+INV.per*S.inv.reduce((a,b)=>a+b,0);
+export const invCost=j=>INC[j]()*INV.secs*INV.grow**S.inv[j];
+export const invOpen=j=>j<eraI()&&S.inv[j]<INV.max&&INC[j]()>0;
+export function invest(j){if(!invOpen(j))return false;const c=invCost(j);if(S[CUR[j]]<c)return false;S[CUR[j]]-=c;S.inv[j]++;return true}
+export const gM=()=>echoM()*deepM()*labM()*achM()*XH.inc()*ptsG()*invM()/pace();
 export const ptsM=i=>1+EP[i].per*S.pts[i];
 export const aquaM=()=>lin('aqua')?5:1;
 export const jobK=()=>lin('hive')?1.2:1;
@@ -125,26 +144,27 @@ export const cellM=()=>Math.sqrt(S.cells);
 export const colM=()=>Math.sqrt(Math.max(1,S.cells)/GOAL);
 const bst=i=>S.era-1==i?boost.x:1;
 /* connections between eras */
+export const FLOW={d:6};
 export const conn={
  mouthToNut:()=>1+.02*lv(G3[0]),          // Creature Mouth -> Nutrients
  reefToNut:()=>1+.04*lv(G2[4]),           // Colony Coral reef -> Nutrients
  stomToBio:()=>1+.02*lv(G3[1]),           // Creature Stomach -> Biomass
- nutToBio:()=>1+Math.log10(1+nps0())/10,  // Nutrient flow -> Biomass
- bioToEng:()=>1+Math.log10(1+bps())/8,
+ nutToBio:()=>1+Math.log10(1+nps0())/(FLOW.d+2),  // Nutrient flow -> Biomass
+ bioToEng:()=>1+Math.log10(1+bps())/FLOW.d,
  biomeToEng:()=>1+.5*S.biome,             // Each biome -> Energy +50%
- engToPop:()=>1+Math.log10(1+eps())/8,    // Energy flow -> Population
- popToKno:()=>1+Math.log10(1+pps())/8,    // Population flow -> Knowledge
+ engToPop:()=>1+Math.log10(1+eps())/FLOW.d,    // Energy flow -> Population
+ popToKno:()=>1+Math.log10(1+pps())/FLOW.d,    // Population flow -> Knowledge
  techToNut:()=>techHas('fire')?3:1};      // Tribe Fire -> Nutrients   // Biomass flow -> Energy
 const nps0=()=>(sum(G1)+(S.era>=2?G1[0].p:0))*S.glob*cellM()*moveM()*gM()*aquaM()*ptsM(0)*conn.mouthToNut()*conn.reefToNut()*conn.techToNut();
 export const nps=()=>nps0()*bst(0);
-export const bps=()=>S.era>=2?(S.cells/GOAL+sum(G2))*S.glob2*colM()*feedM()*gM()*aquaM()*ptsM(1)*conn.stomToBio()*conn.nutToBio()*(lin('hive')?3:1)*bst(1):0;
-export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*conn.biomeToEng()*gM()*aquaM()*ptsM(2)*(lin('pred')?2:1)*(techHas('hunt')?3:1)*bst(2):0;
-export const pps=()=>S.era>=4?(1+sum(G4))*S.glob4*conn.engToPop()*biomeM()*techPop()*gM()*ptsM(3)*bst(3):0;
-export const kps=()=>S.era>=5?(1+sum(G5))*S.glob5*conn.popToKno()*techK()*gM()*ptsM(4)*bst(4):0;
+export const bps=()=>S.era>=2?(S.cells/GOAL+sum(G2))*S.glob2*colM()*feedM()*gM()*aquaM()*ptsM(1)*herM(1)*conn.stomToBio()*conn.nutToBio()*(lin('hive')?3:1)*bst(1):0;
+export const eps=()=>S.era>=3?(1+sum(G3))*S.glob3*conn.bioToEng()*conn.biomeToEng()*gM()*aquaM()*ptsM(2)*herM(2)*(lin('pred')?2:1)*(techHas('hunt')?3:1)*bst(2):0;
+export const pps=()=>S.era>=4?(1+sum(G4))*S.glob4*conn.engToPop()*biomeM()*techPop()*gM()*ptsM(3)*herM(3)*bst(3):0;
+export const kps=()=>S.era>=5?(1+sum(G5))*S.glob5*conn.popToKno()*techK()*gM()*ptsM(4)*herM(4)*bst(4):0;
 /* eras 6 to 10 share one formula: generators x this era's boosts x the flow of the era before */
-export const flow=i=>1+Math.log10(1+INC[i-1]())/8;
+export const flow=i=>1+Math.log10(1+INC[i-1]())/FLOW.d;
 const eraMul=(i:number):number=>(([null,null,null,null,null,civM,indM,spaceM,galM,cosM] as any)[i])();
-const lateInc=i=>()=>S.era>i?(1+sum(ERAS[i]))*S[GLOB[i]]*flow(i)*eraMul(i)*gM()*ptsM(i)*bst(i):0;
+const lateInc=i=>()=>S.era>i?(1+sum(ERAS[i]))*S[GLOB[i]]*flow(i)*eraMul(i)*gM()*ptsM(i)*herM(i)*bst(i):0;
 export const INC=[nps,bps,eps,pps,kps,lateInc(5),lateInc(6),lateInc(7),lateInc(8),lateInc(9)];
 export const incNow=()=>INC[eraI()]();
 const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1);
@@ -157,7 +177,7 @@ export const TU=[
  {k:'critX',n:'Crit power',d:l=>`Crits x${3+l} → x${4+l}`,c:(i,l)=>TAPBASE[i]*3*5**l,max:999}];
 export const tapPow=i=>1.5**S.tapU[i];
 /* every manual tap also pays this many seconds of the era's idle income, so tapping stays useful all game */
-export const TAPSEC={b:.1,per:.05};
+export const TAPSEC={b:.08,per:.02};
 const tapSecL=l=>+(TAPSEC.b+TAPSEC.per*l).toFixed(2);
 export const tapSec=i=>tapSecL(S.tapU[i]);
 export const critChance=i=>.02*S.critC[i]+X.ambCrit();
@@ -241,7 +261,7 @@ export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
 export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>comboCfg().gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap();gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>comboCfg().gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap();gainE(i,v);for(let j=0;j<i;j++){const w=INC[j]()*tapSec(i)*.5;if(w>0)gainE(j,w)}S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -378,6 +398,8 @@ export const gk=()=>GLOB[eraI()],tk=()=>TAPK[eraI()];
 const incName=()=>['All income','Biomass','Energy','Population','Knowledge','Gold','Data','Starlight','Influence','Entropy'][eraI()];
 function pickOwned(rng){const list=ERAS[eraI()];const o=list.filter(g=>lv(g)>0);return(o.length?o:[list[0]])[Math.floor(rng()*(o.length||1))]}
 export const POOL:any[]=[
+ {r:2,e:2,mk:()=>{const k=gk(),n=Math.max(1,S.era-1);return{t:'Ancestral memory',d:incName()+` +${n*10}% (10% per era behind you)`,v:1.1+.04*n,f:()=>S[k]*=1+.1*n}}},
+ {r:3,e:2,mk:()=>{const k=gk(),pk=GLOB[Math.max(0,eraI()-1)];return{t:'Gene bridge',d:incName()+' x2 and the era before x2',v:1.5,f:()=>{S[k]*=2;S[pk]*=2}}}},
  {r:0,mk:rng=>{const g=pickOwned(rng);return{t:`Stronger ${g.n}`,d:`${g.n} +30%`,v:1.1,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.3}}},
  {r:0,mk:()=>{const k=tk();return{t:'Sticky membrane',d:'Tap power +50%',v:1.04,f:()=>S[k]*=1.5}}},
  {r:0,mk:()=>{const k=gk();return{t:'Faster metabolism',d:incName()+' +12%',v:1.12,f:()=>S[k]*=1.12}}},
@@ -442,7 +464,7 @@ export function autoBuy(){
  if((has('autodiv')||S.autoBuy)&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
  const fr=modHas('buy')?.5:.25;let n=0;
- for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}
+ for(let j=0;j<S.era-1;j++){while(invest(j)){}if(invOpen(j)&&S[CUR[j]]<invCost(j))continue;for(const g of ERAS[j]){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}}
  autoBought+=n;
  if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
