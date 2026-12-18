@@ -743,3 +743,5 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .mhelp{margin-top:6px;font-size:12px;line-height:1.35;color:#cfe;background:rgba(255,255,255,.07);border-radius:8px;padding:6px 8px}
 .qm{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;font-size:10px;border-radius:50%;background:rgba(255,255,255,.15);color:#9ef0ff;vertical-align:middle}
 .mbody,.wh{cursor:pointer}
+
+.toggle .abpct{display:flex;gap:3px;margin-left:auto;margin-right:8px}.toggle .abpct button{height:30px;min-width:34px;padding:0 6px;font-size:12px;border-radius:8px}
