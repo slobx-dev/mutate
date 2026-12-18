@@ -32,11 +32,14 @@ export const KINDS:Kind[]=[
  {k:'play',n:'Play minutes',icon:'clock',g:[5,12,25],cur:()=>x().st.play/60,ok:()=>true},
  {k:'ad',n:'Watch ads',icon:'play',g:[1,2,3],cur:()=>x().c.ads||0,ok:()=>true},
  {k:'pr',n:'Prestige',icon:'up',g:[1,1,2],cur:()=>C.S.ach.pr||0,ok:()=>C.S.ach.maxEra>=2},
+ {k:'crit',n:'Land crits',icon:'bolt',g:[8,20,45],cur:()=>C.S.ach.crits||0,ok:()=>true},
+ {k:'pred',n:'Beat predators',icon:'skull',g:[1,2,4],cur:()=>C.S.ach.preds||0,ok:()=>C.S.ach.maxEra>=3},
+ {k:'drop',n:'Find creature cards',icon:'star',g:[1,2,4],cur:()=>x().st.drops||0,ok:()=>C.S.lifeMuts>0},
  {k:'era',n:'Reach a new era',icon:'globe',g:[1,1,1],cur:()=>C.S.ach.maxEra,ok:()=>C.S.ach.maxEra<10}];
-const scaled=new Set(['tap','merge','dna']);
+const scaled=new Set(['tap','merge','dna','crit']);
 export const kind=(k:string)=>KINDS.find(a=>a.k==k)!;
 export type Mis={k:string,d:number,goal:number,base:number,got:number,r:{t:string,n:number}};
-export const DAILY_N=5,DIFF=[0,0,1,1,2];
+export const DAILY_N=8,DIFF=[0,0,0,1,1,1,2,2];
 const REW=[['inc','dna','cul'],['dna','cul','boost','inc'],['boost','dna','cul','echo']];
 const INCMIN=[3,8,15];
 function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].length)];
@@ -46,7 +49,7 @@ function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].
  return {t,n}}
 export function ensureDay(){const m=x().m,k=dkey();if(m.day==k&&m.list.length>=3)return false;
  const rng=seeded(hash(k+(C.S.ach.maxEra|0)));const used=new Set<string>(),sc=scale(),list:Mis[]=[];
- for(let n=0;n<DAILY_N;n++){const d=DIFF[n];let pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0));if(!pool.length)pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&a.k!='era'&&a.k!='pr');if(!pool.length)break;
+ for(let n=0;n<DAILY_N;n++){const d=DIFF[n];let pool=KINDS.filter(a=>a.ok()&&!used.has(a.k)&&(a.k!='era'||d==2)&&(a.k!='pr'||d>0));if(!pool.length)pool=KINDS.filter(a=>a.ok()&&a.k!='era'&&a.k!='pr');if(!pool.length)break;
   const kd=pool[Math.floor(rng()*pool.length)];used.add(kd.k);
   let goal=kd.g[d];if(scaled.has(kd.k))goal=Math.max(1,Math.round(goal*sc));
   const base=kd.cur();list.push({k:kd.k,d,goal,base,got:0,r:mkReward(d,rng)})}
@@ -82,14 +85,16 @@ export const dayLeft=()=>{const d=new Date(now());d.setHours(24,0,0,0);return d.
 /* ================= weekly challenge =================
    One goal for everybody for the whole week (same on every phone: the week number picks it), three tiers, one prize each.
    Resets on Monday 00:00 UTC with the rankings, so the weekly board is its leaderboard. */
-const WKINDS=['tap','mut','gold','vir','merge','dna'];
+const WKINDS=['tap','mut','gold','vir','merge','dna','crit','drop','play'];
 const WTIER=[3,6,10];
 export type WC={k:string,goals:number[],cur:number,got:number};
-export const WEEKLY_N=3;
-export function ensureWeek(){const w=x().wc,wk=week();if(w.wk==wk&&w.list&&w.list.length==WEEKLY_N&&w.list.every((a:any)=>kind(a.k)))return false;
- const rng=seeded(hash('wk'+wk)),pool=KINDS.filter(a=>WKINDS.includes(a.k)&&a.ok());w.list=[];
- for(let i=0;i<WEEKLY_N&&pool.length;i++){const kd=pool.splice(Math.floor(rng()*pool.length),1)[0];w.list.push({k:kd.k,base:kd.cur(),got:0})}
- w.wk=wk;return true}
+export const WEEKLY_N=6;
+export function ensureWeek(){const w=x().wc,wk=week();if(w.wk!=wk||!w.list)w.list=[];w.wk=wk;
+ w.list=w.list.filter((a:any)=>kind(a.k));if(w.list.length>=WEEKLY_N)return false;
+ const rng=seeded(hash('wk'+wk)),pool=KINDS.filter(a=>WKINDS.includes(a.k)&&a.ok());
+ const order:any[]=[];while(pool.length)order.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+ for(const kd of order){if(w.list.length>=WEEKLY_N)break;if(!w.list.some((a:any)=>a.k==kd.k))w.list.push({k:kd.k,base:kd.cur(),got:0})}
+ return true}
 export function weekly():WC[]{ensureWeek();return x().wc.list.map((a:any)=>{const kd=kind(a.k),mul=scaled.has(kd.k)?scale():1;
  return {k:a.k,goals:WTIER.map(t=>Math.max(1,Math.round(kd.g[2]*t*mul))),cur:Math.max(0,kd.cur()-a.base),got:a.got}})}
 export const WREW=[{t:'inc',n:30},{t:'inc',n:90},{t:'echo',n:1}];
