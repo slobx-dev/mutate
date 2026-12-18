@@ -210,9 +210,9 @@ export const TECH:any[]=[
  {k:'lang',n:'Language',d:'Knowledge x3',c:1e5},
  {k:'herbs',n:'Herbal medicine',d:'Disasters: Adapt works 75% of the time. Population x2',c:1e7},
  {k:'drums',n:'Ritual drums',d:'Luck rituals recharge twice as fast',c:1e9},
- {k:'hunt',n:'Spears',d:'Population x3, Energy x3',c:1e11},
- {k:'stars',n:'Astronomy',d:'Knowledge x4',c:1e13},
- {k:'agri',n:'Agriculture',d:'Grow your own food. Completes the Tribe era',c:1e16}];
+ {k:'hunt',n:'Spears',d:'Population x3, Energy x3',c:1e10},
+ {k:'stars',n:'Astronomy',d:'Knowledge x4',c:2e12},
+ {k:'agri',n:'Agriculture',d:'Grow your own food. Completes the Tribe era',c:2e14}];
 export const techHas=k=>!!S.tech&&!!S.tech[k];
 export const techUnlocked=j=>j==0||techHas(TECH[j-1].k);
 export const techK=()=>(techHas('fire')?2:1)*(techHas('lang')?3:1)*(techHas('stars')?4:1);
