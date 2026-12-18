@@ -180,6 +180,8 @@ svg.i{width:1.05em;height:1.05em;vertical-align:-.15em;pointer-events:none;flex:
 .evolab svg.i{color:var(--acc)}
 .explain div{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center}
 .explain b{font-size:18px}
+.explain.lbl div{display:block}
+.explain.lbl b{font-size:13px;margin-bottom:2px}
 /* ---- polish pass (0.12): fonts, icon tabs, chips, depth ---- */
 h2,h3,.big,.cells b,.btn,button.buy,.tb em,.tabs span,#mut,.pop,.day b,.rgrid b,#guide,.item .lv,.card b,.buyrow button{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;letter-spacing:.02em}
 .big{font-size:38px}

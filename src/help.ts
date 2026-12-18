@@ -4,7 +4,7 @@ import * as L from './lab';
 import * as F from './fx';
 const {fmt,ERA_NAME,ERA_COL,EP,UNIT,CUR,ERAS}=C;
 const S=()=>C.S;
-let H:any; // from main.ts: ic, RI, msg, modalOn, setTab, tab, renderShop, guideOn, goodTime, save, hud
+let H:any;const mmss=(ms:number)=>{const x=Math.max(0,Math.ceil(ms/1000));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')}; // from main.ts: ic, RI, msg, modalOn, setTab, tab, renderShop, guideOn, goodTime, save, hud
 const $=(id:string):any=>document.getElementById(id);
 const x2=v=>'x'+(v>=100?fmt(v):v>=10?v.toFixed(1):v.toFixed(2));
 const cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -33,7 +33,7 @@ export function nextGoal():Goal{const s=S(),i=s.era-1,col=ERA_COL[i],have=s[CUR[
  if(s.era==6){if(!s.path)return{t:'Choose your age: science, faith or war',pct:1,id:'b_path',tab:6,col,icon:'target'};return s.wonder<5?g(`Build ${C.WONDER[s.wonder]} · need ${fmt(C.wonderCost())}`,C.wonderCost(),'b_wonder'):{t:'Evolve: Industry',pct:1,id:'b_goal6',tab:6,col,icon:'up'}}
  if(s.era==7)return s.ai<5?g(`Build ${C.AI[s.ai]} · need ${fmt(C.aiCost())}`,C.aiCost(),'b_ai'):{t:'Evolve: Space',pct:1,id:'b_goal7',tab:7,col,icon:'up'};
  if(s.era==8)return s.dyson<C.DYSON?g(`Launch Dyson panel ${s.dyson+1} · need ${fmt(C.launchCost())}`,C.launchCost(),'b_launch'):{t:'Evolve: Galactic',pct:1,id:'b_goal8',tab:8,col,icon:'up'};
- if(s.era==9)return s.allies<C.ALLY_GOAL?g(`Save for an alliance · need ${fmt(C.allyCost())}`,C.allyCost(),''):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
+ if(s.era==9)return s.allies<C.ALLY_GOAL?(s.inf>=C.allyCost()?{t:`Ready for ally ${s.allies+1}/${C.ALLY_GOAL} · aliens call in ${mmss(H.conIn())}`,pct:1,id:'b_ally',tab:9,col,icon:'target'}:g(`Keep Influence for ally ${s.allies+1}/${C.ALLY_GOAL} · need ${fmt(C.allyCost())}`,C.allyCost(),'b_ally')):{t:'Evolve: Cosmic mind',pct:1,id:'b_goal9',tab:9,col,icon:'up'};
  return s.cosmic<5?g(`${C.COSMIC[s.cosmic]} · need ${fmt(C.cosmicCost())}`,C.cosmicCost(),'b_cos'):{t:'Big Bang: a new universe',pct:1,id:'b_goal10',tab:10,col,icon:'bang'}}
 function stepGoal(i,st):Goal{const list=ERAS[i];const b=st.k=='b'?list.find(g=>C.lv(g)==0):st.k=='l'?list.reduce((m,g)=>C.lv(g)>C.lv(m)?g:m,list[0]):null;return{t:`Era step: ${st.n}`,pct:Math.min(1,st.pct()),id:b?'b_'+b.id:'',tab:i+1,col:'#ffd166',icon:'star'}}
 let gKey='',gText='',gAt=0;

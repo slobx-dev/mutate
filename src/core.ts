@@ -1,5 +1,5 @@
 // Game rules with no DOM. Used by the app (main.ts) and the pacing bot (sim/bot.ts).
-import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto,pairSleep,symEcho,symBoost,pairOn} from './lab';
+import {labM,labTick,clearDish,labUnlocks,migrateLab,symPart,symGold,symOffH,symEvo,symAuto,pairSleep,symEcho,symBoost,pairOn,PAIRS} from './lab';
 import * as X from './lab2';
 import {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,type Gen} from './data';
 export {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R};
@@ -571,10 +571,10 @@ G='Petri Dish';add(T('mrg5','Merge god','Merge 250,000 strains',()=>lab().merges
 G='Microbiome';add(T('sym1','Gut feeling','Gut flora level 10',()=>(lab().sym||{}).gut||0,10),T('sym2','Slick film','Biofilm level 10',()=>(lab().sym||{}).film||0,10),T('sym3','Water bear','Tardigrade level 10',()=>(lab().sym||{}).tard||0,10),
  T('sym4','Gene swap','Plasmid level 10',()=>(lab().sym||{}).plas||0,10),T('sym5','Powerhouse','Mitochondria level 10',()=>(lab().sym||{}).mito||0,10),T('sym6','Ooze','Slime mold level 10',()=>(lab().sym||{}).slime||0,10),
  T('mito2','Power plant','Mitochondria level 50',()=>(lab().sym||{}).mito||0,50),T('mito3','Power grid','Mitochondria level 100',()=>(lab().sym||{}).mito||0,100),
- T('symx1','Bargain hunter','Max out Gut flora',()=>(lab().sym||{}).gut||0,20),T('symx2','Gold magnet','Max out Biofilm',()=>(lab().sym||{}).film||0,20),T('symx3','Unkillable','Max out Tardigrade',()=>(lab().sym||{}).tard||0,16),
- T('symx4','Gene machine','Max out Plasmid',()=>(lab().sym||{}).plas||0,25),T('symx5','Slime army','Max out Slime mold',()=>(lab().sym||{}).slime||0,20));
+ T('symx1','Bargain hunter','Gut flora level 20',()=>(lab().sym||{}).gut||0,20),T('symx2','Gold magnet','Biofilm level 20',()=>(lab().sym||{}).film||0,20),T('symx3','Unkillable','Tardigrade level 16',()=>(lab().sym||{}).tard||0,16),
+ T('symx4','Gene machine','Plasmid level 25',()=>(lab().sym||{}).plas||0,25),T('symx5','Slime army','Slime mold level 20',()=>(lab().sym||{}).slime||0,20));
 G='Genome';add(T('gen4','Genetic engineer','Reach 150 gene levels',()=>sumO(lab().gen.lv),150),T('ghit3','Gene factory','Level up sequencers 10,000 times',()=>lab().gen.hits||0,1e4),
- ...[['grip','Iron grip'],['luck','Lucky charm'],['sleep','Deep sleeper'],['spark','Live wire'],['memo','Total recall'],['cult','Culture vulture']].map(([k,n])=>T('gx_'+k,n,`Max out the ${k=='cult'?'Culture':k[0].toUpperCase()+k.slice(1)} gene`,()=>(lab().gen.lv||{})[k]||0,({grip:25,luck:25,sleep:10,spark:20,memo:20,cult:30} as any)[k])));
+ ...[['grip','Iron grip'],['luck','Lucky charm'],['sleep','Deep sleeper'],['spark','Live wire'],['memo','Total recall'],['cult','Culture vulture']].map(([k,n])=>T('gx_'+k,n,`${k=='cult'?'Culture':k[0].toUpperCase()+k.slice(1)} gene level ${({grip:25,luck:25,sleep:10,spark:20,memo:20,cult:30} as any)[k]}`,()=>(lab().gen.lv||{})[k]||0,({grip:25,luck:25,sleep:10,spark:20,memo:20,cult:30} as any)[k])));
 G='Amber Dig';add(T('dig3','Excavator','Tap the rock 20,000 times',()=>lab().amb.digs||0,2e4),T('lay2','Bedrock','Reach layer 200',()=>lab().amb.layer||0,200),T('spec4','Grand museum','Complete 100 fossils',()=>lab().amb.specs||0,100),T('amb2','Amber baron','Collect 100K Amber in total',()=>lab().amb.amberTot||0,1e5));
 G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Master brewer','Stir vats 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Lucky streak','Brew 25 triple batches',()=>lab().mut.spills||0,25));
 G='Panspermia';add(T('pod3','Seed storm','Land 500 seed pods',()=>lab().pan.lands||0,500),T('pl3','World builder','Reach 150 planet levels',()=>sumO(lab().pan.pl),150),T('sent','Sower','Send 1,000 pods',()=>lab().pan.sent||0,1e3));
@@ -620,6 +620,21 @@ G='Lab rooms';add(T('room1','Lab tour','Open 3 Lab rooms',()=>labRooms(),3),T('r
 G='Events';add(T('gold0','First gold','Catch a golden cell',()=>S.ach.gold,1),T('vir3','Virus hunter','Pop 2,500 viruses',()=>ac('viruses'),2500),T('pred3','Predator slayer','Fight off 2,500 predators',()=>ac('preds'),2500),T('dis3','Disaster proof','Face 2,500 disasters',()=>ac('disasters'),2500),
  T('rit3','Oracle','Roll 5,000 luck rituals',()=>ac('rituals'),5000),T('rock3','Launch pad','Launch 2,500 rockets',()=>ac('launches'),2500),T('alien3','Galactic ambassador','Answer 2,500 alien calls',()=>ac('contacts'),2500));
 G='Collector';add(T('ach250','Hall of legends','Earn 250 achievements',()=>achN(),250),T('ach300','Achievement addict','Earn 300 achievements',()=>achN(),300),T('ach350','Trophy tycoon','Earn 350 achievements',()=>achN(),350),T('ach25','Trophy beginner','Earn 25 achievements',()=>achN(),25));
+G='Late game';const symL=k=>(lab().sym||{})[k]||0,S8=['gut','film','tard','plas','mito','slime','rot','dia'];
+add(T('bang25','Cosmic gardener','Start 25 Big Bangs',()=>S.bigBangs,25),T('bang50','Eternal universe','Start 50 Big Bangs',()=>S.bigBangs,50),
+ T('mass3','Extinction cycle','Cause 10 mass extinctions',()=>S.massExt,10),T('mass4','Deep extinction','Cause 25 mass extinctions',()=>S.massExt,25),
+ T('echo5','Echo sea','Own 1,000,000 DNA Echoes',()=>S.echoes,1e6),T('echo6','Echo of everything','Own 10,000,000 DNA Echoes',()=>S.echoes,1e7),
+ T('const2','Physicist','Reach 25 constant levels',()=>sumO(S.consts),25),T('const3','Rewrite reality','Reach 50 constant levels',()=>sumO(S.consts),50),
+ T('fos3','Fossil mountain','Own 5,000 Fossils',()=>S.fossils,5e3),T('eup','Echo master','Max out every Echo upgrade',()=>ECHO_UP.filter(u=>eLv(u.k)>=u.max).length,ECHO_UP.length),
+ T('fast4','Blink of an eye','Finish a run in under 30 minutes',()=>S.bestRun&&S.bestRun<1800?1:0,1),T('eq9b','Cosmic veteran',`${EP[9].n} 100 times`,()=>S.resets[9],100),
+ T('score4','Legend scorer','Reach an evolution score of 50,000',()=>evoScore(),5e4),T('score5','Mythic scorer','Reach an evolution score of 100,000',()=>evoScore(),1e5),
+ T('rot1','Wheel animal','Rotifer level 10',()=>symL('rot'),10),T('rot2','Rotifer swarm','Max out Rotifer',()=>symL('rot'),30),
+ T('dia1','Glass house','Diatom level 10',()=>symL('dia'),10),T('dia2','Plankton cloud','Max out Diatom',()=>symL('dia'),30),
+ T('sym9','Complete ecosystem','Reach level 20 on all 8 symbionts',()=>Math.min(...S8.map(symL)),20),T('pair','Perfect partners','Turn on all 5 symbiont pairs',()=>PAIRS.filter(p=>pairOn(p.k)).length,PAIRS.length),
+ T('gen6','Genome complete','Reach 500 gene levels',()=>sumO(lab().gen.lv),500),
+ ...[['drip','Leaky faucet'],['echo','Loud echo'],['time','Time keeper']].map(([k,n])=>T('gx_'+k,n,`Max out the ${k[0].toUpperCase()+k.slice(1)} gene`.replace('Time gene','Clock gene'),()=>(lab().gen.lv||{})[k]||0,25)),
+ T('dig5','Mantle','Reach layer 1,000',()=>lab().amb.layer||0,1e3),T('spec5','Curator','Complete 250 fossils',()=>lab().amb.specs||0,250),
+ T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('achall','Completionist','Earn every other achievement',()=>achN(),ACH.length-1));
 NEW=0;
 const labRooms=()=>{const l=lab();return [l.on,l.gen&&l.gen.on,l.amb&&l.amb.on,l.mut&&l.mut.on,l.pan&&l.pan.on,l.mic].filter(Boolean).length};
 export const ACH_PER=.003,ACH_PER2=.001;
