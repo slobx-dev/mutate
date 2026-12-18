@@ -3,7 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
- {v:'0.31.1',items:[['bolt','Fixed a red dot on the menu with nothing to claim'],['target','Buy amount goes back to x1 after a restart']]},
+ {v:'0.31.1',items:[['target','Divide no longer buys itself before auto-buy unlocks'],['bolt','Fixed a red dot on the menu with nothing to claim'],['target','Buy amount goes back to x1 after a restart']]},
  {v:'0.31.0',items:[['up','Every milestone of any part now boosts the whole era: low parts are worth upgrading'],['bolt','Tapping pays less of your idle income, so idle matters more'],['globe','Finished eras boost the next ones, and every prestige boosts all eras'],['star','Reinvest older eras for a small boost to everything, plus two new mutation cards']]},
  {v:'0.30.0',items:[['trophy','100 new achievements: auto-taps, cards, missions, streaks, rankings, Lab rooms'],['star','Ones you already earned unlock at once'],['up','New ones give +0.1% income each']]},
  {v:'0.29.7',items:[['gift','Missions only ask for things you can do in your era (no more viruses or predators you cannot reach)'],['target','Tap a mission to see what it means']]},

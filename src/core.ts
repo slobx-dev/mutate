@@ -461,7 +461,7 @@ export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps
 /* parts bought by auto-buy since the UI last looked (for the "+N" on the toggle) */
 export let autoBought=0;export function takeAutoBought(){const n=autoBought;autoBought=0;return n}
 export function autoBuy(){
- if((has('autodiv')||S.autoBuy)&&(S.era>=2||S.cells<GOAL))divide();
+ if((has('autodiv')||(S.autoBuy&&S.era>=2))&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
  const fr=modHas('buy')?.5:.25;let n=0;
  for(let j=0;j<S.era-1;j++){while(invest(j)){}if(invOpen(j)&&S[CUR[j]]<invCost(j))continue;for(const g of ERAS[j]){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}}
