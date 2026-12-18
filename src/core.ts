@@ -47,16 +47,19 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  autoE:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
  echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
- lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
+ cmbL:0,lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* extras (see xtra.ts): missions, card album, rival, stats, weekly event. Persistent, travels with the cloud save */
 export const freshX=()=>({m:{day:'',list:[] as any[],chest:0,streak:0,last:0,skipWk:-1,done:0,all:0},cards:{} as any,sets:{} as any,
- rv:{n:'',cc:'',goal:0,base:0,t0:0,t1:0,real:0,state:0,wins:0,losses:0,cool:0,wk:-1},st:{play:0,days:0,d0:'',cmb:0,drops:0},ev:{wk:-1,got:0},c:{ads:0,pops:0}});
+ rv:{n:'',cc:'',goal:0,base:0,t0:0,t1:0,real:0,state:0,wins:0,losses:0,cool:0,wk:-1},st:{play:0,days:0,d0:'',cmb:0,drops:0},ev:{wk:-1,got:0},c:{ads:0,pops:0},wc:{wk:-1,list:[] as any[]}});
 /* hooks that xtra.ts fills in (kept here so core never imports it) */
 export const XH={inc:()=>1,tap:()=>1,evo:()=>1,cost:()=>1,gold:()=>1,onPick:(h:any)=>{},tick:(dt:number)=>{}};
 /* tap combo: quick taps build up to x1.1 */
 export const combo={n:0,at:0};
+/* upgraded by the combo mutation cards (S.cmbL points this run, at most CMB_MAX): higher cap, faster build, longer window */
+export const CMB_MAX=10;
 export const COMBO={gap:1200,per:.005,max:.1};
-export const comboX=()=>clock.now()-combo.at>COMBO.gap?1:1+Math.min(COMBO.max,combo.n*COMBO.per);
+export const comboCfg=()=>{const p=Math.min(CMB_MAX,S.cmbL||0);return {gap:COMBO.gap+60*p,per:COMBO.per+.001*p,max:COMBO.max+.04*p}};
+export const comboX=()=>{const c=comboCfg();return clock.now()-combo.at>c.gap?1:1+Math.min(c.max,combo.n*c.per)};
 /* the Lab (see lab.ts). Lives here so a new save never waits on lab.ts loading */
 export const freshLab=()=>({mv:2,on:0,mic:0,seen:0,board:[] as number[],dt:0,cul:0,culTot:0,dna:0,dnaTot:0,best:0,sym:{} as any,rec:{} as any,sl:0,merges:0,gold:[] as number[],golds:0,up:{} as any,
  gen:{on:0,lv:{} as any,job:'',t:0,need:0,ph:0,tg:.5,streak:0,cool:0},
@@ -238,7 +241,7 @@ export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
 export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>COMBO.gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap();gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>comboCfg().gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap();gainE(i,v);S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
@@ -399,9 +402,19 @@ export const POOL:any[]=[
  {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x1.8',v:1.8,f:()=>S[k]*=1.8}}},
  {r:3,mk:()=>({t:'Hyper reflex',d:'Auto-taps 10 times a second in this era',v:1.8,f:()=>S.autoE[eraI()]+=10})},
  {r:4,mk:()=>({t:'Triple fission',d:'Divide triples cells instead of doubling',v:3,f:()=>S.divX=Math.max(S.divX,3)}),once:'divX',maxE:1},
- {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x2',v:2,f:()=>S[k]*=2}}}
+ {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x2',v:2,f:()=>S[k]*=2}}},
+ {r:0,mk:()=>({t:'Steady rhythm',d:'Tap combo cap +4%',v:1.04,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+1)}),cmb:1},
+ {r:1,mk:()=>({t:'Rapid fire',d:'Tap combo cap +8%, builds faster',v:1.08,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+2)}),cmb:2},
+ {r:2,mk:()=>({t:'Flow state',d:'Tap combo cap +12%, lasts longer',v:1.12,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+3)}),cmb:3},
+ {r:0,mk:()=>({t:'Quick learner',d:'Evolution bar +15% now',v:1.05,f:()=>evoAdd(S.evoNeed*.15)})},
+ {r:0,mk:()=>({t:'Snack time',d:'5 minutes of income now',v:1.04,f:()=>gainNow(Math.max(1,incNow()*300))})},
+ {r:1,mk:()=>({t:'Sharp reflex',d:'Crit chance +2% in this era',v:1.06,f:()=>S.critC[eraI()]++})},
+ {r:1,mk:()=>({t:'Heavy hits',d:'Crits x4 instead of x3 in this era',v:1.06,f:()=>S.critX[eraI()]++})},
+ {r:1,mk:()=>({t:'Sugar rush',d:'Income x2 for 2 minutes',v:1.1,f:()=>{boost.x=Math.max(boost.x,2);boost.until=Math.max(boost.until,clock.now())+120000}})},
+ {r:2,mk:()=>({t:'Hoard',d:'30 minutes of income now',v:1.2,f:()=>gainNow(Math.max(1,incNow()*1800))})},
+ {r:3,mk:()=>({t:'Jackpot',d:'2 hours of income now',v:1.4,f:()=>gainNow(Math.max(1,incNow()*7200))})},
 ];
-const usedOnce=p=>p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
+const usedOnce=p=>(p.cmb&&(S.cmbL||0)>=CMB_MAX)||p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
 export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1)*X.ambLuck()*X.serLuck());
 function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights(),tot=w.reduce((a,b)=>a+b,0);let x=rng()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return 0}
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;

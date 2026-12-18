@@ -3,7 +3,9 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
- {v:'0.28.1',items:[['bell','Reminders rebuilt: real alarms set the moment you leave'],['clock','Mutation reminder now matches the in-game timer'],['gift','Daily missions, dish, colony and a 3-day check-in'],['target','Reminders menu: List shows what is armed']]},
+ {v:'0.29.2',items:[['bell','Reminders rebuilt: real alarms set the moment you leave'],['clock','Mutation reminder now matches the in-game timer'],['gift','Daily missions, dish, colony and a 3-day check-in'],['target','Reminders menu: List shows what is armed']]},
+ {v:'0.29.1',items:[['gift','8 daily missions and 6 weekly challenges'],['star','New goals: crits, cards, predators'],['trophy','Daily and Weekly tabs in Missions']]},
+ {v:'0.29',items:[['trophy','Weekly challenge on the main screen, with countdowns'],['gift','Daily missions and chest one tap away'],['bolt','Combo badge no longer covers the timer'],['dna','New cards: upgrade your tap combo, crits, big income']]},
  {v:'0.28',items:[['target','Smoother first minutes: one step at a time'],['gift','Menu shows new things as you unlock them'],['dna','No more doubled mutation cards']]},
  {v:'0.27.3',items:[['bell','Styled reminders with the game icon'],['shield','All reminder types checked']]},
  {v:'0.27.2',items:[['bolt','Stronger vibration'],['bell','Reminders fixed in the store build'],['shield','Sound and Reminder buttons fit the menu'],['up','Less flicker on menus and drawers']]},

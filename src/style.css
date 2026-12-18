@@ -686,7 +686,7 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .stgrid svg.i{width:22px;height:22px}.stgrid b{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:17px}.stgrid small{font-size:11px;color:var(--dim)}.stgrid span{font-size:11px;color:var(--dim)}
 .evbox{display:grid;gap:6px;justify-items:center;padding:16px;border-radius:16px;background:#063a3f;border:2px solid var(--c);margin:10px 0}.evic svg.i{width:48px;height:48px}.evbox b{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:22px;color:var(--c)}.evbox em{font-style:normal;font-size:13px;color:var(--dim);display:flex;align-items:center;gap:4px}
 .evrank{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--dim);justify-content:center}
-#combo{position:absolute;left:10px;top:10px;z-index:5;display:none;align-items:center;gap:4px;padding:4px 10px;border-radius:14px;background:#000a;font-family:'Lilita One',Nunito,sans-serif;font-size:18px;pointer-events:none;box-shadow:inset 0 -3px 0 #ff9b5a;}
+#combo{position:absolute;right:10px;top:10px;z-index:5;display:none;align-items:center;gap:4px;padding:4px 10px;border-radius:14px;background:#000a;font-family:'Lilita One',Nunito,sans-serif;font-size:18px;pointer-events:none;box-shadow:inset 0 -3px 0 #ff9b5a;}
 #combo svg.i{width:18px;height:18px}#combo.max{background:#4a2a10;box-shadow:0 0 12px #ff9b5a}
 /* Petri header: fixed sizes so numbers and the "Dish full" state never move the layout */
 .pstat{grid-template-columns:1fr 1fr}
@@ -714,3 +714,23 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 /* first minutes: the shop shows only what the next step needs */
 #shop.e0 .buyrow,#shop.e0 .conn,#shop.e0 .steps,#shop.e0 .divide,#shop.e0 .tapbox,#shop.e0 .item.locked,
 #shop.e1 .buyrow,#shop.e1 .conn,#shop.e1 .steps,#shop.e1 .tapbox,#shop.e1 .item.locked{display:none}
+
+/* quest pills on the main screen: daily missions and the weekly challenge, each with its countdown */
+#quest{position:absolute;left:10px;top:44px;z-index:4;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+#quest button{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:#000a;border:1px solid #ffffff22;color:#e8fff6;font-family:'Lilita One',Nunito,sans-serif;font-size:14px;cursor:pointer;position:relative}
+#quest button svg.i{width:16px;height:16px;position:static}
+#quest button em{font-style:normal;opacity:.75;font-family:Nunito,sans-serif;font-weight:800;font-size:12px}
+#quest button.rdy{border-color:#7cf2c4;box-shadow:0 0 10px #7cf2c488;animation:qpulse 1.4s ease-in-out infinite}
+#quest button.done{opacity:.55}
+@keyframes qpulse{50%{box-shadow:0 0 2px #7cf2c444}}
+.wk{margin:8px 0;padding:8px 10px;border-radius:14px;background:#0003;border:1px solid #ffd16644}
+.wk .wh{display:flex;align-items:center;gap:8px;font-weight:800}.wk .wh em{margin-left:auto;font-style:normal;opacity:.75;font-size:13px;display:flex;align-items:center;gap:4px}
+.wk .wt{display:flex;gap:6px;margin-top:6px}.wk .wt>div{flex:1;text-align:center;font-size:12px;padding:5px 2px;border-radius:10px;background:#0004;display:flex;flex-direction:column;gap:3px;align-items:center}
+.wk .wt>div.got{background:#1f5a44}.wk .wt>div.rdy{outline:2px solid #7cf2c4}
+.wk .mbar{margin-top:6px}
+.wk .wb{display:flex;gap:6px;margin-top:6px;justify-content:center}
+.whead{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800}.whead em{font-style:normal;opacity:.75;font-size:13px;display:flex;align-items:center;gap:4px;margin-left:auto}
+.wk .wh button{margin-left:auto}.wk .wh button+button{margin-left:0}
+.wk{margin:5px 0}.xmlist{max-height:none}
+.mtabs{display:flex;gap:8px;margin:8px 0}.mtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;border-radius:12px;border:1px solid var(--line);background:#0003;color:#e8fff6;font-family:'Lilita One',Nunito,sans-serif;font-size:16px;position:relative}.mtabs button.on{background:#0a5a55;border-color:#7cf2c4}.mtabs button svg.i{width:18px;height:18px}.mtabs .xdot{position:absolute;top:4px;right:8px}
+.wbar{position:relative}.wbar u{position:absolute;top:0;bottom:0;width:2px;background:#ffd166;opacity:.9;z-index:2}
