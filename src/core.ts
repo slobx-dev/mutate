@@ -35,7 +35,7 @@ export const LINEAGES=[
  {k:'plant',n:tr('Plant'),col:'#7ddf64',d:tr('All passive income x3, taps half as strong. Needs the Fossil unlock'),fos:'fPlant'},
  {k:'cryst',n:tr('Crystal'),col:'#e0e6ff',d:tr('All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock'),fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos]||!!(S.linKept||{})[l.fos];
-const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','press','pressSaves','relics','autoMass'];
+const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','press','pressSaves','relics','autoMass','map','autoBang'];
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -146,7 +146,7 @@ export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 /* shop perks, kept outside the save so no reset removes them (set by monet.ts) */
 export const perks={x2:0,lucky:0,adUntil:0,off:0,auto:0};
 export const adBoostOn=()=>clock.now()<perks.adUntil;
-export const deepM=()=>linM()*codexM()*LIGHT_X**Math.min(LIGHT_MAX,S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
+export const deepM=()=>linM()*codexM()*mapM()*LIGHT_X**Math.min(LIGHT_MAX,S.consts.light||0)*(lin('cryst')?2:1)*(lin('plant')?3:1)*(perks.x2?2:1)*(adBoostOn()?2:1);
 /* every era prestige you ever did gives a little to all income (log scale, so old eras stay useful) */
 export const PTSG={x:.03};
 export const ptsG=()=>1+PTSG.x*S.pts.reduce((a,p)=>a+Math.log10(1+p),0);
@@ -406,7 +406,7 @@ export const BB_UNLOCKS=[
  {n:9,k:'map',name:tr('Multiverse map'),d:tr('Each Big Bang places a node, clusters give bonuses'),easy:tr('Auto Big Bang')},
  {n:10,k:'collapse',name:tr('Multiverse collapse'),d:tr('The tier above the Big Bang'),easy:tr('Keeps the map and codex')}];
 /* built: the unlocks that exist in this version. The rest show as coming in an update */
-export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge','pressure','labasc'];
+export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge','pressure','labasc','map'];
 export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&(S.bigBangs||0)>=u.n};
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */
@@ -501,8 +501,30 @@ export const BANG_MASS=2;
 export const bangReady=()=>!!S.done10&&(S.massExt||0)>=BANG_MASS;
 export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);chalClear();S.ach.bb=(S.ach.bb||0)+1;if(pressN())S.ach.pressMax=Math.max(S.ach.pressMax||0,pressN());
  const lk:any=Object.assign({},S.linKept);for(const l of LINEAGES)if(l.fos&&S.fshop[l.fos])lk[l.fos]=1;
- const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+ const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,pressSaves:S.pressSaves,map:mapPlace(),autoBang:S.autoBang,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
+/* ===== Multiverse map (Big Bang 9): from the 9th Big Bang on, each Big Bang places a node for the universe it ends, row by row in a grid MAP.w wide.
+   A node's kind is that universe's rule ('chal' for a challenge). Touching nodes (left, right, up, down) of one kind form a cluster.
+   Each node adds +2% to all income, each cluster of 3 or more +10%, each cluster of 6 or more +25% on top. All added, endless. ===== */
+export const MAP={w:6,node:.02,c3:.10,c6:.25};
+export const mapOpen=()=>bbOpen('map');
+export const mapKind=()=>S.rule||'void';
+/* the map after this Big Bang: adds a node once the Big Bang being made is the 9th or later */
+function mapPlace(){const m=S.map||[],u=BB_UNLOCKS.find(x=>x.k=='map')!;return (S.bigBangs||0)+1>=u.n?[...m,mapKind()]:m}
+export function mapClusters(m:string[]=S.map||[]){const seen=new Array(m.length).fill(0),out:{k:string,cells:number[]}[]=[],W=MAP.w;
+ for(let i=0;i<m.length;i++){if(seen[i])continue;const k=m[i],cells:number[]=[],st=[i];seen[i]=1;
+  while(st.length){const j=st.pop()!;cells.push(j);const x=j%W,nb=[x>0?j-1:-1,x<W-1?j+1:-1,j-W,j+W];
+   for(const n of nb)if(n>=0&&n<m.length&&!seen[n]&&m[n]==k){seen[n]=1;st.push(n)}}
+  out.push({k,cells})}
+ return out}
+export function mapStats(m:string[]=S.map||[]){const cl=mapClusters(m);return {n:m.length,c3:cl.filter(c=>c.cells.length>=3).length,c6:cl.filter(c=>c.cells.length>=6).length,cl}}
+export const mapBonus=(m:string[]=S.map||[])=>{const t=mapStats(m);return MAP.node*t.n+MAP.c3*t.c3+MAP.c6*t.c6};
+export const mapM=()=>1+mapBonus();
+/* Auto Big Bang (comes with the map): goes into the Big Bang once it would give at least S.autoBang constant points */
+export const AUTO_BANG=[0,3,5,10,15,20,30,50,75,100,150,200,300,500];
+export const autoBangOn=()=>mapOpen()&&(S.autoBang||0)>0;
+export const autoBangDue=()=>autoBangOn()&&bangReady()&&cptsGain()>=S.autoBang;
+export function autoBangStep(d:number){const a=AUTO_BANG,i=Math.max(0,a.indexOf(S.autoBang||0));S.autoBang=a[Math.min(a.length-1,Math.max(0,i+d))];return S.autoBang}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
 export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(Math.floor(echoRaw())/4)*(1+S.done7+S.done8+S.done9)*(S.rule=='bones'?2:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)):0;
 export const FOSSILS=[
@@ -786,7 +808,7 @@ add(T('bang25','Cosmic gardener','Start 25 Big Bangs',()=>S.bigBangs,25),T('bang
  T('gen6','Genome complete','Reach 500 gene levels',()=>sumO(lab().gen.lv),500),
  ...[['drip','Leaky faucet'],['echo','Loud echo'],['time','Time keeper']].map(([k,n])=>T('gx_'+k,n,`${Tr`Max out the ${k[0].toUpperCase()+k.slice(1)} gene`}`.replace('Time gene','Clock gene'),()=>(lab().gen.lv||{})[k]||0,25)),
  T('dig5','Mantle','Reach layer 1,000',()=>lab().amb.layer||0,1e3),T('spec5','Curator','Complete 250 fossils',()=>lab().amb.specs||0,250),
- T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),T('relic1','Relic hunter','Clear a Challenge universe',()=>CHALS.filter(c=>relic(c.relic)).length,1),T('relic5','Reliquary','Earn all 5 Relics',()=>CHALS.filter(c=>relic(c.relic)).length,5),T('press3','Under pressure','Reach a Big Bang with 3 pressures',()=>S.ach.pressMax||0,3),T('press6','Crushing depths','Reach a Big Bang with all 6 pressures',()=>S.ach.pressMax||0,6),T('star1','First Star','Ascend a Lab room',()=>X.starsAll(),1),T('star10','Constellation','Earn 10 Lab room Stars',()=>X.starsAll(),10),
+ T('fos4','Full museum','Max out every fossil',()=>X.SPEC.filter(f=>X.specLv(f.k)>=f.max).length,X.SPEC.length),T('asc1','Ascended','Ascend a lineage to level 10',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),ASC_LV),T('asc6','Pantheon','Ascend all 6 lineages',()=>LINEAGES.filter(l=>linLv(l.k)>=ASC_LV).length,6),T('lin25','Old bloodline','Get a lineage to level 25',()=>Math.max(0,...LINEAGES.map(l=>linLv(l.k))),25),T('cx10','Field notes','Fill 10 codex pages',()=>cxStats().pages,10),T('cx48','Complete codex','Fill all 48 codex pages',()=>cxStats().pages,48),T('cxrow','Well travelled','Play one lineage in all 8 universe rules',()=>cxStats().rows,1),T('relic1','Relic hunter','Clear a Challenge universe',()=>CHALS.filter(c=>relic(c.relic)).length,1),T('relic5','Reliquary','Earn all 5 Relics',()=>CHALS.filter(c=>relic(c.relic)).length,5),T('press3','Under pressure','Reach a Big Bang with 3 pressures',()=>S.ach.pressMax||0,3),T('press6','Crushing depths','Reach a Big Bang with all 6 pressures',()=>S.ach.pressMax||0,6),T('lstar1','First Star','Ascend a Lab room',()=>X.starsAll(),1),T('lstar10','Lab of stars','Earn 10 Lab room Stars',()=>X.starsAll(),10),T('map1','Cartographer','Place a node on the Multiverse map',()=>(S.map||[]).length,1),T('map3','First cluster','Make a cluster of 3 on the Multiverse map',()=>mapStats().c3,1),T('map6','Supercluster','Make a cluster of 6 on the Multiverse map',()=>mapStats().c6,1),
  T('achall','Completionist','Earn every other achievement',()=>achN(),ACH.length-1));
 NEW=0;
 const labRooms=()=>{const l=lab();return [l.on,l.gen&&l.gen.on,l.amb&&l.amb.on,l.mut&&l.mut.on,l.pan&&l.pan.on,l.mic].filter(Boolean).length};
