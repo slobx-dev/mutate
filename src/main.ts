@@ -17,6 +17,7 @@ import * as ST from './stats';
 import * as XU from './xtraui';
 import * as NF from './notify';
 import * as XP from './xtra';
+import * as TR from './track';
 import * as PR from './prefs';
 PR.apply();
 if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
@@ -24,7 +25,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.42.0';
+export const VER='0.43.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -35,7 +36,7 @@ let mode:any=1,tab='e3';
 const tabY:Record<string,number>={};
 try{C.load(JSON.parse(localStorage.getItem(KEY)))}catch(e){C.load(null)}
 const S=()=>C.S;
-M.init();
+M.init();setTimeout(()=>{TR.props();TR.remoteConfig()},1500);
 
 const $=(id:string):any=>document.getElementById(id);
 const T=(e:Event):any=>e.target;
@@ -57,7 +58,7 @@ const IP:any={x:'<path d="M-6 -6 L6 6 M6 -6 L-6 6"/>',pause:'<path d="M-4 -7 V7 
  star:'<path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.4 L5.6 8 L0 4.4 L-5.6 8 L-4 1.4 L-9 -2.8 L-2.6 -3Z" fill="currentColor"/>',bag:'<path d="M-7 -3 H7 L6 8 H-6Z M-3 -3 V-5 a3 3 0 0 1 6 0 V-3"/>',
  bones:'<path d="M-6 6 L6 -6"/><circle cx="-7" cy="5" r="2"/><circle cx="-5" cy="7" r="2"/><circle cx="7" cy="-5" r="2"/><circle cx="5" cy="-7" r="2"/>',bang:'<circle r="3" fill="currentColor"/><path d="M0 -9 V-6 M0 6 V9 M-9 0 H-6 M6 0 H9 M-6 -6 L-4 -4 M4 4 L6 6 M6 -6 L4 -4 M-4 4 L-6 6"/>',
  trophy:'<path d="M-6 -8 H6 V-3 a6 6 0 0 1 -12 0Z M-6 -6 H-9 V-4 a3 3 0 0 0 3 3 M6 -6 H9 V-4 a3 3 0 0 1 -3 3 M0 3 V6 M-4 8 H4"/>',
- bell:'<path d="M-6 4 C-6 -1 -5 -8 0 -8 C5 -8 6 -1 6 4 Z M-8 5 H8 M-2 8 H2"/>',globe:'<circle r="8"/><path d="M-8 0 H8 M0 -8 C-4 -3 -4 3 0 8 C4 3 4 -3 0 -8"/>',lab:'<path d="M-3 -8 H3 M-2 -8 V-2 L-7 7 H7 L2 -2 V-8"/>',vial:'<path d="M-4 -9 H4 M-3 -9 V5 a3 3 0 0 0 6 0 V-9 M-3 0 H3"/>'};
+ bell:'<path d="M-6 4 C-6 -1 -5 -8 0 -8 C5 -8 6 -1 6 4 Z M-8 5 H8 M-2 8 H2"/>',globe:'<circle r="8"/><path d="M-8 0 H8 M0 -8 C-4 -3 -4 3 0 8 C4 3 4 -3 0 -8"/>',lab:'<path d="M-3 -8 H3 M-2 -8 V-2 L-7 7 H7 L2 -2 V-8"/>',vial:'<g stroke-linejoin="round"><path d="M-3.6 -7.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-7.5 Z" fill="#05262c" stroke="#05262c" stroke-width="4"/><path d="M-3.6 -0.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-0.5 Z" fill="#3ff2ff" stroke="none"/><path d="M-3.6 -7.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-7.5" fill="none" stroke="#e8fff8" stroke-width="1.6"/><rect x="-5.4" y="-10.6" width="10.8" height="3.6" rx="1.3" fill="#e8fff8" stroke="#05262c" stroke-width="1.6"/><path d="M-1.6 1 V4.2" stroke="#ffffff" stroke-width="1.3" opacity=".85"/></g>'};
 /* one icon per resource (era), drawn in the era colour */
 const RES=['<path d="M0 -9 C5 -3 7 0 7 3 a7 7 0 0 1 -14 0 C-7 0 -5 -3 0 -9Z" fill="currentColor" stroke="none"/>',
  '<circle cx="-4" cy="-3" r="4.5" fill="currentColor" stroke="none"/><circle cx="4.5" cy="-2" r="3.5" fill="currentColor" stroke="none"/><circle cx="0" cy="5" r="4.5" fill="currentColor" stroke="none"/>',
@@ -269,7 +270,7 @@ $('shop').addEventListener('click',e=>{const s=S();
  if(b.id=='b_rit'){const r=C.ritual();if(r){const col=['#6fe39a','#5fb8ff','#c88bff','#ffd166'][r.k];burst(r.n+'!');$('ritd').innerHTML=`<b style="color:${col}">${r.n}</b>: ${r.d}`}renderShop();hud();return}
  if(b.dataset.tech){if(s.done5&&b.dataset.tech=='agri'){win5();return}if(C.buyTech(b.dataset.tech)){const t=C.TECH.find(x=>x.k==b.dataset.tech);burst(t.n+'!');if(s.done5)setTimeout(win5,900)}shopKey='';renderShop();hud();return}
  if(b.dataset.p!=null){const i=+b.dataset.p;if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML='Tap again<small>to reset</small>';setTimeout(()=>{delete b.dataset.sure},3000);return}
-  delete b.dataset.sure;const g=C.prestige(i);if(g){ST.ev('era_prestige',{era:i+1,points:g});kids=[];AU.sfx('prestige');burst(`+${fmt(g)} ${EP[i].p}!`);F.sparksAt(b,'#9be37c',18,90);stageRing(ERA_COL[i]);shopKey='';save()}}
+  delete b.dataset.sure;const g=C.prestige(i);if(g){TR.use('era_prestige','era'+(i+1));ST.ev('era_prestige',{era:i+1,points:g});kids=[];AU.sfx('prestige');burst(`+${fmt(g)} ${EP[i].p}!`);F.sparksAt(b,'#9be37c',18,90);stageRing(ERA_COL[i]);shopKey='';save()}}
  else if(b.id==='b_div'){if(s.era==1&&s.cells>=C.GOAL){win();return}if(C.divide()){AU.sfx('divide');burst('Cells x'+s.divX+'!');F.sparksAt(b,'#ff9b7d',10,60);if(s.era==1&&s.cells>=C.GOAL)setTimeout(win,900)}}
  else if(b.id==='b_goal2'){if(s.done2&&s.era==2){win2();return}if(C.goal2()){burst('Multicellular!');setTimeout(win2,900)}}
  else if(b.id==='b_goal3'){if(s.done3){win3();return}if(C.goal3()){burst('A brain!');setTimeout(win3,900)}}
@@ -354,7 +355,7 @@ function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.classN
 stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
-const VI=()=>ic('vial','#7ee0ff');
+const VI=()=>ic('vial');
 function vGain(n:number,why:string){const g=M.addVials(n);if(g){ST.ev('vials_earned',{n:g,why});toast(`${VI()}<div><b>+${g} Vial${g>1?'s':''}</b><span>${why}</span></div>`)}return g}
 const syncAuto=()=>{LA.auto.all=M.vUnlocked('automerge')};
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
@@ -424,7 +425,7 @@ function deal(){hand=C.deal();const n=hand.length;
  $('odds').textContent=`Odds: ${R.map((r,i)=>r.n+' '+Math.round(w[i]/tot*1000)/10+'%').join(' · ')} · Epic guaranteed in ${Math.max(0,40-S().sinceEpic)} deals`;
  {const rb=$('reroll'),c=M.VSHOP.reroll;rb.style.display=M.vials()<c?"none":"";rb.innerHTML=`${VI()} New cards · ${c}`}
  $('mCards').classList.add('on')}
-$('cards').addEventListener('click',e=>{const c=T(e).closest('.card');if(!c)return;{const col=R[hand[+c.dataset.i].r].c;F.sparksAt(c,col,hand[+c.dataset.i].r>=3?28:14,110);setTimeout(()=>stageRing(col),120)}AU.sfx(hand[+c.dataset.i].r>=3?'epic':'card');C.pick(hand[+c.dataset.i]);$('mCards').classList.remove('on');pulse=2;shopKey='';renderShop();hud();save()});
+$('cards').addEventListener('click',e=>{const c=T(e).closest('.card');if(!c)return;{const col=R[hand[+c.dataset.i].r].c;F.sparksAt(c,col,hand[+c.dataset.i].r>=3?28:14,110);setTimeout(()=>stageRing(col),120)}AU.sfx(hand[+c.dataset.i].r>=3?'epic':'card');TR.use('mutation','r'+hand[+c.dataset.i].r);C.pick(hand[+c.dataset.i]);$('mCards').classList.remove('on');pulse=2;shopKey='';renderShop();hud();save()});
 $('mut').addEventListener('click',()=>{if(S().evoReady)deal()});
 $('reroll').addEventListener('click',()=>{if(!M.spendVials(M.VSHOP.reroll)){AU.sfx('nope');return}ST.ev('vials_spent',{on:'reroll',n:M.VSHOP.reroll});AU.sfx('card');deal()});
 
@@ -443,8 +444,8 @@ let lastT=performance.now(),acc=0,acc2=0;
    (with the x2 ad offer). Three signals, whichever comes first: Android pause/resume, page visibility,
    and a wall-clock gap in this loop (the WebView can freeze timers without telling us). */
 let hiddenAt=0,lastWall=Date.now();const AWAY_MIN=15; // seconds away before the welcome back screen (with x2) shows
-function goAway(){if(hiddenAt)return;hiddenAt=Date.now();save();NF.schedule()}
-function comeBack(){NF.cancel();if(!hiddenAt)return;const away=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();lastWall=Date.now();returned(away)}
+function goAway(){if(hiddenAt)return;hiddenAt=Date.now();TR.pause();save();NF.schedule()}
+function comeBack(){NF.cancel();TR.resume();if(!hiddenAt)return;const away=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();lastWall=Date.now();returned(away)}
 setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hiddenAt){lastT=performance.now();return}
  {const w=Date.now(),gap=(w-lastWall)/1000;lastWall=w;if(gap>5){lastT=performance.now();returned(gap);return}}
  const now=performance.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;
@@ -468,14 +469,14 @@ setInterval(save,10000);addEventListener('pagehide',()=>goAway());
 
 /* modals */
 let msgAt=0;
-function msg(html,noX=false){msgAt=Date.now();$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
-const close=()=>{$('mMsg').classList.remove('on');if(C.needRule())setTimeout(rulePick,200);else if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
+function msg(html,noX=false){msgAt=Date.now();TR.popOpen(html);$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
+const close=()=>{TR.popClose();$('mMsg').classList.remove('on');if(C.needRule())setTimeout(rulePick,200);else if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
 /* auto-buy feedback: count what it bought in the last few seconds, show it on the toggle and pulse the era 1 tab */
 let abSum=0,abAt=0;const abPct=()=>Math.round(C.autoFrac()*100);
 function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
  const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`+${abSum} bought`:S().autoBuy?'spends '+abPct()+'%':'off';el.classList.toggle('hit',on)}
 }
-function toEra(n){C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
+function toEra(n){if(n>1&&S().era==n-1)TR.eraDone(n-1);C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>Auto-buy is on</b><span>Era 1 parts buy themselves · switch on the era 1 tab</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${XU.ECHO} Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.</p>
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>
@@ -485,25 +486,25 @@ function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Linea
  <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`,true)}
 let lastEcho=0;
 /* auto Extinction: checked every few seconds, never while a pop-up is open or a payment or ad runs */
-setInterval(()=>{if(!C.autoExtOn()||modalOn()||extBusy>0||!C.extinctWorth())return;const g=C.extinct();vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions,auto:1});lastEcho=g;AU.sfx('boom');kids=[];shopKey='';tab='e1';save();renderShop();hud();
+setInterval(()=>{if(!C.autoExtOn()||modalOn()||extBusy>0||!C.extinctWorth())return;TR.resetTaken('extinction');const g=C.extinct();vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions,auto:1});TR.earn('echoes',g,'auto_extinction');lastEcho=g;AU.sfx('boom');kids=[];shopKey='';tab='e1';save();renderShop();hud();
  toast(`${XU.ECHO}<div><b>Auto Extinction: +${g} Echoes</b><span>Spend them on the Echo tree</span></div>`)},5000);
-function doExtinct(){const worth=C.extinctWorth();const g=C.extinct();if(worth)vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions});lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
+function doExtinct(){const worth=C.extinctWorth();if(worth)TR.resetTaken('extinction');const g=C.extinct();TR.earn('echoes',g,'extinction');if(worth)vGain(M.VIAL.ext,'Extinction');ST.ev('extinction',{echoes:g,count:S().extinctions});lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
  msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> ${XU.ECHO}.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">Open Echo tree</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='mMsg'&&Date.now()-msgAt>450&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
- const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
- const eu=T(e).closest('[data-eup]');if(eu){if(C.buyEchoUp(eu.dataset.eup)){AU.sfx('buy');save();msg(treeHTML());hud()}return}
+ const tn=T(e).closest('[data-tree]');if(tn){{const e0=S().echoes;if(C.buyTree(tn.dataset.tree)){TR.spend('echoes',e0-S().echoes,'tree_'+tn.dataset.tree);save();msg(treeHTML());hud()}}return}
+ const eu=T(e).closest('[data-eup]');if(eu){{const e0=S().echoes;if(C.buyEchoUp(eu.dataset.eup)){TR.spend('echoes',e0-S().echoes,'echo_'+eu.dataset.eup);AU.sfx('buy');save();msg(treeHTML());hud()}}return}
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
  const vs=T(e).closest('[data-vskin]');if(vs){const k=vs.dataset.vskin;if(M.vUnlock('skin_'+k,M.VSHOP.skin)){ST.ev('vials_spent',{on:'skin_'+k,n:M.VSHOP.skin});M.st.skin=k;M.saveSt();applySkin();AU.sfx('gold');burst(M.SKINS[k].n+' skin!')}else AU.sfx('nope');msg(shopHTML2());return}
  const sk=T(e).closest('[data-skin]');if(sk&&!sk.disabled){M.st.skin=sk.dataset.skin;M.saveSt();applySkin();msg(shopHTML2());return}
- const fo=T(e).closest('[data-fos]');if(fo){if(C.buyFossil(fo.dataset.fos)){save();msg(fossilHTML());hud()}return}
+ const fo=T(e).closest('[data-fos]');if(fo){{const f0=S().fossils;if(C.buyFossil(fo.dataset.fos)){TR.spend('fossils',f0-S().fossils,'fossil_'+fo.dataset.fos);save();msg(fossilHTML());hud()}}return}
  const iv=T(e).closest('[data-inv]');if(iv){if(C.invest(+iv.dataset.inv)){save();msg(HP.mapHTML());hud()}return}
- const co=T(e).closest('[data-con]');if(co){if(C.buyConst(co.dataset.con)){save();msg(constHTML());shopKey='';hud()}return}
- const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
- const dmb=T(e).closest('[data-dm]');if(dmb){if(C.buyDM(dmb.dataset.dm)){AU.sfx('buy');save();hud()}else AU.sfx('nope');msg(darkHTML());return}
+ const co=T(e).closest('[data-con]');if(co){{const c0=S().cpts-(S().cSpent||0);if(C.buyConst(co.dataset.con)){TR.spend('constants',c0-(S().cpts-(S().cSpent||0)),'const_'+co.dataset.con);save();msg(constHTML());shopKey='';hud()}}return}
+ const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);TR.use('path',pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst('Age of '+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
+ const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
- const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
+ const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
  if(a=='menu'){msg(menuHTML());return}
@@ -540,7 +541,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='rulepick'){rulePick();return}
  if(a=='dark'){msg(darkHTML());return}
  if(a=='autoext'){S().autoExt=S().autoExt?0:1;ST.ev('auto_ext',{on:S().autoExt});save();msg(darkHTML());return}
- if(a=='rulerr'){const s=S();if(s.ruleFree>0||M.spendVials(C.RULE_REROLL)){if(!(s.ruleFree>0))ST.ev('vials_spent',{on:'rule_reroll',n:C.RULE_REROLL});C.rerollRule();AU.sfx('card');save()}else AU.sfx('nope');rulePick();return}
+ if(a=='rulerr'){const s=S(),free=s.ruleFree>0;if(s.ruleFree>0||M.spendVials(C.RULE_REROLL)){if(!(s.ruleFree>0))ST.ev('vials_spent',{on:'rule_reroll',n:C.RULE_REROLL});C.rerollRule();TR.use('rule_reroll',free?'free':'vials');AU.sfx('card');save()}else AU.sfx('nope');rulePick();return}
  if(a=='con_trade'||a=='con_ally'){conDone(a.slice(4));return}
  if(a=='tree')msg(treeHTML());
  if(a=='dev')msg(devHTML());
@@ -595,8 +596,8 @@ function massInfo(){const s=S();msg(`<h2>Mass extinction</h2><p>A far bigger res
  <div><b>Gives</b><span>+${C.fossilGain()} ${ic('bones')}. Spend them on luck, faster mutations, new lineages and starting in a later era.</span></div>
  <div><b>More Fossils</b><span>More Echoes on hand means more Fossils. Finishing eras 7, 8 and 9 multiplies them.</span></div></div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">Not now</button><button class="btn" data-a="mass">Mass extinction</button></div>`)}
-function doMass(){const g=C.massExtinct();if(g)vGain(M.VIAL.mass,'Mass extinction');ST.ev('mass_extinction',{fossils:g});AU.sfx('boom');F.banner('Mass extinction','Almost all life is gone','#e0c08a');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Mass extinction</h2><p>Almost all life is gone. In the rock, <b style="color:#e0c08a">${g}</b> ${ic('bones')} remember it.</p><button class="btn" data-a="fossils">Open Fossils</button>`)}
-function doBang(){const g=C.bigBang();if(!g)return;vGain(M.VIAL.bang,'Big Bang');ST.ev('big_bang',{points:g,n:S().bigBangs});AU.sfx('boom');F.banner('Big Bang','A new universe is born','#e6dcff');kids=[];shopKey='';tab='e'+S().era;
+function doMass(){const g=C.massExtinct();TR.earn('fossils',g,'mass_extinction');if(g)vGain(M.VIAL.mass,'Mass extinction');ST.ev('mass_extinction',{fossils:g});AU.sfx('boom');F.banner('Mass extinction','Almost all life is gone','#e0c08a');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();msg(`<h2>Mass extinction</h2><p>Almost all life is gone. In the rock, <b style="color:#e0c08a">${g}</b> ${ic('bones')} remember it.</p><button class="btn" data-a="fossils">Open Fossils</button>`)}
+function doBang(){TR.eraDone(C.NE);TR.resetTaken('big_bang');const g=C.bigBang();if(!g)return;TR.earn('constants',g,'big_bang');TR.props();vGain(M.VIAL.bang,'Big Bang');ST.ev('big_bang',{points:g,n:S().bigBangs});AU.sfx('boom');F.banner('Big Bang','A new universe is born','#e6dcff');kids=[];shopKey='';tab='e'+S().era;
  const u=C.BB_UNLOCKS.find(x=>x.n==S().bigBangs),built=!!u&&C.BB_BUILT.includes(u.k);if(u&&built)setTimeout(()=>vGain(M.VIAL.unlock,'New: '+u.name),1500);
  save();renderShop();hud();
  msg(`<h2>Big Bang</h2><p>A new universe is born. You have <b style="color:#e6dcff">+${g}</b> constant points to shape its laws.</p>
@@ -769,7 +770,7 @@ function vSpend(k:string){const V=M.VSHOP,b=stage.getBoundingClientRect();
  else if(k=='warp'){if(!M.spendVials(V.warp)){AU.sfx('nope');return}M.st.warps++;M.saveSt();msg(shopHTML2())}
  else if(k=='auto'){if(!M.vUnlock('automerge',V.automerge)){AU.sfx('nope');return}syncAuto();burst('Auto merge!');msg(shopHTML2())}
  else return;
- ST.ev('vials_spent',{on:k});AU.sfx('gold');pulse=2;save();hud();renderShop()}
+ ST.ev('vials_spent',{on:k,n:({offx2:V.offx2,boost:V.boost1h,warp:V.warp,auto:V.automerge} as any)[k]||0});AU.sfx('gold');pulse=2;save();hud();renderShop()}
 syncAuto();
 function applySkin(){const on=M.st.skin&&M.ownsSkin(M.st.skin)?M.SKINS[M.st.skin]:null;for(const id of ['body','halo','clus','crit','kids','face']){const e=$(id);e.style.filter=on?on.f:'';e.classList.toggle('prism',!!(on&&on.anim))}}
 /* earned skins: tell the player once when one unlocks */

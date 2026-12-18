@@ -3,6 +3,8 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.43.0',items:[['vial','New Vial icon that stands out on every button'],['shield','Crash reports are sent anonymously, so bugs get fixed faster'],
+  ['up','Behind the scenes: anonymous game stats to help tune the pace of each era']]},
  {v:'0.42.0',items:[['lab','Petri auto merge now merges a pair every 2 seconds, not only when the dish is full'],
   ['bell','Reminders ring on time: Petri dish full counts the Auto stirrer, Colony at capacity matches your real offline limit'],
   ['bell','The daily New missions reminder stays at 9:00 when you travel to another time zone'],
