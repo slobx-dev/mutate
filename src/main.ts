@@ -416,7 +416,8 @@ function save(){S().last=hiddenAt||Date.now();try{localStorage.setItem(KEY,JSON.
 setInterval(save,10000);addEventListener('pagehide',()=>goAway());
 
 /* modals */
-function msg(html,noX=false){$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
+let msgAt=0;
+function msg(html,noX=false){msgAt=Date.now();$('msg').innerHTML=(noX?'':`<button class="xbtn" data-a="close" aria-label="Close">${ic('x')}</button>`)+html;$('mMsg').classList.add('on')}
 const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(lineagePick,200);else if(C.needPath())setTimeout(pathPick,200)};
 /* auto-buy feedback: count what it bought in the last few seconds, show it on the toggle and pulse the era 1 tab */
 let abSum=0,abAt=0;
@@ -433,7 +434,7 @@ let lastEcho=0;
 function doExtinct(){const g=C.extinct();ST.ev('extinction',{echoes:g,count:S().extinctions});lastEcho=g;AU.sfx('boom');F.banner('Extinction','Your DNA echoes on','#ffd166');kids=[];shopKey='';tab='e1';save();renderShop();hud();
  msg(`<h2>Extinction</h2><p>Your species is gone, but its DNA echoes on. You gained <b style="color:#ffd166">${g}</b> ${XU.ECHO}.</p><p>Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">Open Echo tree</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
- if(T(e).id=='mMsg'&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
+ if(T(e).id=='mMsg'&&Date.now()-msgAt>450&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
