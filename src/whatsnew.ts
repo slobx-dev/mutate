@@ -3,6 +3,11 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.39.0',items:[['globe','New: Universe rules. Every Big Bang, pick 1 of 3 rules for the new universe, each with a plus and a minus'],
+  ['restart','One free reroll of the rules each Big Bang, more for 5 Vials'],
+  ['star','Each of the first 10 Big Bangs opens something new. The menu and the Big Bang screen show what comes next'],
+  ['bones','Aquatic, Plant and Crystal lineages now stay unlocked through Big Bangs'],
+  ['gift','+30 Vials when a Big Bang opens something new']]},
  {v:'0.38.0',items:[['vial','New: Vials. Earn them from ads, mission chests, achievements and every reset'],
   ['bolt','Spend Vials on time: x2 income for 1 hour, Time warps, doubled offline income'],
   ['dna','Not happy with your mutation cards? Deal new ones for 3 Vials'],

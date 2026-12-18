@@ -1,7 +1,7 @@
 // The Lab: side systems that live outside the eras and survive prestiges.
 // Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
 // No DOM here. Used by the app (labui.ts) and the pacing bot.
-import {S,PACE} from './core';
+import {S,PACE,ruleCul} from './core';
 import * as X from './lab2';
 export {freshLab} from './core';
 
@@ -88,7 +88,7 @@ export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.le
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
 export const codexN=()=>Math.min(L().best,STRAIN.length);
-export const culM=()=>(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul()/PACE.k;
+export const culM=()=>(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul()*ruleCul()/PACE.k;
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
