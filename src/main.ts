@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.45.0';
+export const VER='0.46.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -510,7 +510,10 @@ function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${Tr`${XU.
  <h3 class="sub">${Tr`${ic('up','#ffd166')} Echo upgrades`} <small>${Tr`every level costs more`}</small></h3>
  <div class="muts">${C.ECHO_UP.map(u=>{const l=C.eLv(u.k),c=C.eUpCost(u);return `<div class="tnode"><div><b>${u.n}</b> <span class="lv">${l?'Lv '+l+'/'+u.max:''}</span><br><span>${Tr`${u.d} per level`}</span></div>${l>=u.max?'<em>Max</em>':`<button class="btn sm" data-eup="${u.k}" ${free<c?'disabled':''}>${Tr`${c} Echo${c>1?'es':''}`}</button>`}</div>`}).join('')}</div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?tr('New: Lineages'):tr('Choose a lineage')}</h2><p>${first?tr('Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.'):tr('Pick the lineage for this run.')}</p>
- <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">${Tr`Choose`}</button></div>`).join('')}</div>`,true)}
+ ${C.ascOpen()?`<p class="odds">${tr('Lineages level up at every reset you play with them: +3% income per level, and level 10 ascends them for x1.5 more.')}</p>`:''}
+ <div class="muts">${C.LINEAGES.filter(C.linOpen).sort((a,b)=>+(b.k==S().linLast)-+(a.k==S().linLast)).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${C.ascName(l.k)||l.n}</b>${linLvHTML(l.k)}<br><span>${l.d}</span></div><button class="btn sm ${l.k==S().linLast?'':'ghost'}" data-lin="${l.k}">${l.k==S().linLast?Tr`Keep`:Tr`Choose`}</button></div>`).join('')}</div>
+ ${C.ascOpen()?`<label class="keepl"><input type="checkbox" id="linAuto" ${S().linAuto?'checked':''}> ${tr('Keep my lineage after every reset (change it in Settings)')}</label>`:''}`,true)}
+function linLvHTML(k:string){if(!C.ascOpen())return '';const l=C.linLv(k),n=C.linNext(k);return ` <span class="lv">${Tr`Lv ${l}`}</span><div class="bar thin"><i style="width:${Math.round(n.have/n.need*100)}%"></i></div>`}
 let lastEcho=0;
 /* auto Extinction: checked every few seconds, never while a pop-up is open or a payment or ad runs */
 setInterval(()=>{if(!C.autoExtOn()||modalOn()||extBusy>0||!C.extinctWorth())return;TR.resetTaken('extinction');const g=C.extinct();vGain(M.VIAL.ext,tr('Extinction'));ST.ev('extinction',{echoes:g,count:S().extinctions,auto:1});TR.earn('echoes',g,'auto_extinction');lastEcho=g;AU.sfx('boom');kids=[];shopKey='';tab='e1';save();renderShop();hud();
@@ -531,7 +534,11 @@ $('mMsg').addEventListener('click',e=>{
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);TR.use('path',pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(tr('Age of ')+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
- const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
+ const ch=T(e).closest('[data-chal]');if(ch){chalChosen(ch.dataset.chal!);return}
+ const pz=T(e).closest('[data-press]');if(pz){if(C.togglePress(pz.dataset.press!)){AU.sfx('tap');save();rulePick()}return}
+ const pv=T(e).closest('[data-psave]');if(pv){if(C.pressSave(+pv.dataset.psave!)){save();toast(`${ic('bolt','#ff8a9a')}<div><b>${Tr`Pressure set ${+pv.dataset.psave!+1} saved`}</b></div>`);rulePick()}return}
+ const pl=T(e).closest('[data-pload]');if(pl){if(C.pressLoad(+pl.dataset.pload!)){save();rulePick()}return}
+ const ln=T(e).closest('[data-lin]');if(ln){C.pickLineage(ln.dataset.lin!);{const cb=$('linAuto') as HTMLInputElement|null;if(cb)S().linAuto=cb.checked?1:0}TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(Tr`${C.LINEAGES.find(l=>l.k==ln.dataset.lin)!.n} lineage!`);return}
  const lg=T(e).closest('[data-lang]') as HTMLElement|null;if(lg){const l=lg.dataset.lang as any;if(l!=lang){ST.ev('language',{lang:l,from:lang});save();setLang(l);setTimeout(()=>location.reload(),150)}return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
@@ -540,6 +547,8 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='muts'){msg(mutsHTML());return}
  if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${Tr`${ic('bell','#9ef0ff')} Reminders are blocked`}</h2><p>${Tr`Turn them on in Android: Settings, Apps, Mutate, Notifications.`}</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
  if(a=='settings'){msg(settingsHTML());return}
+ if(a=='linAuto'){S().linAuto=S().linAuto?0:1;save();msg(settingsHTML());return}
+ if(a=='autoMass'){S().autoMass=S().autoMass?0:1;ST.ev('auto_mass',{on:S().autoMass});save();msg(settingsHTML());return}
  if(a=='p_sci'||a=='p_batt'||a=='p_cb'){PR.toggle(a.slice(2) as any);shopKey='';renderShop();hud();msg(settingsHTML());return}
  if(a=='stats'){msg(statsHTML());return}
  if(a=='tmus'||a=='tsfx'||a=='tvib'){AU.toggle(a=='tmus'?'m':a=='tsfx'?'s':'h');ST.ev('sound_toggle',{what:a,music:AU.set.m,sfx:AU.set.s,haptics:AU.set.h});msg(menuHTML());return}
@@ -568,6 +577,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='consts')msg(constHTML());
  if(a=='rulepick'){rulePick();return}
  if(a=='dark'){msg(darkHTML());return}
+ if(a=='codex'){msg(codexHTML());return}
  if(a=='autoext'){S().autoExt=S().autoExt?0:1;ST.ev('auto_ext',{on:S().autoExt});save();msg(darkHTML());return}
  if(a=='rulerr'){const s=S(),free=s.ruleFree>0;if(s.ruleFree>0||M.spendVials(C.RULE_REROLL)){if(!(s.ruleFree>0))ST.ev('vials_spent',{on:'rule_reroll',n:C.RULE_REROLL});C.rerollRule();TR.use('rule_reroll',free?'free':'vials');AU.sfx('card');save()}else AU.sfx('nope');rulePick();return}
  if(a=='con_trade'||a=='con_ally'){conDone(a.slice(4));return}
@@ -614,6 +624,15 @@ function rocket(ok){const el=document.createElement('div');el.className='rocket'
 function fossilHTML(){const s=S(),free=s.fossils-s.fossilSpent;return `<h2>${Tr`${ic('bones')} Fossils`}</h2><p>${Tr`You have`} <b style="color:#e0c08a">${free}</b> ${Tr`Fossils. They survive Extinctions and Mass extinctions.`}</p>
  <div class="muts">${C.FOSSILS.map(f=>{const l=s.fshop[f.k]||0,max=f.k=='fEcho'?4:1;return `<div class="tnode"><div><b>${f.n}${max>1?` (${l}/${max})`:''}</b><br><span>${f.d}</span></div>${(s.linKept||{})[f.k]?'<em>Kept</em>':l>=max?'<em>Owned</em>':`<button class="btn sm" data-fos="${f.k}" ${free<f.c?'disabled':''}>${f.c} ${ic('bones')}</button>`}</div>`}).join('')}</div>`}
 /* Dark Matter (Big Bang 2) */
+function codexHTML(){const s=S(),c=C.cxStats(),rule=C.RULES.find(r=>r.k==s.rule),open=C.LINEAGES.filter(C.linOpen);
+ const miss=rule?open.filter(l=>!C.cxGet(l.k,rule.k)):[];
+ return `<h2>${Tr`${ic('star','#7cf2c4')} Species codex`}</h2><p>${tr('Every reset you play with a lineage under a universe rule fills a page. Each page adds +1% to all income, and a full row or column adds +5%.')}</p>
+ <div class="cxsum"><b>${c.pages}/${c.all}</b> ${tr('pages')} · <b>${c.rows+c.cols}</b> ${tr('full rows and columns')} · <b style="color:#7cf2c4">+${Math.round((C.codexM()-1)*100)}%</b></div>
+ ${rule?`<p class="odds">${miss.length?Tr`Not tried yet in ${rule.n}: ${miss.map(l=>l.n).join(', ')}`:Tr`Every lineage is logged in ${rule.n}`}</p>`:''}
+ <div class="cxgrid"><div></div>${C.RULES.map(r=>`<i class="cxh" style="background:${r.col}" title="${r.n}"></i>`).join('')}
+ ${C.LINEAGES.map(l=>`<b style="color:${l.col}">${l.n}</b>${C.RULES.map(r=>{const e=C.cxGet(l.k,r.k);return `<span class="cx ${e?'on':''} ${r.k==s.rule&&l.k==s.lineage?'now':''}" style="--c:${r.col}">${e?(e>10?'B'+(e-10):e):''}</span>`}).join('')}`).join('')}</div>
+ <div class="cxleg">${C.RULES.map(r=>`<span><i style="background:${r.col}"></i>${r.n}</span>`).join('')}</div>
+ <p class="odds">${tr('The number in a page is the deepest era you reached there (B1 = Beyond I).')}</p>${relicsHTML()}`}
 function darkHTML(){const s=S(),free=C.dmFree();return `<h2>${Tr`${ic('globe','#b48cff')} Dark Matter`}</h2><p>${Tr`You have`} <b style="color:#b48cff">${fmt(free)}</b>${Tr`. It builds up in every era, ${fmt(C.dmRate()*3600)} an hour right now, also while you are away. It survives every reset.`}</p>
  <div class="muts">${C.DM_UP.map(u=>{const l=C.dmLvOf(u.k),c=C.dmCost(u.k);return `<div class="tnode"><div><b>${u.n}${l?` <span class="lv">Lv ${l}</span>`:''}</b><br><span>${Tr`${u.d} +${Math.round(C.DM.per*100)}% per level · now x${C.dmX(u.k).toFixed(2)}`}</span></div><button class="btn sm" data-dm="${u.k}" ${free<c?'disabled':''}>${fmt(c)}</button></div>`}).join('')}</div>
  <div class="srow"><span class="sic">${ic('skull')}</span><div><b>${Tr`Auto Extinction`}</b><span>${Tr`Goes extinct by itself once it would double your Echo bonus`}</span></div><button class="btn sm ${s.autoExt?'':'ghost'}" data-a="autoext">${s.autoExt?'On':tr('Off')}</button></div>`}
@@ -639,9 +658,23 @@ function rulePick(){const s=S();if(!C.needRule())return;const free=s.ruleFree>0,
  msg(`<h2>${Tr`${ic('globe','#e6dcff')} Universe rule`}</h2><p>${Tr`Pick one rule for this universe. It lasts until the next Big Bang.`}</p>
  <div class="muts">${s.ruleOffer.map(k=>{const r=C.RULES.find(x=>x.k==k)!;const seen=(s.ach.rules||{})[k];return `<div class="tnode"><div><b style="color:${r.col}">${r.n}</b>${seen?'':` <i class="tag">${Tr`New`}</i>`}<br><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></div><button class="btn sm" data-rule="${k}">${Tr`Choose`}</button></div>`}).join('')}</div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" data-a="rulerr" ${free||M.vials()>=c?'':'disabled'}>${Tr`${ic('restart')} New rules · ${free?'free':VI()+' '+c}`}</button></div>
- <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>`,true)}
+ <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>${pressHTML()}${chalPick()}`,true)}
+/* Pressure (Big Bang 7): extra downsides for more constant points, set before the rule is picked */
+function pressHTML(){if(!C.pressOpen())return '';const s=S(),n=C.pressN(),sv=s.pressSaves||[];
+ return `<h3 class="vh">${Tr`${ic('bolt','#ff8a9a')} Pressure: +${Math.round(C.PRESS_X*100*n)}% constant points`}</h3><p class="odds">${Tr`Optional extra downsides for this universe. Each one adds +${Math.round(C.PRESS_X*100)}% constant points at the next Big Bang. They lock when you pick the rule.`}</p>
+ <div class="press">${C.PRESS.map(p=>`<button class="btn sm ${C.pr(p.k)?'on':'ghost'}" data-press="${p.k}" aria-pressed="${C.pr(p.k)}"><b>${p.n}</b><span>− ${p.m}</span></button>`).join('')}</div>
+ <div class="psets">${Array.from({length:C.PRESS_SAVES},(_,i)=>{const a=sv[i];return `<div><span>${Tr`Set ${i+1}`}: ${Array.isArray(a)?(a.length?Tr`${a.length} pressures`:tr('none')):tr('empty')}</span><button class="btn sm ghost" data-pload="${i}" ${Array.isArray(a)?'':'disabled'}>${Tr`Load`}</button><button class="btn sm ghost" data-psave="${i}">${Tr`Save`}</button></div>`}).join('')}</div>`}
+function pressLine(){const n=C.pressN();return n?`<p style="color:#ff8a9a">${Tr`Pressure ${n}: ${C.PRESS.filter(p=>C.pr(p.k)).map(p=>p.n).join(', ')}. +${Math.round(C.PRESS_X*100*n)}% constant points at the next Big Bang.`}</p>`:''}
+/* challenge universes (Big Bang 6): a hard rule in place of a normal one, a Relic on the first clear */
+function chalPick(){if(!C.chalOpen())return '';const l=C.chalLeft();
+ return `<h3 class="vh">${Tr`${ic('skull','#ff8a9a')} Or take a Challenge universe`}</h3><p class="odds">${tr('No normal rule. Reach the next Big Bang under the challenge to keep its Relic forever.')}</p>
+ ${l.length?`<div class="muts">${l.map(c=>`<div class="tnode"><div><b style="color:${c.col}">${c.n}</b><br><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${ic('star','#ffd166')} ${c.rn}: ${c.rd}</span></div><button class="btn sm ghost" data-chal="${c.k}">${Tr`Take it`}</button></div>`).join('')}</div>`:`<p class="odds">${tr('Every Relic is yours.')}</p>`}`}
+function relicsHTML(){if(!C.chalOpen())return '';const have=C.CHALS.filter(c=>C.relic(c.relic));
+ return `<h3 class="vh">${Tr`${ic('star','#ffd166')} Relics ${have.length}/${C.CHALS.length}`}</h3>${have.length?`<div class="muts">${have.map(c=>`<div class="tnode"><div><b style="color:#ffd166">${c.rn}</b><br><span>${c.rd}</span></div></div>`).join('')}</div>`:`<p class="odds">${tr('Clear a Challenge universe to earn one. You pick them instead of a rule after a Big Bang.')}</p>`}`}
+function chalChosen(k:string){if(!C.pickChal(k))return;const c=C.CHALS.find(x=>x.k==k)!;ST.ev('challenge_pick',{chal:k});AU.sfx('epic');burst(c.n+'!');shopKey='';save();renderShop();hud();
+ msg(`<h2>${c.n}</h2><p><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${Tr`Relic on the next Big Bang: ${c.rn}`}</span></p>${pressLine()}<p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 function ruleChosen(k:string){if(!C.pickRule(k))return;const r=C.RULES.find(x=>x.k==k)!;ST.ev('rule_pick',{rule:k});AU.sfx('epic');burst(r.n+'!');shopKey='';save();renderShop();hud();
- msg(`<h2>${r.n}</h2><p><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></p><p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
+ msg(`<h2>${r.n}</h2><p><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></p>${pressLine()}<p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 /* alien contact (era 9) */
 const mmss=(ms:number)=>{const x=Math.max(0,Math.ceil(ms/1000));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 const H_ALLY=`<svg width="34" height="34" viewBox="-17 -17 34 34"><ellipse rx="14" ry="6" fill="#ff7ad9"/><ellipse cy="-4" rx="7" ry="6" fill="#ffd0f0"/></svg>`;
@@ -679,7 +712,7 @@ function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);retu
  <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${Tr`${NOTE} Music ${AU.set.m?'on':'off'}`}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${Tr`${SPK} Sound ${AU.set.s?'on':'off'}`}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${Tr`${ic('bolt')} Vibration`}</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${Tr`${ic('bell')} Reminders`}</button>`:''}</div>
  <p class="odds" id="ver">${Tr`Version ${VER} · ${CU.saveNote()}`}</p>
  ${C.extinctWorth()?`<p class="odds" style="color:#ffb3b3">${Tr`${ic('skull')} Going extinct now would more than double your Echo bonus: ${x2(1+C.echoPer()*s.echoes)} to ${x2(1+C.echoPer()*(s.echoes+C.echoGain()))}`}</p>`:''}
- <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${Tr`${ic('tree')} Echo tree`}</button>`:''}${s.done3?`<button class="btn ghost sm ${C.extinctWorth()?'rdot':''}" data-a="extinct">${Tr`${ic('skull')} Extinct +${C.echoGain()}`}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${Tr`${ic('bones')} Mass +${C.fossilGain()}`}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${Tr`${ic('bones')} Fossils`}</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${Tr`${ic('lab')} Constants`}</button>`:''}${s.done10?(C.bangReady()?`<button class="btn ghost sm" data-a="bigbang">${Tr`${ic('bang')} Big Bang`}</button>`:`<button class="btn ghost sm" data-a="win10">${Tr`${ic('lock')} Big Bang ${s.massExt||0}/${C.BANG_MASS}`}</button>`):''}<a class="btn ghost sm" href="${feedbackLink()}">${Tr`${ic('mail')} Feedback`}</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${Tr`${ic('shield')} Privacy`}</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${Tr`${ic('lab')} Developer`}</button>`:''}<button class="btn ghost sm" data-a="reset">${Tr`${ic('restart')} Restart`}</button></div>`}
+ <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${Tr`${ic('tree')} Echo tree`}</button>`:''}${s.done3?`<button class="btn ghost sm ${C.extinctWorth()?'rdot':''}" data-a="extinct">${Tr`${ic('skull')} Extinct +${C.echoGain()}`}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${Tr`${ic('bones')} Mass +${C.fossilGain()}`}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${Tr`${ic('bones')} Fossils`}</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${Tr`${ic('lab')} Constants`}</button>`:''}${C.codexOpen()?`<button class="btn ghost sm" data-a="codex">${Tr`${ic('star','#7cf2c4')} Codex ${C.cxStats().pages}/48`}</button>`:''}${s.done10?(C.bangReady()?`<button class="btn ghost sm" data-a="bigbang">${Tr`${ic('bang')} Big Bang`}</button>`:`<button class="btn ghost sm" data-a="win10">${Tr`${ic('lock')} Big Bang ${s.massExt||0}/${C.BANG_MASS}`}</button>`):''}<a class="btn ghost sm" href="${feedbackLink()}">${Tr`${ic('mail')} Feedback`}</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${Tr`${ic('shield')} Privacy`}</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${Tr`${ic('lab')} Developer`}</button>`:''}<button class="btn ghost sm" data-a="reset">${Tr`${ic('restart')} Restart`}</button></div>`}
 $('menuBtn').addEventListener('click',()=>msg(menuHTML()));
 
 /* Stats page: income graph (current era's income every 5 minutes of play, log scale, coloured by era) and run history */
@@ -700,6 +733,8 @@ function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=
  ${row('p_sci',P.sci,tr('Scientific numbers'),`${Tr`Show big numbers as ${(1.5e6).toExponential(2).replace('+','')} instead of 1.50M`}`)}
  ${row('p_batt',P.batt,tr('Battery saver'),tr('Smoother on old phones: fewer animations and effects'))}
  ${row('p_cb',P.cb,tr('Colour-blind colours'),tr('Blue and orange instead of green and red for ready, good and warning'))}
+ ${C.ascOpen()?row('linAuto',S().linAuto||0,tr('Keep my lineage'),tr('After every reset, start with the lineage you played last instead of choosing again')):''}
+ ${C.chalOpen()?row('autoMass',S().autoMass||0,tr('Auto Mass extinction'),tr('Once Cosmic mind is done, goes into Mass extinction by itself until the Big Bang is ready')):''}
  </div><h3 class="vh">${Tr`Volume`}</h3><div class="vols">${([['mv',NOTE,tr('Music')],['sv',SPK,tr('Sound')]] as const).map(([k,i,n])=>`<label class="vrow">${i}<span>${n}</span><input type="range" min="0" max="100" step="5" value="${Math.round(AU.set[k]*100)}" data-vol="${k}" aria-label="${n} volume"><b id="vv_${k}">${Math.round(AU.set[k]*100)}%</b></label>`).join('')}</div>
  <p class="odds">${Tr`These stay on this phone only.`}</p><button class="btn ghost" data-a="menu">${Tr`Back`}</button>`}
 document.addEventListener('input',e=>{const el=e.target as HTMLInputElement;const k=el?.dataset?.vol as 'mv'|'sv';if(!k)return;AU.vol(k,+el.value/100);const b=$('vv_'+k);if(b)b.textContent=el.value+'%'});
@@ -715,6 +750,12 @@ const achOpen=new Set<string>();
 document.addEventListener('toggle',(e:any)=>{const d=e.target;if(d?.dataset?.ag){if(d.open)achOpen.add(d.dataset.ag);else achOpen.delete(d.dataset.ag)}},true);
 /* achievement toasts */
 let toastQ:any[]=[],toastOn=false;
+setInterval(()=>{if(modalOn())return;const u=C.takeLinUp();if(!u)return;const l=C.LINEAGES.find(x=>x.k==u.k)!;ST.ev('lineage_level',{lin:u.k,lv:u.to});
+ if(u.from<C.ASC_LV&&u.to>=C.ASC_LV){AU.sfx('prestige');toast(`${ic('star','#ffd166')}<div><b>${Tr`${l.n} ascended: ${C.ascName(u.k)}!`}</b><span>${tr('All income x1.5 while you play this lineage')}</span></div>`)}
+ else toast(`${ic('up',l.col)}<div><b>${Tr`${l.n} lineage level ${u.to}`}</b><span>${Tr`+${u.to*3}% all income while you play it`}</span></div>`)},2000);
+setInterval(()=>{if(!C.autoMassOn()||modalOn()||extBusy>0||!C.massWorth())return;TR.resetTaken('mass_extinction');const g=C.massExtinct();if(!g)return;TR.earn('fossils',g,'auto_mass');vGain(M.VIAL.mass,tr('Mass extinction'));ST.ev('mass_extinction',{fossils:g,auto:1});AU.sfx('boom');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();
+ toast(`${ic('bones','#e0c08a')}<div><b>${Tr`Auto Mass extinction: +${g} Fossils`}</b><span>${Tr`Spend them in Fossils`}</span></div>`)},5000);
+setInterval(()=>{if(modalOn())return;const c=C.takeChalDone();if(!c)return;ST.ev('challenge_clear',{chal:c.k});AU.sfx('prestige');toast(`${ic('star','#ffd166')}<div><b>${Tr`Challenge cleared: ${c.rn}`}</b><span>${c.rd}</span></div>`)},2000);
 function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;AU.sfx('ach');const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
  let gone=false;const done=()=>{if(gone)return;gone=true;t.remove();nextToast()};
@@ -856,7 +897,7 @@ const DSEC:[string,string][]=[['run',tr('Run')],['eras',tr('Eras')],['bang',tr('
 function devHTML(){const s=S(),tabs=DSEC.map(([k,n])=>DB('sec_'+k,n,dev.sec==k)).join('');let b='';
  if(dev.sec=='run')b=[1,10,100].map(x=>DB('speed'+x,tr('Speed x')+x,dev.speed==x)).join('')+DB('inc10',tr('+10 min income'))+DB('inc60',tr('+1 hour income'))+DB('mut',tr('Mutation ready'))+DB('cur',tr('Currency x1000'))+DB('goal',tr('Finish era goal'))+DB('pts',tr('+20 era points'))+DB('echo',tr('+10 Echoes'))+DB('gold',tr('Golden cell now'))+DB('dis',tr('Disaster now'))+DB('rit',tr('Ritual ready'))+DB('skip',tr('Skip timers'))+DB('lab',tr('Lab: unlock + loot'))+DB('dish',tr('Fill Petri dish'));
  if(dev.sec=='eras')b=Array.from({length:C.NE},(_,k)=>DB('era'+(k+1),(k+1)+' '+ERA_NAME[k],s.era==k+1)).join('')+DB('deep',tr('Beyond +1 level'))+DB('con',tr('Alien contact now'))+DB('ally1',tr('+1 ally'))+DB('allywin',tr('Next ally: works'),dev.ally=='win')+DB('allylose',tr('Next ally: fails'),dev.ally=='lose')+DB('inf',tr('Influence x1000'));
- if(dev.sec=='bang')b=DB('bb1',tr('+1 Big Bang count'))+DB('bb0',tr('Big Bang count to 0'))+DB('mass0',tr('Mass extinction 0/')+C.BANG_MASS)+DB('mass1',tr('Mass extinction +1'))+DB('bangnow',tr('Big Bang now'))+DB('reroll',tr('Free rule reroll'))+DB('cpt',tr('+10 Constants'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'));
+ if(dev.sec=='bang')b=DB('bb1',tr('+1 Big Bang count'))+DB('bb0',tr('Big Bang count to 0'))+DB('mass0',tr('Mass extinction 0/')+C.BANG_MASS)+DB('mass1',tr('Mass extinction +1'))+DB('bangnow',tr('Big Bang now'))+DB('reroll',tr('Free rule reroll'))+DB('cpt',tr('+10 Constants'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'))+DB('linxp',tr('+10 lineage XP'))+DB('relics',tr('All Relics'))+DB('relic0',tr('Clear Relics'))+DB('chalwin',tr('Clear this challenge'))+DB('lablv',tr('Lab rooms ready to ascend'));
  if(dev.sec=='money')b=DB('v100',tr('+100 Vials'))+DB('v1000',tr('+1000 Vials'))+DB('v0',tr('Vials to 0'))+DB('vad',tr('Reset free Vial ads'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'))+DB('cpt',tr('+10 Constants'))+DB('echo',tr('+10 Echoes'));
  if(dev.sec=='shop')b=DB('vu0',tr('Clear Vial unlocks'))+DB('warp3',tr('+3 Time warps'))+DB('daily',tr('Daily reward ready'))+DB('resetbuy',tr('Reset purchases'));
  if(dev.sec=='ntf')b=NF.supported()?DB('nlist',tr('Show reminders'))+DB('nlog',tr('Last fired'))+X_plan().map(n=>DB('nfire'+n.id,tr('Fire in 10 s: ')+n.title)).join('')+DB('nexact',tr('Exact timing settings')):'<p>Reminders only work on the phone.</p>';
@@ -903,6 +944,11 @@ function devAct(k){if(k.startsWith('sec_')){dev.sec=k.slice(4);msg(devHTML());re
  if(k=='cpt')s.cpts+=10;
  if(k=='bb1')s.bigBangs=(s.bigBangs||0)+1;
  if(k=='bb0')s.bigBangs=0;
+ if(k=='linxp'&&s.lineage){s.linXP=Object.assign({},s.linXP);s.linXP[s.lineage]=(s.linXP[s.lineage]||0)+10}
+ if(k=='relics'){s.relics={};for(const c of C.CHALS)s.relics[c.relic]=1}
+ if(k=='relic0')s.relics={};
+ if(k=='lablv'){const l=s.lab;if(l.gen&&l.gen.sq)l.gen.sq[0]=(l.gen.sq[0]||1)+X.ascNeed('gen');if(l.amb&&l.amb.dr)l.amb.dr.hand=(l.amb.dr.hand||1)+X.ascNeed('amb');if(l.mut&&l.mut.vat)l.mut.vat.v1=(l.mut.vat.v1||1)+X.ascNeed('mut')}
+ if(k=='chalwin'){const c=C.CHALS.find(x=>x.k==s.chal);if(c){s.relics=Object.assign({},s.relics);s.relics[c.relic]=1}}
  if(k=='mass0')s.massExt=0;
  if(k=='mass1')s.massExt=Math.min(C.BANG_MASS,(s.massExt||0)+1);
  if(k=='reroll')s.ruleFree=(s.ruleFree||0)+1;
