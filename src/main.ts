@@ -22,7 +22,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.35.0';
+export const VER='0.35.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -336,7 +336,7 @@ function lateArt(s,t){const P=1+pulse*.08;
  const c=s.cosmic;const rings=[...Array(5)].map((_,k)=>`<ellipse rx="${40+k*22+Math.sin(t*1.5+k)*4}" ry="${(40+k*22)*.55}" fill="none" stroke="#e6dcff" stroke-opacity="${k<c?.5:.12}" stroke-width="${k<c?2:1}" transform="rotate(${(t*10*(k%2?1:-1)+k*30).toFixed(0)})"/>`).join('');
  return{body:`M-42 0 Q0 ${-30*P} 42 0 Q0 ${30*P} -42 0Z`,fill:'url(#g10)',stroke:'#fff',halo:70+c*8,hc:'#b9a6ff',back:rings,front:`<circle r="13" fill="#2a1a5a"/><circle r="6" fill="#fff" opacity="${.7+.3*Math.sin(t*2)}"/>`}}
 function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.className='pop'+(big?' crit':'');p.textContent=txt;if(col)p.style.color=col;p.style.left=(x-20)+'px';p.style.top=(y-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),900)}
-stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
+stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
@@ -356,11 +356,16 @@ function goldTick(){const g=$('gold'),now=Date.now();
  if(goldOn&&C.modHas('gold')&&now-goldOn>1200){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF();const r=C.goldReward();const b=stage.getBoundingClientRect();popAt(b.width/2,40,r.kind=='boost'?'Sensors: x3 income!':r.kind=='gain'?'Sensors: +'+fmt(r.v):'Sensors: free mutation!','#ffd166')}
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
- const bo=$('boost');C.boostSync();const on=[...C.boost.on].sort((a,b)=>a.until-b.until),sec=(u:number)=>Math.ceil((u-now)/1000)+'s';
- /* stacked boosts show the total and each timer: x5 · x3 12s + x2 50s. The ad x2 multiplies on top and shows its own timer */
- const parts=on.length==1?[`x${on[0].x} · ${sec(on[0].until)}`]:on.length?[`x${C.boost.x} <small>${on.map(b=>`x${b.x} ${sec(b.until)}`).join(' + ')}</small>`]:[];
- if(C.adBoostOn())parts.push(`${on.length?'<small>ad</small> ':''}x2 · ${tm((C.perks.adUntil-now)/1000)}`);
- if(parts.length){bo.style.display='flex';const h=`${ic('bolt')} ${parts.join(' <i>·</i> ')}`;if(bo.dataset.h!=h){bo.dataset.h=h;bo.innerHTML=h}}else bo.style.display='none'}
+ const bo=$('boost');C.boostSync();
+ /* one total and one timer on the chip (the ad x2 included), the soonest boost to end. Tap the chip for each boost and its own timer */
+ const src=[...C.boost.on].map(b=>({n:'',x:b.x,u:b.until}));if(C.adBoostOn())src.push({n:'Ad ',x:2,u:C.perks.adUntil});src.sort((a,b)=>a.u-b.u);
+ const bl=$('boostList');
+ if(src.length){const tot=C.boost.x*(C.adBoostOn()?2:1),h=`${ic('bolt')} x${tot} · ${tm((src[0].u-now)/1000)}${src.length>1?' <i>▾</i>':''}`;
+  bo.style.display='flex';if(bo.dataset.h!=h){bo.dataset.h=h;bo.innerHTML=h}
+  if(now<boostOpen&&src.length>1){bl.style.display='block';const l=src.map(b=>`<div><b>${b.n}x${b.x}</b><span>${tm((b.u-now)/1000)}</span></div>`).join('');if(bl.dataset.h!=l){bl.dataset.h=l;bl.innerHTML=l}}else bl.style.display='none'}
+ else{bo.style.display='none';bl.style.display='none';boostOpen=0}}
+let boostOpen=0;
+$('boost').addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);boostOpen=Date.now()<boostOpen?0:Date.now()+6000;goldTick()});
 $('gold').addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
  const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const r=C.goldReward();AU.sfx('gold');
  F.sparks(e.clientX,e.clientY,'#ffd166',16,80);popAt(x,y,r.kind=='boost'?'x3 income!':r.kind=='gain'?'+'+fmt(r.v):'Free mutation!','#ffd166');hud()});
