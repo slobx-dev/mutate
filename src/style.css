@@ -850,3 +850,12 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .langs{display:flex;gap:6px}
 .keepl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--dim)}
 .bar.thin{height:4px;margin-top:4px;max-width:140px}
+.cxsum{margin:6px 0;font-size:14px}
+.cxgrid{display:grid;grid-template-columns:minmax(64px,1fr) repeat(8,26px);gap:4px;align-items:center;font-size:12px;margin:8px 0}
+.cxgrid b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cxh{display:block;width:12px;height:12px;border-radius:99px;justify-self:center}
+.cx{width:26px;height:22px;border-radius:6px;border:1px dashed color-mix(in srgb,var(--c) 55%,transparent);display:grid;place-items:center;font-size:11px;color:#012}
+.cx.on{background:var(--c);border-style:solid;font-weight:700}
+.cx.now{outline:2px solid #fff;outline-offset:1px}
+.cxleg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--dim)}
+.cxleg i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:4px}
