@@ -428,7 +428,7 @@ export const POOL:any[]=[
  {r:0,mk:()=>({t:'Steady rhythm',d:'Tap combo cap +4%',v:1.04,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+1)}),cmb:1},
  {r:1,mk:()=>({t:'Rapid fire',d:'Tap combo cap +8%, builds faster',v:1.08,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+2)}),cmb:2},
  {r:2,mk:()=>({t:'Flow state',d:'Tap combo cap +12%, lasts longer',v:1.12,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+3)}),cmb:3},
- {r:0,mk:()=>({t:'Quick learner',d:'Evolution bar +15% now',v:1.05,f:()=>evoAdd(S.evoNeed*.15)})},
+ {r:0,mk:()=>({t:'Quick learner',d:'Next evolution bar starts 15% full',v:1.05,evo:.15,f:()=>{}})},
  {r:0,mk:()=>({t:'Snack time',d:'5 minutes of income now',v:1.04,f:()=>gainNow(Math.max(1,incNow()*300))})},
  {r:1,mk:()=>({t:'Sharp reflex',d:'Crit chance +2% in this era',v:1.06,f:()=>S.critC[eraI()]++})},
  {r:1,mk:()=>({t:'Heavy hits',d:'Crits x4 instead of x3 in this era',v:1.06,f:()=>S.critX[eraI()]++})},
@@ -443,7 +443,7 @@ export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
  const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
  {const seen=new Set<string>();for(let i=0;i<hand.length;i++){let g=0;while(seen.has(hand[i].t)&&g++<12){const h0=hand[i],r=h0.r;const o=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!o.length)break;const p=o[Math.floor(rng()*o.length)];hand[i]={r:p.r,...p.mk(rng)}}seen.add(hand[i].t)}}
  if(hand.some(h=>h.r>=3))S.sinceEpic=0;else S.sinceEpic++;return hand}
-export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;XH.onPick(h);S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed()}
+export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;XH.onPick(h);S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed();if(h.evo)evoAdd(S.evoNeed*h.evo)}
 
 /* random events */
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold()*XH.gold());
