@@ -49,7 +49,7 @@ jobs:
             echo "=== PID after coming back: $(adb shell pidof com.mutate.idle)"
             echo "=== REAL-TIME mutation reminder: mutation due ~100 s after launch, leave at ~25 s, wait for the alarm"
             adb shell am force-stop com.mutate.idle; adb logcat -c; adb shell am start -n com.mutate.idle/.MainActivity; sleep 25; adb shell input keyevent KEYCODE_HOME; echo "left at $(adb shell date)"; sleep 100; echo "now $(adb shell date)"
-            adb logcat -d | grep -E 'I Remind  :' | cut -c1-200 | tail -12; adb shell dumpsys notification --noredact | grep -E 'android.title=String \(Mutation' | head -3
+            adb logcat -d | grep -E ' Remind  :' | cut -c1-200 | tail -14; adb shell dumpsys alarm | grep -B2 -A4 'com.mutate.idle.REMIND' | cut -c1-180 | head -30; adb shell dumpsys notification --noredact | grep -E 'android.title=String \(Mutation' | head -3
             echo "=== REMINDERS: leave the game, then check the armed alarms"
             adb root >/dev/null 2>&1 || true; sleep 2
             adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0

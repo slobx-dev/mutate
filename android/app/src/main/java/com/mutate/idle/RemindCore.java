@@ -64,7 +64,12 @@ public class RemindCore {
             String title = o.optString("title"), body = o.optString("body");
             PendingIntent p = pi(c, id, title, body);
             android.util.Log.i("Remind", "arm id=" + id + " at=" + at + " inMin=" + (at - now) / 60000);
-            try { schedule(c, am, at, p, o.optInt("clk", 0) == 1); } catch (Throwable t) { continue; }
+            try {
+                schedule(c, am, at, p, o.optInt("clk", 0) == 1);
+            } catch (Throwable t) {
+                android.util.Log.e("Remind", "schedule failed id=" + id + " " + t);
+                try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); } catch (Throwable t2) { continue; }
+            }
             try {
                 armed.put(new JSONObject().put("id", id).put("at", at).put("title", title).put("body", body).put("clk", o.optInt("clk", 0)));
             } catch (Throwable ignored) { }
