@@ -648,11 +648,16 @@ function conDone(ch){const r=C.contact(ch,dev.ally=='win'?()=>0:dev.ally=='lose'
  popAt(b.width/2-50,b.height/2,r.trade?'Trade! +'+fmt(r.v):r.ok?'New ally!':'They refused…',r.ok?'#6fe39a':'#ff4d6d',true);pulse=2;shopKey='';renderShop();hud();save();if(S().done9)setTimeout(()=>winN(9),1200)}
 const NOTE=`<svg class="i" viewBox="-12 -12 24 24" fill="currentColor"><path d="M-2 -10 L8 -12 V4 a3.5 3 0 1 1 -2 -2.6 V-7 L0 -5.6 V7 a3.5 3 0 1 1 -2 -2.6Z"/></svg>`;
 const SPK=`<svg class="i" viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -4 H-4 L2 -9 V9 L-4 4 H-9Z" fill="currentColor"/><path d="M5 -4 a6 6 0 0 1 0 8 M8 -7 a10 10 0 0 1 0 14"/></svg>`;
-/* intro: a cell appears, splits, and the title rises. Tap to start (that tap also turns the sound on) */
-function intro(){const d=document.createElement('div');d.id='intro';d.innerHTML=`<div class="ib"><svg viewBox="-100 -70 200 140"><defs><radialGradient id="icg" cx=".4" cy=".35"><stop offset="0" stop-color="#c9ffe9"/><stop offset=".6" stop-color="#7cf2c4"/><stop offset="1" stop-color="#2a9d8f"/></radialGradient></defs>
+/* intro: a cell appears, splits, the title rises, and the ten eras light up one by one (the journey ahead).
+   Tap anywhere to skip; a returning player gets a short version. That tap also turns the sound on */
+function intro(){const first=!(S().total>0),t0=Date.now(),d=document.createElement('div');d.id='intro';if(!first)d.classList.add('quick');
+ d.innerHTML=`<div class="ib"><svg viewBox="-100 -70 200 140"><defs><radialGradient id="icg" cx=".4" cy=".35"><stop offset="0" stop-color="#c9ffe9"/><stop offset=".6" stop-color="#7cf2c4"/><stop offset="1" stop-color="#2a9d8f"/></radialGradient></defs>
  <g class="ic0"><circle r="26" fill="url(#icg)"/><circle r="9" cx="-4" cy="-3" fill="#0d4b44" opacity=".6"/></g>${[0,1,2,3].map(k=>`<g class="ic1 k${k}"><circle r="15" fill="url(#icg)"/><circle r="5" cx="-2" cy="-2" fill="#0d4b44" opacity=".6"/></g>`).join('')}</svg>
- <h1>${'MUTATE'.split('').map((c,k)=>`<i style="animation-delay:${1.6+k*.08}s">${c}</i>`).join('')}</h1><p>From one cell to a cosmic mind</p><span class="go">Tap to start</span></div>`;document.body.appendChild(d);
- const end=()=>{if(d.classList.contains('out'))return;d.classList.add('out');AU.sfx('era');setTimeout(()=>d.remove(),600)};d.addEventListener('click',end);setTimeout(end,9000)}
+ <h1>${'MUTATE'.split('').map((c,k)=>`<i style="animation-delay:${(first?1.6:.4)+k*.08}s">${c}</i>`).join('')}</h1><p>From one cell to a cosmic mind</p>
+ ${first?`<div class="jr">${ERA_COL.map((c,k)=>`<i style="--c:${c};animation-delay:${2.6+k*.22}s"></i>`).join('')}</div><div class="jw"></div>`:''}<span class="go">Tap to start</span></div>${first?'<span class="skip">Skip</span>':''}`;document.body.appendChild(d);
+ const jw=d.querySelector('.jw') as HTMLElement|null;if(jw)ERA_NAME.forEach((n,k)=>setTimeout(()=>{jw.textContent=n;jw.style.color=ERA_COL[k];jw.classList.remove('pop');void jw.offsetWidth;jw.classList.add('pop')},(2.6+k*.22)*1000));
+ const end=(skip:boolean)=>{if(d.classList.contains('out'))return;d.classList.add('out');AU.sfx('era');ST.ev('intro_done',{sec:Math.round((Date.now()-t0)/1000),skip:skip?1:0,first:first?1:0});setTimeout(()=>d.remove(),600)};
+ d.addEventListener('click',()=>end(true));setTimeout(()=>end(false),first?11000:3000)}
 intro();
 /* what's new: once after an update, when nothing else is open (a brand new player just gets marked as up to date) */
 const wnNew=!(S().total>0); // decided at start: a player who taps within 3 seconds is still a brand new player
@@ -910,18 +915,21 @@ let guide=0,gT=0;
 try{const g=localStorage.getItem(GK);guide=g==null?(S().total>0?99:0):+g;if(g==null)localStorage.setItem(GK,String(guide))}catch(e){}
 const lvSum=()=>Object.values(S().lv as any).reduce((a:number,b:any)=>a+(+b||0),0) as number;
 const GUIDE:any[]=[
- {t:'Tap the amoeba!',at:'top',ok:s=>s.taps>=5},
- {t:'Buy an upgrade',at:'bot',ok:()=>lvSum()>0,hl:()=>$('b_'+G1[0].id)},
+ {t:'Tap the amoeba!',at:'top',ok:s=>s.taps>=5,hl:()=>$('org'),nohl:1},
+ {t:'Buy an upgrade',at:'bot',ok:()=>lvSum()>0,hl:()=>$('b_'+G1[0].id),go:s=>s.nut>=C.costN(G1[0],1)},
  {t:'Upgrades earn for you. Buy more!',at:'bot',ok:()=>lvSum()>=5},
- {t:'Divide: cells x2, more income',at:'bot',ok:s=>s.div>0,hl:()=>$('b_div')},
- {t:'Bar full? Tap Mutate!',at:'bot',ok:s=>s.lifeMuts>0||s.muts.length>0,hl:()=>$('mut')},
+ {t:'Divide: cells x2, more income',at:'bot',ok:s=>s.div>0,hl:()=>$('b_div'),go:s=>s.nut>=C.divCost()},
+ {t:'Bar full? Tap Mutate!',at:'bot',ok:s=>s.lifeMuts>0||s.muts.length>0,hl:()=>$('mut'),go:s=>s.evoReady},
  {t:'Goal: 1,024 cells. You earn offline too',at:'top',ok:()=>Date.now()-gT>9000}];
 const gEl=document.createElement('div');gEl.id='guide';stage.appendChild(gEl);
-function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
+const gFin=document.createElement('div');gFin.id='gfin';gFin.innerHTML=`<svg viewBox="-12 -12 24 24"><path d="M-3 -9 a2.2 2.2 0 0 1 4.4 0 V-1 l5.6 1.4 a2.6 2.6 0 0 1 2 2.9 L8 8 a3 3 0 0 1 -3 2.6 H-1 a3 3 0 0 1 -2.4 -1.2 L-8 3 a2 2 0 0 1 3 -2.6 L-3 2Z" fill="#fff" stroke="#3a2a00" stroke-width="1.4" stroke-linejoin="round"/></svg>`;document.body.appendChild(gFin);
+function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));gFin.style.display='none';
  const s=S();if(guide>=GUIDE.length){gEl.style.display='none';return}
- while(guide<GUIDE.length&&GUIDE[guide].ok(s)){guide++;ST.ev('tutorial_step',{step:guide});gT=Date.now();try{localStorage.setItem(GK,String(guide))}catch(e){}}
+ while(guide<GUIDE.length&&GUIDE[guide].ok(s)){guide++;ST.ev('tutorial_step',{step:guide,sec:Math.round((Date.now()-(s.runStart||Date.now()))/1000)});gT=Date.now();try{localStorage.setItem(GK,String(guide))}catch(e){}}
  const g=GUIDE[guide];if(!g||modalOn()||s.era!=1){gEl.style.display='none';return}
- gEl.textContent=g.t;gEl.className=g.at;gEl.style.display='block';const h=g.hl&&g.hl();if(h)h.classList.add('hl')}
+ gEl.textContent=g.t;gEl.className=g.at;gEl.style.display='block';const h=g.hl&&g.hl();if(!h)return;if(!g.nohl)h.classList.add('hl');
+ /* a pointing hand on the thing to press: teach by doing */
+ const r=h.getBoundingClientRect();if((!g.go||g.go(s))&&r.height>0&&r.bottom>0&&r.top<innerHeight){gFin.style.left=(r.left+r.width*(g.nohl?.5:.72))+'px';gFin.style.top=(r.top+r.height*(g.nohl?.55:.6))+'px';gFin.style.display='block'}}
 setInterval(guideTick,300);
 
 /* daily rewards: a 7-day login streak */

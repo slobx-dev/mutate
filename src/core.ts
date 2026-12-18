@@ -271,7 +271,9 @@ export function gainE(i,x){S[CUR[i]]+=x;S[TOT[i]]+=x;S.run[i]+=x}
 export const gainNow=x=>gainE(eraI(),x);
 export const tapManualI=(i:number)=>(tapVs[i]()*(i==eraI()&&boost.x>1?boost.x:1)/pace()+INC[i]()*tapSec(i))*X.geneTap();
 export const tapManual=()=>tapManualI(eraI());
-export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>comboCfg().gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap()*ruleTap();gainE(i,v);for(let j=0;j<i;j++){const w=INC[j]()*tapSec(i)*.5;if(w>0)gainE(j,w)}S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)/pace());return{v,crit}}
+/* first minutes of a brand new game: taps and the Mutate bar run faster, fading out over the first 1,000 taps */
+export const firstX=()=>S.extinctions||S.bigBangs||S.era>1?1:1+4*Math.max(0,1-S.lifeTaps/1000);
+export function tap(rng=Math.random){const i=viewI(),crit=rng()<critChance(i);{const n=clock.now();combo.n=n-combo.at>comboCfg().gap?1:combo.n+1;combo.at=n;if(combo.n>S.x.st.cmb)S.x.st.cmb=combo.n}const v=tapManualI(i)*(crit?critMul(i):1)*comboX()*XH.tap()*ruleTap()*firstX();gainE(i,v);for(let j=0;j<i;j++){const w=INC[j]()*tapSec(i)*.5;if(w>0)gainE(j,w)}S.taps++;S.lifeTaps++;if(crit){S.crits++;S.ach.crits=(S.ach.crits||0)+1}evoAdd((crit?.5:.25)*firstX()/pace());return{v,crit}}
 
 /* actions */
 export function buy(g:Gen,k:number){const c=costN(g,k);if(k<1||S[g.cur]<c)return false;S[g.cur]-=c;S.lv[g.id]=lv(g)+k;return true}
