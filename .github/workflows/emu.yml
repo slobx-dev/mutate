@@ -47,6 +47,20 @@ jobs:
             adb shell am start -n com.mutate.idle/.MainActivity
             sleep 8
             echo "=== PID after coming back: $(adb shell pidof com.mutate.idle)"
+            adb shell appops set com.mutate.idle SCHEDULE_EXACT_ALARM allow; echo "exact alarms allowed for the test (the phone asks the player once)"
+            echo "=== REAL-TIME mutation reminder: mutation due ~100 s after launch, leave at ~25 s, wait for the alarm"
+            adb shell am force-stop com.mutate.idle; adb logcat -c; adb shell am start -n com.mutate.idle/.MainActivity; sleep 25; adb shell input keyevent KEYCODE_HOME; echo "left at $(adb shell date)"; sleep 100; echo "now $(adb shell date)"
+            adb logcat -d | grep -E ' Remind  :' | cut -c1-200 | tail -14; adb shell dumpsys alarm | grep -B2 -A4 'com.mutate.idle.REMIND' | cut -c1-180 | head -30; adb shell dumpsys notification --noredact | grep -E 'android.title=String \(Mutation' | head -3
+            echo "=== REMINDERS: leave the game, then check the armed alarms"
+            adb root >/dev/null 2>&1 || true; sleep 2
+            adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0
+            adb shell am start -n com.mutate.idle/.MainActivity; sleep 6
+            adb shell input keyevent KEYCODE_HOME; sleep 4
+            echo "--- armed (dumpsys alarm)"; adb shell dumpsys alarm | grep -B1 -A3 -i 'com.mutate.idle' | grep -iE 'RTC|type|REMIND|window|origWhen|when' | cut -c1-200 | head -40
+            echo "--- now: $(adb shell date)"
+            for H in 1 11 30 80; do T=$(( $(adb shell date +%s | tr -d '\r') + H*3600 )); adb shell date -u "$(date -u -d @$T +%m%d%H%M%Y.%S)" >/dev/null; sleep 6; echo "--- clock moved +$H h => $(adb shell date)"; adb shell dumpsys alarm | grep -c 'com.mutate.idle.REMIND'; adb shell dumpsys notification --noredact | grep -E 'pkg=com.mutate.idle|android.title=' | cut -c1-160 | head -12; done
+            echo '--- Remind log'; adb logcat -d | grep -E 'I Remind  :' | cut -c1-200 | tail -60
+            echo '--- notification dump (mutate)'; adb shell dumpsys notification --noredact | grep -i -B2 -A8 'com.mutate.idle' | cut -c1-200 | head -60
             echo "=== crash buffer"; adb logcat -d -b crash | cut -c1-300 | head -80
             echo "=== exit info"; adb shell dumpsys activity exit-info com.mutate.idle | cut -c1-400 | head -30
             adb logcat -d -b all > logcat.txt || true

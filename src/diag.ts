@@ -9,7 +9,7 @@ import * as X from './xtra';
 import * as C from './core';
 import * as NF from './notify';
 export async function run(){
- try{(C.S as any).total=1e6;(C.S as any).evoReady=false;(C.S as any).evo=0;(C.S as any).evoNeed=600;const pl=X.plan();L('plan',pl.map(n=>({id:n.id,inMin:Math.round((n.at-Date.now())/60000),t:n.title})));await NF.refresh();NF.schedule();await new Promise(r=>setTimeout(r,1500));const pd=await LN.getPending();L('pending after schedule',pd.notifications.map((n:any)=>n.id))}catch(e:any){L('plan ERR',String(e&&e.message||e))}
+ try{(C.S as any).total=1e6;(C.S as any).evoReady=false;(C.S as any).evo=0;(C.S as any).evoNeed=Math.ceil(100*C.evoRate());const pl=X.plan();L('plan',pl.map(n=>({id:n.id,inMin:Math.round((n.at-Date.now())/60000),t:n.title})));await NF.refresh();await NF.schedule();const pd=await NF.pending();L('armed',pd.map((n:any)=>({id:n.id,inMin:Math.round((n.at-Date.now())/60000),t:n.title})))}catch(e:any){L('plan ERR',String(e&&e.message||e))}
  L('native',Capacitor.isNativePlatform(),'plugins',Capacitor.isPluginAvailable('Haptics'),Capacitor.isPluginAvailable('LocalNotifications'));
  try{await T(Buzz.buzz({ms:300}));L('buzz ok')}catch(e:any){L('buzz ERR',String(e&&e.message||e))}
  try{await T(Haptics.vibrate({duration:300}));L('vibrate ok')}catch(e:any){L('vibrate ERR',String(e&&e.message||e))}

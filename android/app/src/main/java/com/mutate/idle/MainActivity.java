@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(BuzzPlugin.class);
+        registerPlugin(RemindPlugin.class);
         super.onCreate(savedInstanceState);
         // Keep the game clear of the status bar, camera cutout and navigation bar.
         getWindow().getDecorView().setBackgroundColor(Color.parseColor("#04232a"));
@@ -26,5 +27,20 @@ public class MainActivity extends BridgeActivity {
             v.setPadding(s.left, s.top, s.right, s.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
+    }
+
+    // Leaving the game (home, recents, screen off, ads) arms the saved reminder plan as real alarms; coming back clears them.
+    @Override
+    public void onStart() {
+        super.onStart();
+        RemindCore.fg = true;
+        try { RemindCore.disarm(this); } catch (Throwable t) { }
+    }
+
+    @Override
+    public void onStop() {
+        RemindCore.fg = false;
+        try { RemindCore.arm(this); } catch (Throwable t) { }
+        super.onStop();
     }
 }
