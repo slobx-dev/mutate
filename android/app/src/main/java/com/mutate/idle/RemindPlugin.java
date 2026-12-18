@@ -62,4 +62,24 @@ public class RemindPlugin extends Plugin {
         } catch (Throwable t) { }
         call.resolve();
     }
+
+    /** Developer test: ring one reminder in `ms` (shown even with the game open). */
+    @PluginMethod
+    public void fire(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            long at = RemindCore.fire(getContext(), call.getInt("id", 90), call.getString("title", "Test"), call.getString("body", ""), call.getInt("ms", 10000));
+            r.put("at", at);
+        } catch (Throwable t) { r.put("at", 0); }
+        call.resolve(r);
+    }
+
+    /** Developer: the last reminders that rang, with due and actual times. */
+    @PluginMethod
+    public void log(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("items", RemindCore.read(getContext(), "log"));
+        r.put("now", System.currentTimeMillis());
+        call.resolve(r);
+    }
 }

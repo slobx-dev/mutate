@@ -27,7 +27,7 @@ export const PRODUCTS:Product[]=[
  {id:'mutate_warp10',n:'10 Time warps',d:'4h each · save 25%',test:'€2.49',cons:10},
  {id:'mutate_vials_150',n:'150 Vials',d:'A handful',test:'€0.99',vials:150},
  {id:'mutate_vials_800',n:'800 Vials',d:'+7% extra',test:'€4.99',vials:800},
- {id:'mutate_vials_1700',n:'1,700 Vials',d:'+15% extra',test:'€9.99',vials:1700,tag:'Popular'},
+ {id:'mutate_vials_1700',n:'1,700 Vials',d:'+13% extra',test:'€9.99',vials:1700,tag:'Popular'},
  {id:'mutate_vials_3600',n:'3,600 Vials',d:'+20% extra',test:'€19.99',vials:3600,tag:'Best value'},
  {id:'skin_neon',n:'Neon skin',d:'Looks only',test:'€0.99',skin:'neon'},
  {id:'skin_void',n:'Void skin',d:'Looks only',test:'€0.99',skin:'void'},
@@ -187,6 +187,16 @@ export async function restore(quiet=false):Promise<number>{if(!NATIVE||checking)
     if(tok&&t.isAcknowledged!==true)await finish(tok,false)}}
   saveSt();applyPerks()}catch(e){}
  checking=false;return n}
+
+/* Developer only: consume every Google Play purchase on this account so a tester can buy it again, and forget them here.
+   Vials, Vial unlocks and the Cloud save are not touched. */
+export async function resetPurchases():Promise<string>{let n=0,bad=0;
+ if(NATIVE){try{await finishAll();const {purchases}=await bq(()=>NativePurchases.getPurchases({productType:PURCHASE_TYPE.INAPP}));
+  for(const t of purchases as any[]){const tok=t.purchaseToken||t.transactionId;if(!tok)continue;
+   try{await bq(()=>NativePurchases.consumePurchase({purchaseToken:tok}));n++}catch(e){bad++}}}
+  catch(e:any){return 'Google Play did not answer: '+String(e?.message||e)}}
+ const had=Object.keys(st.owned).length;st.owned={};st.toks=[];st.fin=[];st.pend={};if(st.skin&&SKINS[st.skin]?.pay)st.skin='';saveSt();applyPerks();
+ return NATIVE?`Google Play: ${n} purchase${n==1?'':'s'} consumed${bad?`, ${bad} failed (try again)`:''}. Cleared ${had} owned item${had==1?'':'s'} from this save.`:`Cleared ${had} owned item${had==1?'':'s'} (browser test mode).`}
 
 /* ---------- Vials: a soft currency that never buys power. Bought in packs or earned by playing.
    Free Vials are about 20 to 30% of the smallest pack per week for an active player. ---------- */

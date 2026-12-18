@@ -205,10 +205,10 @@ export type Note={id:number,at:number,title:string,body:string,abs?:1,clk?:1};
    clk=1 marks the time-critical ones that use the system alarm-clock slot. Rates here are the offline ones, the same
    numbers C.offline uses, so the reminder lands exactly when the game will say the mutation is ready. */
 export function plan():Note[]{const out:Note[]=[],t=now();const s=C.S;if(!(s.total>0))return out;
- const h=Math.max(C.perks.off?24:0,(C.has('memory')?12:8)+X.panOffH()+Lb.symOffH());
+ /* offline earning stops at the same cap the game uses when you come back */
+ const h=C.offCapH();
  if(!s.evoReady){const sec=Math.max(0,s.evoNeed-s.evo)/Math.max(1e-9,C.evoRate());if(sec>45&&sec<=h*3600)out.push({id:1,at:t+sec*1000,title:'Mutation ready!',body:'Your cells are itching to evolve. Pick a new trait.',clk:1})}
- if(L().on&&!Lb.full()&&!Lb.upLv('pip')){const l=L();let free=0;l.board.forEach((v:number,i:number)=>{if(!(v>0)&&!Lb.moldAt(i))free++});
-  if(free>0&&free<=Lb.slots()){const sec=Lb.dripLeft()+(free-1)*Lb.LAB.drip/Lb.dripRate();if(sec>60&&sec<=h*3600)out.push({id:2,at:t+sec*1000,title:'Petri dish is full',body:'Strains are piling up. Merge them!',clk:1})}}
+ {const sec=Lb.fullIn();if(sec>60&&sec<=Math.min(h,12)*3600)out.push({id:2,at:t+sec*1000,title:'Petri dish is full',body:'Strains are piling up. Merge them!',clk:1})}
  out.push({id:3,at:t+h*3600e3,title:'Colony at capacity',body:'Your cells stopped earning. Come collect!'});
  {const d=new Date(t);d.setDate(d.getDate()+1);d.setHours(9,0,0,0);if(d.getTime()-t>2*3600e3)out.push({id:4,at:d.getTime(),abs:1,title:'New missions',body:'Fresh goals and a bonus chest are waiting.'})}
  /* last-resort check-in if nothing else got through (phone cleaned the app, long break) */

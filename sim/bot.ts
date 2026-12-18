@@ -48,7 +48,7 @@ export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=
   if(S.era==7){for(const m of C.MODS)C.buyMod(m.k);while(C.buildAI()){}if(S.done7){log.push(['Industry',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(8);eraStart=t;stats.cards=0}}
   if(S.era==8){while(C.launch(rng)){}if(S.done8){log.push(['Space',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(9);eraStart=t;stats.cards=0}}
   if(S.era==9){if(t>=nextCon){nextCon=t+125;if(rng()<catchRate)C.contact(S.inf>=C.allyCost()?'ally':'trade',rng)}if(S.done9){log.push(['Galactic',(t-eraStart)/60,stats.cards,[...S.pts]]);C.toEra(10);eraStart=t;stats.cards=0}}
-  if(S.era==10){while(C.buildCosmic()){}if(S.done10){log.push(['Cosmic',(t-eraStart)/60,stats.cards,[...S.pts]]);break}}
+  if(S.era==10){while(C.buildCosmic()){}if(C.era10Done()){log.push(['Cosmic',(t-eraStart)/60,stats.cards,[...S.pts]]);break}}
   if(env.LOG&&S.era==4&&t%20==0)console.log('D',S.evoNeed,S.evo.toFixed(0),C.autoN(),S.tapM4,C.tapPow(3),C.autoN(),C.fmt(C.pps()),C.ERAS[3].map(g=>C.lv(g)+'x'+(S.gm[g.id]||1)).join(' '),C.fmt(S.pop));
   if(env.LOG9&&S.era==9&&t%30==0)console.log('G',t,S.evoNeed,S.evo.toFixed(1),S.evoReady,C.evoRate().toFixed(2),C.autoN(),S.allies,C.fmt(S.inf),C.fmt(C.incNow()));
   if(env.LOG&&S.era==5&&t-eraStart<40&&t%4==0)console.log('E',t-eraStart,C.fmt(S.kno),C.fmt(C.kps()),C.fmt(C.tapNow()),C.autoN(),C.ERAS[4].map(g=>C.lv(g)).join(' '),C.conn.popToKno().toFixed(2),C.techK());
@@ -73,6 +73,24 @@ export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=
 function spendEchoes(){const S=C.S;if(C.needLineage())S.lineage='pred';for(let n=0;n<20;n++){const tr=C.TREE.filter(x=>!S.tree[x.k]).sort((a,b)=>a.c-b.c)[0];if(!tr||!C.buyTree(tr.k))break}
  for(let n=0;n<60;n++){let b=null,bc=Infinity;for(const u of C.ECHO_UP){if(C.eLv(u.k)>=u.max)continue;const c=C.eUpCost(u);if(c<bc){bc=c;b=u}}if(!b||!C.buyEchoUp(b.k))break}}
 if(env.FROM){const d=JSON.parse(fs.readFileSync(env.FROM,'utf8'));C.load(d.S);seed=d.seed;seed2=d.seed2;play('rep',+(env.MAXH||6),0,d.t);process.exit(0)}
+/* CAMPAIGN=1 BB=10: play universe after universe. Each universe: BANG_MASS runs to Cosmic mind ending in a Mass extinction,
+   then a final run to Cosmic mind, DEPTH Beyond eras where open, Big Bang, a universe rule (RULE forces one), constants and Dark Matter. */
+function spendDM(){for(let n=0;n<500;n++){const u=C.DM_UP.slice().sort((a,b)=>C.dmCost(a.k)-C.dmCost(b.k))[0];if(!C.buyDM(u.k))break}}
+function spendConsts(){for(let n=0;n<200;n++){const c=C.CONSTS.filter(x=>(C.S.consts[x.k]||0)<x.max).sort((a,b)=>a.c(C.S.consts[a.k]||0)-b.c(C.S.consts[b.k]||0))[0];if(!c||!C.buyConst(c.k))break}}
+function buyFossils(){for(let n=0;n<40;n++){const fo=C.FOSSILS.filter(x=>(C.S.fshop[x.k]||0)<(x.k=='fEcho'?4:1)).sort((a,b)=>a.c-b.c)[0];if(!fo||!C.buyFossil(fo.k))break}}
+if(env.CAMPAIGN){const ext=+(env.EXTN||3),N=+(env.BB||10),DEPTH=+(env.DEPTH||2),cap=+(env.CAPH||40);C.reset();let T=0;const sum:any[]=[];
+ const seg=(l)=>{const a=t;play(l,cap,ext,t);T=t;spendDM();return (t-a)/3600};
+ for(let u=1;u<=N;u++){const u0=T;let parts:string[]=[];
+  for(let m=0;m<C.BANG_MASS;m++){const h=seg(`u${u} m${m+1}`);const f=C.massExtinct();buyFossils();C.S.lineage='';parts.push(`m${m+1} ${h.toFixed(1)}h f${f}`)}
+  const h=seg(`u${u} last`);parts.push(`last ${h.toFixed(1)}h`);
+  if(!C.era10Done()){console.log('CAMP u'+u+' stuck before Cosmic mind after',((T-u0)/3600).toFixed(1),'h');break}
+  for(let d=0;d<DEPTH&&C.canDeeper();d++){C.goDeeper();const hd=seg(`u${u} deep${d+1}`);parts.push(`deep${d+1} ${hd.toFixed(1)}h`);if(!C.era10Done())break}
+  const dep=C.S.depth||0,g=C.bigBang();const rule=C.S.rule;
+  const uh=(T-u0)/3600;sum.push([u,uh,g,rule,dep]);
+  console.log(`CAMP u${u} ${uh.toFixed(1)}h total ${(T/3600).toFixed(1)}h rule ${rule||'-'} depth ${dep} cpts +${g} light ${C.S.consts.light||0} dm ${Math.round(C.S.dm||0)} dmLv ${JSON.stringify(C.S.dmLv||{})} | ${parts.join(', ')} | peak ${numPeak.v.toExponential(2)}`);
+  if(C.needRule()){if(env.RULE)C.S.ruleOffer=[env.RULE];C.pickRule(C.S.ruleOffer[0])}
+  spendConsts();spendDM()}
+ console.log('CAMP done',sum.map(x=>x[1].toFixed(1)).join(' '),'h');process.exit(0)}
 if(env.STAGES){const ext=+(env.EXTN||3);C.reset();play('s1 first',12);
  C.reset();play('s2 ext',40,ext);
  const f=C.massExtinct();console.log('s3 fossils',f);for(let n=0;n<20;n++){const fo=C.FOSSILS.filter(x=>(C.S.fshop[x.k]||0)<(x.k=='fEcho'?4:1)).sort((a,b)=>a.c-b.c)[0];if(!fo||!C.buyFossil(fo.k))break}console.log('s3 fshop',JSON.stringify(C.S.fshop));C.S.lineage='';

@@ -31,9 +31,40 @@ public class RemindCore {
 
     static void setPlan(Context c, String json) { sp(c).edit().putString(PLAN, json).apply(); }
 
-    static PendingIntent pi(Context c, int id, String title, String body) {
-        Intent i = new Intent(c, RemindReceiver.class).setAction(ACT).putExtra("id", id).putExtra("title", title).putExtra("body", body);
-        return PendingIntent.getBroadcast(c, 7000 + id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    static PendingIntent pi(Context c, int id, String title, String body) { return pi(c, id, title, body, 0, false); }
+
+    /** at: when it should ring (kept so the receiver can log how late it came). force: a developer test that shows even while the game is open. */
+    static PendingIntent pi(Context c, int id, String title, String body, long at, boolean force) {
+        Intent i = new Intent(c, RemindReceiver.class).setAction(ACT).putExtra("id", id).putExtra("title", title).putExtra("body", body)
+                .putExtra("at", at).putExtra("force", force);
+        return PendingIntent.getBroadcast(c, (force ? 7300 : 7000) + id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** the 9:00 in the phone's current time zone closest to `at` (the daily "New missions" reminder after a time zone change) */
+    static long near9(long at) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        k.setTimeInMillis(at);
+        k.set(java.util.Calendar.HOUR_OF_DAY, 9); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+        long t = k.getTimeInMillis(), day = 24 * 3600 * 1000L;
+        if (t - at > day / 2) t -= day; else if (at - t > day / 2) t += day;
+        return t;
+    }
+
+    /** a developer test: one reminder in `ms`, outside the plan, shown even if the game is open */
+    static long fire(Context c, int id, String title, String body, long ms) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        long at = System.currentTimeMillis() + ms;
+        if (am == null) return 0;
+        schedule(c, am, at, pi(c, id, title, body, at, true), true);
+        return at;
+    }
+
+    /** the last reminders that rang: when they were due and when they came, so lateness can be checked on the phone */
+    static synchronized void logFired(Context c, int id, String title, long at, long fired, boolean shown) {
+        JSONArray old = read(c, "log"), keep = new JSONArray();
+        for (int k = Math.max(0, old.length() - 19); k < old.length(); k++) keep.put(old.optJSONObject(k));
+        try { keep.put(new JSONObject().put("id", id).put("title", title).put("at", at).put("fired", fired).put("shown", shown)); } catch (Throwable ignored) { }
+        sp(c).edit().putString("log", keep.toString()).apply();
     }
 
     static void cancelAll(Context c) {
@@ -62,7 +93,7 @@ public class RemindCore {
             long at = o.optLong("at", 0) > 0 ? o.optLong("at") : now + o.optLong("off", 0);
             if (at < now + 1000) at = now + 1000;
             String title = o.optString("title"), body = o.optString("body");
-            PendingIntent p = pi(c, id, title, body);
+            PendingIntent p = pi(c, id, title, body, at, false);
             android.util.Log.i("Remind", "arm id=" + id + " at=" + at + " inMin=" + (at - now) / 60000);
             try {
                 schedule(c, am, at, p, o.optInt("clk", 0) == 1);
@@ -71,7 +102,7 @@ public class RemindCore {
                 try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); } catch (Throwable t2) { continue; }
             }
             try {
-                armed.put(new JSONObject().put("id", id).put("at", at).put("title", title).put("body", body).put("clk", o.optInt("clk", 0)));
+                armed.put(new JSONObject().put("id", id).put("at", at).put("title", title).put("body", body).put("clk", o.optInt("clk", 0)).put("h9", o.optInt("h9", 0)));
             } catch (Throwable ignored) { }
         }
         sp(c).edit().putString(ARMED, armed.toString()).apply();

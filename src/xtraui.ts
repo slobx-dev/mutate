@@ -62,7 +62,7 @@ function misHTML(){X.ensureDay();const m=S().x.m,st=X.streakNow(),e=X.evNow();
  ${mTab=='w'?weekRow:`<div class="xmlist">${rows}${chestRow}</div>
  <p class="odds">${H.ic('clock')} New missions in ${tm(X.dayLeft()/1000)}${S().x.m.skipWk==X.week()?'':' · 1 free skip day a week'}</p>${notifRow()}`}<div class="mfoot">${back}</div>`}
 const M2=()=>true;
-function notifRow(){if(!N.supported())return '';return `<div class="toggle"><span>${H.ic('bell','#9ef0ff')} Reminders</span><button id="ntf" data-x="ntf" class="${N.on()?'on':''}">${N.on()?'On':'Off'}</button><button class="btn ghost sm" data-x="rmtest">Test</button><button class="btn ghost sm" data-x="rmlist">List</button></div>`}
+function notifRow(){if(!N.supported())return '';return `<div class="toggle"><span>${H.ic('bell','#9ef0ff')} Reminders</span><button id="ntf" data-x="ntf" class="${N.on()?'on':''}">${N.on()?'On':'Off'}</button></div>`}
 
 async function doClaim(i:number,mul:number){const r=X.claim(i,mul);if(!r)return;AU.sfx('mission');H.save();ST.ev('mission_claim',{difficulty:DN[r.a.d].toLowerCase(),kind:r.a.k,reward:r.a.r.t,doubled:mul>1?1:0,streak:S().x.m.streak});
  popReward(r.a.r,mul);redo()}
@@ -142,10 +142,8 @@ export function init(h:any){H=h;
   else if(k=='ntf'){const ok=await N.setOn(!N.on());ST.ev('notif_toggle',{on:ok?1:0});H.msg(misHTML())}
   else if(k=='rmyes'){const ok=await N.setOn(true);ST.ev('notif_toggle',{on:ok?1:0,first:1});m.classList.remove('on')}
   else if(k=='rmno'){N.setAsked();m.classList.remove('on')}
-  else if(k=='rmlist'){const l=await N.pending(),ex=await N.exactOk(),f=(t:number)=>new Date(t).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    H.msg(`<h2>${H.ic('bell','#9ef0ff')} Armed reminders</h2>${ex?'':`<p>${H.ic('clock')} Exact timing is off, so reminders can be late.</p><button class="btn sm" data-x="rmexact">Allow exact timing</button>`}<p>${l.length?l.map((n:any)=>`${n.title}<br><b>${f(n.at)}</b>${n.clk?' · alarm clock':''}`).join('<br><br>'):'None now. They are armed when you leave the game, so this list is empty while it is open. Press Home, return, then List shows what was planned.'}</p><p class="odds">Planned if you left now:<br>${X.plan().map(n=>`${n.title} <b>${f(n.abs?n.at:n.at)}</b>`).join('<br>')||'nothing'}</p><button class="btn" data-a="close">OK</button>`)}
   else if(k=='rmexact'){N.askExact()}
-  else if(k=='rmtest'){const ok=await N.test();H.msg(misHTML());if(ok)H.toast(`${H.ic('bell','#9ef0ff')}<div><b>Test sent</b><span>Press Home and wait 5 s. Clearing all recent apps can cancel it on some phones</span></div>`)}});
+});
  setInterval(permAsk,20000);
  setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);

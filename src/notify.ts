@@ -21,11 +21,11 @@ export async function setOn(v:boolean):Promise<boolean>{try{localStorage.setItem
 /* Reminders are real Android alarms made by our own native plugin (android/.../Remind*.java). While the game runs it keeps
    the "plan" up to date (sync, every 20 s and on every pause); the moment the activity stops, native code arms the plan as
    system alarms, no web view needed. Time-critical ones use the alarm-clock slot phone makers do not kill. */
-const Remind=registerPlugin<{set(o:{items:any[]}):Promise<void>,arm():Promise<{items:any[]}>,disarm():Promise<void>,pending():Promise<{items:any[],now:number}>,exact():Promise<{ok:boolean}>,askExact():Promise<void>}>('Remind');
+const Remind=registerPlugin<{set(o:{items:any[]}):Promise<void>,arm():Promise<{items:any[]}>,disarm():Promise<void>,pending():Promise<{items:any[],now:number}>,fire(o:{id:number,title:string,body:string,ms:number}):Promise<{at:number}>,log():Promise<{items:any[],now:number}>,exact():Promise<{ok:boolean}>,askExact():Promise<void>}>('Remind');
 let lastSync='';
 /* store what to remind about if the player left right now (offsets, so the native side does not need our clock) */
 export function sync(){if(!NATIVE)return Promise.resolve();if(!pref()||!granted){if(lastSync=='off')return Promise.resolve();lastSync='off';return Remind.set({items:[]}).catch(()=>{lastSync=''})}try{const t=Date.now();
- const items:any[]=X.plan().map(n=>({id:n.id,title:n.title,body:n.body,clk:n.clk||0,...(n.abs?{at:n.at}:{off:Math.max(1000,Math.round(n.at-t))})}));
+ const items:any[]=X.plan().map(n=>({id:n.id,title:n.title,body:n.body,clk:n.clk||0,...(n.abs?{at:n.at,h9:1}:{off:Math.max(1000,Math.round(n.at-t))})}));
  const k=JSON.stringify(items.map(i=>[i.id,i.at||Math.round((i.off as number)/5000)]));if(k==lastSync)return Promise.resolve();lastSync=k;
  return Remind.set({items}).catch(()=>{lastSync=''})}catch(e){return Promise.resolve()}}
 /* going to the background: save the plan and arm it right now (native onStop does the same, this is the second chance) */
@@ -38,6 +38,10 @@ export async function exactOk():Promise<boolean>{if(!NATIVE)return true;try{retu
 export function askExact(){if(NATIVE)Remind.askExact().catch(()=>{})}
 const EXA='mutate_exact_asked';
 async function askExactOnce(){try{if(localStorage.getItem(EXA)=='1'||await exactOk())return;localStorage.setItem(EXA,'1');askExact()}catch(e){}}
+/* Developer tools: ring one reminder in ms (shown even with the game open), and the log of the last ones that rang */
+export async function fire(n:{id:number,title:string,body:string},ms=10000):Promise<number>{if(!NATIVE)return 0;if(!granted&&!(await ask()))return 0;try{return (await Remind.fire({id:90+n.id,title:n.title,body:n.body,ms})).at}catch(e){return 0}}
+export async function firedLog():Promise<{id:number,title:string,at:number,fired:number,shown:boolean}[]>{if(!NATIVE)return [];try{return (await Remind.log()).items}catch(e){return []}}
+export const isGranted=()=>granted;
 /* a test reminder in 5 seconds (leave the app to see it) */
 export async function test(){if(!NATIVE)return false;if(!granted&&!(await ask()))return false;try{await Remind.set({items:[{id:9,title:'Reminders work!',body:'Your cells will call you when it matters.',off:5000,clk:1}]});await Remind.arm();lastSync='';return true}catch(e){return false}}
 if(NATIVE)setInterval(()=>{if(!document.hidden)sync()},20000);

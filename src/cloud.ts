@@ -120,7 +120,7 @@ export async function setCountry(cc:string){if(cc==cs.cc)return;const old=Object
 export function setName(n:string){const c=cleanName(n);if(!c)return false;cs.name=c;saveCs();post(true);return true}
 
 /* ---------- cloud save ---------- */
-const payload=()=>JSON.stringify({g:C.S,w:M.st.warps||0,sk:M.st.skin||''});
+const payload=()=>JSON.stringify({g:C.S,w:M.st.warps||0,sk:M.st.skin||'',v:M.st.vials||0,vu:M.st.vu||{}});
 const hash=(s:string)=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return h};
 export async function upload(force=false){if(!isGoogle()||cs.hold)return false;const p=payload(),h=hash(p.replace(/"last":\d+,?/,''));if(!force&&h==cs.upH)return false;
  const f=F,u=f.auth.currentUser;
@@ -131,7 +131,7 @@ export async function fetchCloud():Promise<Cloud|null>{const f=await init(),u=f.
  const d:any=await to(f.fs.getDoc(f.fs.doc(f.db,'users',u.uid)));if(!d.exists())return null;const x=d.data();
  return {save:x.save,at:x.at?.toMillis?.()||0,era:x.era|0,sc:x.sc|0,dev:x.dev||''}}
 /* put a cloud save into the game. The caller saves and reloads. */
-export function applyCloud(c:Cloud){const o=JSON.parse(c.save);C.load(o.g);if(o.w!=null)M.st.warps=o.w;if(o.sk!=null)M.st.skin=o.sk;M.saveSt();
+export function applyCloud(c:Cloud){const o=JSON.parse(c.save);C.load(o.g);if(o.w!=null)M.st.warps=o.w;if(o.sk!=null)M.st.skin=o.sk;if(o.v!=null)M.st.vials=o.v;if(o.vu)M.st.vu=Object.assign({},M.st.vu||{},o.vu);M.saveSt();
  cs.lastUp=Date.now();cs.upH=0;cs.hold=0;cs.posted={};cs.rw=week()-1;saveCs()}
 
 async function googleCred(f){if(!NATIVE)return null;const {FirebaseAuthentication}=await import('@capacitor-firebase/authentication');
