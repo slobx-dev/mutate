@@ -152,6 +152,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .muts.nomax{max-height:none;overflow:visible}
 /* first-time guide */
 #guide{position:absolute;left:50%;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;width:max-content;max-width:88%;background:var(--gold);color:#3a2a00;font-weight:600;font-size:15px;line-height:1.25;text-align:center;padding:8px 14px;border-radius:12px;box-shadow:0 4px 18px #0008;animation:gbob 1.4s ease-in-out infinite}
+#gfin{position:fixed;z-index:6;width:40px;height:40px;margin:-4px 0 0 -12px;pointer-events:none;display:none;filter:drop-shadow(0 3px 4px #0008);animation:gfin 1.1s ease-in-out infinite}
+#gfin svg{width:100%;height:100%}
+@keyframes gfin{0%,100%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(-3px,-9px) rotate(-12deg) scale(.92)}}
+@media (prefers-reduced-motion:reduce){#gfin{animation:none}}
 #guide.top{top:10px}#guide.bot{bottom:10px}
 #guide::after{content:'';position:absolute;left:50%;margin-left:-8px;border:8px solid transparent}
 #guide.top::after{top:100%;border-top-color:var(--gold)}#guide.bot::after{top:100%;border-top-color:var(--gold)}
@@ -491,6 +495,11 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .achl h4.achg{margin:12px 2px 4px;font-family:'Lilita One',Nunito,sans-serif;font-weight:400;font-size:16px;color:#ffd166;display:flex;justify-content:space-between;background:none;border:0;padding:0}
 .achl h4.achg span{color:var(--dim);font-size:14px}
 /* v0.19: sound toggles */
+.vh{margin:12px 0 4px;text-align:left;font-size:16px}
+.vols{display:grid;gap:8px}
+.vrow{display:grid;grid-template-columns:20px 58px 1fr 44px;align-items:center;gap:8px;text-align:left}
+.vrow svg.i{width:18px;height:18px}.vrow b{text-align:right;font-variant-numeric:tabular-nums}
+.vrow input{width:100%;accent-color:#7cf2c4;height:28px}
 .sndrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}
 .sndrow .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}
 .sndrow .btn.off{opacity:.55}
@@ -514,6 +523,17 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 #intro p{margin:6px 0 0;color:#bfe9df;font-size:16px;opacity:0;animation:fadeIn .6s 2.3s forwards}
 #intro .go{display:inline-block;margin-top:28px;padding:10px 26px;border-radius:99px;background:#7cf2c4;color:#03302a;font-family:'Lilita One',Nunito,sans-serif;font-size:20px;opacity:0;animation:fadeIn .5s 2.7s forwards,goPulse 1.4s 3.2s ease-in-out infinite}
 @keyframes fadeIn{to{opacity:1}}
+#intro .jr{display:flex;justify-content:center;gap:9px;margin-top:16px}
+#intro .jr i{width:14px;height:14px;border-radius:50%;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff22;animation:jrOn .35s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes jrOn{to{background:var(--c);box-shadow:0 0 12px var(--c);transform:scale(1.15)}}
+#intro .jw{height:24px;margin-top:6px;font-family:'Lilita One',Nunito,sans-serif;font-size:19px}
+#intro .jw.pop{animation:jwPop .22s ease-out}
+@keyframes jwPop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#intro .jr~.go{animation-delay:5s,5.5s;margin-top:18px}
+#intro .skip{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;color:#bfe9df99;font-size:15px;padding:6px 10px}
+#intro.quick .ic0{animation-duration:.5s,.25s;animation-delay:0s,.45s}
+#intro.quick .ic1{animation-delay:.4s}#intro.quick .ic1.k2,#intro.quick .ic1.k3{animation-delay:.55s}
+#intro.quick p{animation-delay:.9s}#intro.quick .go{animation-delay:1.1s,1.6s}
 @keyframes goPulse{50%{transform:scale(1.07);box-shadow:0 0 20px #7cf2c4}}
 /* v0.19: Genome boost meter and cap */
 .seqfoot{display:flex;align-items:center;justify-content:center;gap:8px}
@@ -802,3 +822,28 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .item p .ch{white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
 .item p .ch svg{width:14px;height:14px;flex:none}
 #shop.e0 .qbar{display:none}
+
+/* milestone: the row glows gold once */
+.item.mile{animation:mile .9s ease-out}@keyframes mile{0%{box-shadow:0 0 0 0 #ffd166cc;border-color:#ffd166}50%{box-shadow:0 0 18px 4px #ffd16688;border-color:#ffd166}100%{box-shadow:none}}
+/* big moments */
+.moment{position:fixed;inset:0;z-index:19;pointer-events:none;overflow:hidden}
+.moment .rays{position:absolute;left:50%;top:30%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(var(--c) 0 6deg,#0000 6deg 24deg);border-radius:50%;opacity:0;animation:rays 1.4s ease-out forwards;-webkit-mask:radial-gradient(#000 10%,#0000 60%);mask:radial-gradient(#000 10%,#0000 60%)}
+@keyframes rays{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:.45}100%{opacity:0;transform:scale(1.2) rotate(40deg)}}
+.moment .met{position:absolute;left:calc(50% + var(--x));top:30%;width:14px;height:14px;border-radius:50%;background:#fff3c0;box-shadow:0 0 16px 6px #ffb86b,0 0 40px 10px #ff7a59;opacity:0;animation:met .65s ease-in var(--d) forwards}
+.moment .met::after{content:'';position:absolute;right:6px;bottom:6px;width:180px;height:6px;border-radius:6px;background:linear-gradient(90deg,#0000,#ffb86baa);transform-origin:right center;transform:rotate(-35deg)}
+@keyframes met{0%{opacity:1;transform:translate(60vw,-60vh) scale(.6)}100%{opacity:1;transform:translate(0,0) scale(1.2)}}
+.moment .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#fff 0,#ffd9a0 25%,#ff7a5900 70%);opacity:0;animation:flash .7s ease-out forwards}
+.m_ext .flash{animation-delay:.6s}.m_mass .flash{animation-delay:1.15s;background:radial-gradient(circle at 50% 30%,#fff 0,#ff9b7d 25%,#a0101000 75%)}
+.m_mass{animation:massdark 2s ease-in-out forwards}@keyframes massdark{0%{background:#0000}40%{background:#200408aa}100%{background:#0000}}
+@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.m_bang{animation:bangdark 2s ease-in-out forwards}@keyframes bangdark{0%{background:#0000}45%{background:#000e}100%{background:#0000}}
+.m_bang .pt{position:absolute;left:50%;top:30%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 30px 10px #e6dcff;animation:pt 1.1s ease-in forwards}
+@keyframes pt{0%{transform:scale(30);opacity:.15}85%{transform:scale(.4);opacity:1}100%{transform:scale(.2);opacity:1}}
+.m_bang .flash{animation-delay:1.1s;background:radial-gradient(circle at 50% 30%,#fff 0,#fff 20%,#e6dcff 45%,#6b4fd800 80%)}
+.m_bang .rg{position:absolute;left:50%;top:30%;width:100vmax;height:100vmax;margin:-50vmax;border-radius:50%;border:4px solid var(--c);opacity:0;animation:rg 1.2s ease-out 1.1s forwards}
+.m_bang .r2{animation-delay:1.3s;border-color:#fff}.m_bang .r3{animation-delay:1.5s;border-width:2px}
+@keyframes rg{0%{opacity:1;transform:scale(0)}100%{opacity:0;transform:scale(1.4)}}
+#stage.shake{animation:shk .5s linear}#stage.shake2{animation:shk .9s linear}
+@keyframes shk{0%,100%{transform:none}10%{transform:translate(-8px,4px)}20%{transform:translate(7px,-5px)}30%{transform:translate(-6px,-3px)}40%{transform:translate(5px,5px)}55%{transform:translate(-4px,2px)}70%{transform:translate(3px,-2px)}85%{transform:translate(-1px,1px)}}
+
+.day em.dv{display:flex;align-items:center;justify-content:center;gap:2px;color:#3ff2ff}.day em.dv svg.i{width:13px;height:13px}

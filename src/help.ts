@@ -98,6 +98,7 @@ export function mapHTML(){const s=S(),c=C.conn;
 type Step={sel:string,t:string};
 const TOURS:any={
  goal:[{sel:'#goalbar',t:'This bar always shows your best next step. Tap it to jump there.'},{sel:'.conn',t:'These chips show what boosts this era. Tap them to see why.'}],
+ qcyc:[{sel:'.qcyc',t:'Tap here to change how many you buy: x10, x100, up to the next milestone, or the most you can afford.'}],
  steps:[{sel:'.steps',t:'Every era has 4 steps. Each one pays out income, and all 4 give a star: +2% all income forever.'}],
  era2:[{sel:'.tabs',t:'Your old eras keep earning. Switch between them here.'},{sel:'.jobs',t:'Give your cells jobs. Feeders make Biomass, Movers boost Nutrients, Defenders stop viruses.'},{sel:'#b_goal2',t:'Reach this goal to finish the Colony era.'}],
  era3:[{sel:'#stage',t:'Predators will attack. Tap them fast for a big reward.'},{sel:'#b_goal3',t:'Grow a brain to finish the Creature era. After that you can go extinct for DNA Echoes.'}],
@@ -126,5 +127,5 @@ export function init(h){H=h;
  const o=document.createElement('div');o.id='tour';document.body.appendChild(o);
  o.addEventListener('click',e=>{if((e.target as any).closest('[data-tour]')){tStep++;showStep()}});
  setInterval(()=>{goalTick();tourTick();const s=S();
-  if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(s.era>=2)tour('era'+s.era);
+  if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(!H.guideOn()&&s.era==1&&(Object.values(s.lv as any) as number[]).reduce((a,b)=>a+(+b||0),0)>=12)tour('qcyc');if(s.era>=2)tour('era'+s.era);
   if($('room')?.classList.contains('on')){if(document.querySelector('#pgrid .slot'))tour('petri');if(document.querySelector('[data-sym]'))tour('micro')}},500)}

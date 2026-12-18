@@ -80,7 +80,13 @@ function spendConsts(){for(let n=0;n<200;n++){const c=C.CONSTS.filter(x=>(C.S.co
 function buyFossils(){for(let n=0;n<40;n++){const fo=C.FOSSILS.filter(x=>(C.S.fshop[x.k]||0)<(x.k=='fEcho'?4:1)).sort((a,b)=>a.c-b.c)[0];if(!fo||!C.buyFossil(fo.k))break}}
 if(env.CAMPAIGN){const ext=+(env.EXTN||3),N=+(env.BB||10),DEPTH=+(env.DEPTH||2),cap=+(env.CAPH||40);C.reset();let T=0;const sum:any[]=[];
  const seg=(l)=>{const a=t;play(l,cap,ext,t);T=t;spendDM();return (t-a)/3600};
- for(let u=1;u<=N;u++){const u0=T;let parts:string[]=[];
+ /* SNAPU1=file saves the state right after universe 1's Big Bang; FROMU=file starts there (RESEED=n picks another dice roll for the rest),
+    so several rules and seeds can be compared from exactly the same start without replaying universe 1 */
+ let u1=1;const after=(u:number)=>{const R=env.RULE_FROM&&u+1<+env.RULE_FROM?'none':env.RULE;
+  if(C.needRule()){if(R=='none')C.S.ruleOffer=[];else{if(R)C.S.ruleOffer=[R];C.pickRule(C.S.ruleOffer[0])}}
+  spendConsts();spendDM()};
+ if(env.FROMU){const d=JSON.parse(fs.readFileSync(env.FROMU,'utf8'));C.load(d.S);T=d.T;t=d.t;u1=2;if(env.RESEED){seed=+env.RESEED*104729%2147483647||1;seed2=seed*7919+13}after(1)}
+ for(let u=u1;u<=N;u++){const u0=T;let parts:string[]=[];
   for(let m=0;m<C.BANG_MASS;m++){const h=seg(`u${u} m${m+1}`);const f=C.massExtinct();buyFossils();C.S.lineage='';parts.push(`m${m+1} ${h.toFixed(1)}h f${f}`)}
   const h=seg(`u${u} last`);parts.push(`last ${h.toFixed(1)}h`);
   if(!C.era10Done()){console.log('CAMP u'+u+' stuck before Cosmic mind after',((T-u0)/3600).toFixed(1),'h');break}
@@ -88,8 +94,9 @@ if(env.CAMPAIGN){const ext=+(env.EXTN||3),N=+(env.BB||10),DEPTH=+(env.DEPTH||2),
   const dep=C.S.depth||0,g=C.bigBang();const rule=C.S.rule;
   const uh=(T-u0)/3600;sum.push([u,uh,g,rule,dep]);
   console.log(`CAMP u${u} ${uh.toFixed(1)}h total ${(T/3600).toFixed(1)}h rule ${rule||'-'} depth ${dep} cpts +${g} light ${C.S.consts.light||0} dm ${Math.round(C.S.dm||0)} dmLv ${JSON.stringify(C.S.dmLv||{})} | ${parts.join(', ')} | peak ${numPeak.v.toExponential(2)}`);
-  if(C.needRule()){if(env.RULE)C.S.ruleOffer=[env.RULE];C.pickRule(C.S.ruleOffer[0])}
-  spendConsts();spendDM()}
+  if(env.SNAPU1&&u==1){fs.writeFileSync(env.SNAPU1,JSON.stringify({S:C.S,T,t}));console.log('CAMP saved',env.SNAPU1);process.exit(0)}
+  /* RULE_FROM=3: universes before 3 get no rule, so a rule's universe starts from the same state as the no-rule run */
+  after(u)}
  console.log('CAMP done',sum.map(x=>x[1].toFixed(1)).join(' '),'h');process.exit(0)}
 if(env.STAGES){const ext=+(env.EXTN||3);C.reset();play('s1 first',12);
  C.reset();play('s2 ext',40,ext);
