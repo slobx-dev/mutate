@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.45.0';
+export const VER='0.46.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -888,7 +888,7 @@ const DSEC:[string,string][]=[['run',tr('Run')],['eras',tr('Eras')],['bang',tr('
 function devHTML(){const s=S(),tabs=DSEC.map(([k,n])=>DB('sec_'+k,n,dev.sec==k)).join('');let b='';
  if(dev.sec=='run')b=[1,10,100].map(x=>DB('speed'+x,tr('Speed x')+x,dev.speed==x)).join('')+DB('inc10',tr('+10 min income'))+DB('inc60',tr('+1 hour income'))+DB('mut',tr('Mutation ready'))+DB('cur',tr('Currency x1000'))+DB('goal',tr('Finish era goal'))+DB('pts',tr('+20 era points'))+DB('echo',tr('+10 Echoes'))+DB('gold',tr('Golden cell now'))+DB('dis',tr('Disaster now'))+DB('rit',tr('Ritual ready'))+DB('skip',tr('Skip timers'))+DB('lab',tr('Lab: unlock + loot'))+DB('dish',tr('Fill Petri dish'));
  if(dev.sec=='eras')b=Array.from({length:C.NE},(_,k)=>DB('era'+(k+1),(k+1)+' '+ERA_NAME[k],s.era==k+1)).join('')+DB('deep',tr('Beyond +1 level'))+DB('con',tr('Alien contact now'))+DB('ally1',tr('+1 ally'))+DB('allywin',tr('Next ally: works'),dev.ally=='win')+DB('allylose',tr('Next ally: fails'),dev.ally=='lose')+DB('inf',tr('Influence x1000'));
- if(dev.sec=='bang')b=DB('bb1',tr('+1 Big Bang count'))+DB('bb0',tr('Big Bang count to 0'))+DB('mass0',tr('Mass extinction 0/')+C.BANG_MASS)+DB('mass1',tr('Mass extinction +1'))+DB('bangnow',tr('Big Bang now'))+DB('reroll',tr('Free rule reroll'))+DB('cpt',tr('+10 Constants'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'));
+ if(dev.sec=='bang')b=DB('bb1',tr('+1 Big Bang count'))+DB('bb0',tr('Big Bang count to 0'))+DB('mass0',tr('Mass extinction 0/')+C.BANG_MASS)+DB('mass1',tr('Mass extinction +1'))+DB('bangnow',tr('Big Bang now'))+DB('reroll',tr('Free rule reroll'))+DB('cpt',tr('+10 Constants'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'))+DB('linxp',tr('+10 lineage XP'))+DB('relics',tr('All Relics'))+DB('relic0',tr('Clear Relics'))+DB('chalwin',tr('Clear this challenge'));
  if(dev.sec=='money')b=DB('v100',tr('+100 Vials'))+DB('v1000',tr('+1000 Vials'))+DB('v0',tr('Vials to 0'))+DB('vad',tr('Reset free Vial ads'))+DB('fos',tr('+10 Fossils'))+DB('dm',tr('+100 Dark Matter'))+DB('cpt',tr('+10 Constants'))+DB('echo',tr('+10 Echoes'));
  if(dev.sec=='shop')b=DB('vu0',tr('Clear Vial unlocks'))+DB('warp3',tr('+3 Time warps'))+DB('daily',tr('Daily reward ready'))+DB('resetbuy',tr('Reset purchases'));
  if(dev.sec=='ntf')b=NF.supported()?DB('nlist',tr('Show reminders'))+DB('nlog',tr('Last fired'))+X_plan().map(n=>DB('nfire'+n.id,tr('Fire in 10 s: ')+n.title)).join('')+DB('nexact',tr('Exact timing settings')):'<p>Reminders only work on the phone.</p>';
@@ -935,6 +935,10 @@ function devAct(k){if(k.startsWith('sec_')){dev.sec=k.slice(4);msg(devHTML());re
  if(k=='cpt')s.cpts+=10;
  if(k=='bb1')s.bigBangs=(s.bigBangs||0)+1;
  if(k=='bb0')s.bigBangs=0;
+ if(k=='linxp'&&s.lineage){s.linXP=Object.assign({},s.linXP);s.linXP[s.lineage]=(s.linXP[s.lineage]||0)+10}
+ if(k=='relics'){s.relics={};for(const c of C.CHALS)s.relics[c.relic]=1}
+ if(k=='relic0')s.relics={};
+ if(k=='chalwin'){const c=C.CHALS.find(x=>x.k==s.chal);if(c){s.relics=Object.assign({},s.relics);s.relics[c.relic]=1}}
  if(k=='mass0')s.massExt=0;
  if(k=='mass1')s.massExt=Math.min(C.BANG_MASS,(s.massExt||0)+1);
  if(k=='reroll')s.ruleFree=(s.ruleFree||0)+1;

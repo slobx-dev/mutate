@@ -411,13 +411,13 @@ export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */
 export const RULES=[
- {k:'gold',n:tr('Golden universe'),p:tr('Golden cells 3x as often'),m:tr('Taps x0.5'),col:'#ffd166'},
- {k:'cold',n:tr('Cold universe'),p:tr('Offline income x3'),m:tr('Income x0.5 while you play'),col:'#9ef0ff'},
+ {k:'gold',n:tr('Golden universe'),p:tr('Golden cells 3x as often'),m:tr('Taps x0.75'),col:'#ffd166'},
+ {k:'cold',n:tr('Cold universe'),p:tr('Offline income x3'),m:tr('Income x0.7 while you play'),col:'#9ef0ff'},
  {k:'young',n:tr('Young sun'),p:tr('Amoeba to Tribe income x3'),m:tr('Civilization to Cosmic mind income x0.7'),col:'#ffb86b'},
  {k:'hungry',n:tr('Hungry seas'),p:tr('Predators give x3 and come twice as often'),m:tr('Viruses steal twice as much'),col:'#ff6b5a'},
- {k:'bones',n:tr('Rich bones'),p:tr('Fossils x2'),m:tr('DNA Echoes x0.5'),col:'#e0c08a'},
+ {k:'bones',n:tr('Rich bones'),p:tr('Fossils x2'),m:tr('DNA Echoes x0.7'),col:'#e0c08a'},
  {k:'chem',n:tr('Strange chemistry'),p:tr('Mythic cards x3 as likely'),m:tr('Mutations 30% slower'),col:'#c88bff'},
- {k:'labu',n:tr('Lab universe'),p:tr('Culture x3'),m:tr('Era income x0.7'),col:'#7cf2c4'},
+ {k:'labu',n:tr('Lab universe'),p:tr('Culture x3'),m:tr('Era income x0.85'),col:'#7cf2c4'},
  {k:'fast',n:tr('Fast light'),p:tr('Eras 1 to 5 run 50% faster'),m:tr('Culture x0.5'),col:'#e6dcff'}];
 /* ===== Species codex (Big Bang 5): one page for every lineage in every universe rule, 6 x 8 = 48.
    A reset (Extinction, Mass extinction or Big Bang) played with a lineage under a rule fills that page and keeps the deepest era.
@@ -451,8 +451,8 @@ export const autoMassOn=()=>chalOpen()&&!!S.autoMass;
 export const massWorth=()=>!!S.done10&&(S.massExt||0)<BANG_MASS&&fossilGain()>0;
 export const RULE_REROLL=5; /* Vials for each reroll after the free one */
 let inOff=false;
-export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!inOff)return .5;if(r=='young')return i<5?3:.7;if(r=='labu')return .7;return 1};
-export const ruleTap=()=>S.rule=='gold'?.5:1;
+export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!inOff)return .7;if(r=='young')return i<5?3:.7;if(r=='labu')return .85;return 1};
+export const ruleTap=()=>S.rule=='gold'?.75:1;
 export const ruleCul=()=>(S.rule=='labu'?3:S.rule=='fast'?.5:1)*(S.chal=='slowlab'?.5:1)*(relic('lantern')?1.25:1);
 export function ruleDeal(rng=Math.random){const ks=RULES.map(r=>r.k).filter(k=>k!=S.rule);for(let i=ks.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}return ks.slice(0,3)}
 export const needRule=()=>bbOpen('rules')&&!S.rule&&Array.isArray(S.ruleOffer)&&S.ruleOffer.length>0;
@@ -510,7 +510,7 @@ export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
 const echoRaw=()=>S.done3?(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()*symEcho()*X.geneEcho()):0;
-export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.5:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*dmX('echo'));
+export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.7:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*dmX('echo'));
 export const TREE=[
  {k:'head',n:tr('Head start'),d:tr('Start every run with 4 cells'),c:2},
  {k:'skin',n:tr('Thick skin'),d:tr('Viruses never steal Biomass'),c:2},
