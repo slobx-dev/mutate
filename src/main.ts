@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.32.0';
+export const VER='0.33.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -330,7 +330,12 @@ function rnd(a,b){return a+Math.random()*(b-a)}
 /* a full-screen popup, the Lab or a drawer hides the game: skip redrawing it underneath (less flicker and lag) */
 const covered=()=>{const c=!!document.querySelector('.modal.on,#room.on,#drawer.on');if(c!==document.body.classList.contains('cov'))document.body.classList.toggle('cov',c);return c};
 const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
-const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(10,b.height-h-10)+'px';el.style.display='block'};
+/* keep tap targets clear of the goal bar at the bottom of the stage and the chips along the top */
+const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(Math.min(44,b.height/4),Math.max(Math.min(44,b.height/4)+1,b.height-h-52))+'px';el.style.display='block'};
+/* a golden cell, virus, predator or capsule vanishes on touch-down. The phone then sends a "click" to whatever is under the finger now
+   (a button, the goal bar, the Lab tab...), which pressed it by accident. Swallow that one click */
+let ghostAt={t:0,x:0,y:0};const ghost=(e:PointerEvent)=>{ghostAt={t:Date.now()+700,x:e.clientX,y:e.clientY}};
+document.addEventListener('click',e=>{if(Date.now()<ghostAt.t&&Math.hypot(e.clientX-ghostAt.x,e.clientY-ghostAt.y)<40){ghostAt.t=0;e.stopPropagation();e.preventDefault()}},true);
 
 /* golden cell */
 let goldAt=Date.now()+rnd(45,90)*1000/C.goldF(),goldOn=0;
@@ -339,7 +344,7 @@ function goldTick(){const g=$('gold'),now=Date.now();
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
  const bo=$('boost');if(C.boost.until>now){bo.style.display='flex';bo.innerHTML=`${ic('bolt')} x${C.boost.x} · ${Math.ceil((C.boost.until-now)/1000)}s`}else if(C.adBoostOn()){bo.style.display='flex';bo.innerHTML=`${ic('bolt')} x2 · ${tm((C.perks.adUntil-now)/1000)}`}else bo.style.display='none'}
-$('gold').addEventListener('pointerdown',e=>{e.stopPropagation();const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
+$('gold').addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
  const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const r=C.goldReward();AU.sfx('gold');
  F.sparks(e.clientX,e.clientY,'#ffd166',16,80);popAt(x,y,r.kind=='boost'?'x3 income!':r.kind=='gain'?'+'+fmt(r.v):'Free mutation!','#ffd166');hud()});
 
@@ -351,7 +356,7 @@ stage.appendChild(predEl);
 const TGT={virus:{el:$('virus'),era:2,hits:()=>8,life:()=>15,gap:[75,120],first:[50,80]},pred:{el:predEl,era:3,hits:C.predHits,life:()=>10+(lv(G3[3])>0?5:0),gap:[90,140],first:[40,70]}} as any;
 for(const k in TGT){const o=TGT[k];o.at=Date.now()+rnd(o.first[0],o.first[1])*1000;o.on=0;o.n=0;
  o.el.addEventListener('pointerdown',e=>{e.stopPropagation();o.n+=k=='pred'&&lv(G3[2])>=25?2:1;o.el.querySelector('span').textContent=Math.max(0,o.hits()-o.n);pulse=.5;
-  if(o.n>=o.hits()){o.on=0;o.el.style.display='none';o.at=Date.now()+rnd(o.gap[0],o.gap[1])*1000;const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  if(o.n>=o.hits()){ghost(e);o.on=0;o.el.style.display='none';o.at=Date.now()+rnd(o.gap[0],o.gap[1])*1000;const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
    if(k=='virus')popAt(x,y,'Virus destroyed! +'+fmt(C.virusKill()),'#6fe39a');else popAt(x,y,'Predator eaten! +'+fmt(C.predKill()),'#6fe39a')}hud()})}
 function tgtTick(){const s=S(),now=Date.now();for(const k in TGT){const o=TGT[k];if(s.era!=o.era||(k=='virus'&&s.done2)||(k=='pred'&&s.done3)){o.el.style.display='none';o.on=0;continue}
  if(!o.on&&now>o.at&&!modalOn()){o.on=now;o.n=0;place(o.el,k=='pred'?96:64,64);o.el.querySelector('span').textContent=o.hits()}
@@ -656,7 +661,7 @@ let capAt=Date.now()+rnd(4,6)*60e3,capOn=0;
 setInterval(()=>{const now=Date.now();
  if(!capOn&&now>capAt&&!modalOn()&&M.adsLeft()>0&&!(guide<GUIDE.length&&S().era==1)&&C.INC.some(f=>f()>0)){capOn=now;place(capEl,52,52)}
  if(capOn&&now-capOn>20000){capOn=0;capEl.style.display='none';capAt=now+rnd(6,10)*60e3}},1000);
-capEl.addEventListener('pointerdown',e=>{e.stopPropagation();capOn=0;capEl.style.display='none';capAt=Date.now()+rnd(7,11)*60e3;AU.sfx('gold');
+capEl.addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);capOn=0;capEl.style.display='none';capAt=Date.now()+rnd(7,11)*60e3;AU.sfx('gold');
  const v=capValue();msg(`<h2>${ic('gift')} Supply capsule</h2><p>${CAP_MIN} minutes of income, all at once.</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}</div><button class="btn gold" data-a="ad_cap">${M.supporter()?ic('star')+' Open':ic('play')+' Watch ad'}</button>`)});
 setInterval(()=>$('shopBtn').classList.toggle('glow',M.adsLeft()>0&&!C.adBoostOn()),3000);
 

@@ -91,9 +91,10 @@ function updRoom(){const l=lab();chipUpd(l);
  if(open=='petri'){updGrid();
   $('p_cps').textContent='+'+fmt(L.cps())+'/s';
   $('p_best').innerHTML=l.best?`${strainSVG(l.best,30)} <b>${L.strainName(l.best)}</b> <i>Lv ${l.best}</i>`:'';
-  $('p_bestt').innerHTML=`All income <b>${x2(L.bestM())}</b>${L.symLv('mito')?` · Mito ${x2(1+.01*L.symLv('mito'))}`:''}`;
+  /* the same Lab total as the drawer and the income breakdown (best strain x Mitochondria x Metabolism pair x Gas giant), then the strain's own part */
+  {const h=`Lab: all income <b>${x2(L.labM())}</b> · strain ${x2(L.bestM())}`;const e=$('p_bestt');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
   $('p_codex').textContent=`${L.codexN()}/${L.STRAIN.length}`;
-  const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full · merge</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
+  const f=L.full();$('p_drip').innerHTML=f?`<b style="color:#ff7a59">Dish full · ${L.pairs()?(L.upLv('pip')?'the pipette is merging':'merge'):'no pairs yet'}</b>`:`${H.ic('clock')} New strain in ${tm(L.dripLeft())}`;
   $('p_bar').classList.toggle('full',f);$('p_stir').disabled=f;$('p_stirs').textContent=`-${(1+.5*L.upLv('stir'))*C.PACE.k}s`;
   for(const u of L.DUP){const b=$('ub_'+u.k);if(!b)continue;const lv=L.upLv(u.k),max=lv>=u.max;$('ul_'+u.k).textContent=lv?'Lv '+lv:'';$('ud_'+u.k).textContent=lv||u.k=='stir'?u.d(lv):'Level 1: '+u.d(1);
    if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}else{const c=L.upCost(u);b.innerHTML=`${fmt(c)}<small>${CUL}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
@@ -106,7 +107,7 @@ function updRoom(){const l=lab();chipUpd(l);
   else if(max){b.textContent='Max';b.disabled=true;fill(b,1,1)}
   else{const c=L.symCost(s);b.innerHTML=`${fmt(c)}<small>${CUL}</small>`;b.disabled=l.cul<c;fill(b,c,l.cul)}}}
 function updDrawer(){if(!$('drawer').classList.contains('on'))return;const l=lab();chipUpd(l);
- for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e){const h=status(r.k);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.full():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
+ for(const r of ROOMS){if(!r.on())continue;const e=$('rs_'+r.k);if(e){const h=status(r.k);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}const d=$('rd_'+r.k);if(d)d.classList.toggle('on',r.k=='petri'?L.dishNeedsYou():r.k=='micro'?L.SYM.some(s=>!L.recruited(s.k)&&l.dna>=s.rec):X.alert2(r.k))}}
 
 function codexHTML(){const n=L.codexN();return `<h2>Strain codex</h2><p>${n}/${L.STRAIN.length} found · Culture ${x2(1+L.LAB.codexP*n)}</p><div class="codex">${L.STRAIN.map((nm,k)=>k<n?`<div>${strainSVG(k+1,40)}<b>${nm}</b><small>Lv ${k+1} · ${fmt(L.strainCps(k+1))}/s</small></div>`:`<div class="unk"><span>?</span><b>???</b><small>Lv ${k+1}</small></div>`).join('')}</div>
  <p class="odds">Golden strains (1 in 100) make x3 Culture. Merge one with a plain strain to cash in 5 minutes of Culture at once.</p><button class="btn" data-a="close">Back to the dish</button>`}
