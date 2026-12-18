@@ -85,7 +85,7 @@ export const streakNow=()=>{const m=x().m;if(!m.last)return 0;return dnum()-m.la
 function bumpStreak(){const m=x().m,today=dnum();if(m.last==today)return;const wk=week();
  if(!m.last)m.streak=1;else{const g=today-m.last;
   if(g==1)m.streak++;else if(g==2&&m.skipWk!=wk){m.streak++;m.skipWk=wk}else m.streak=1}
- m.last=today}
+ m.last=today;m.best=Math.max(m.best||0,m.streak||0)}
 /* give a reward; mul is 2 when an ad was watched */
 export function grant(r:{t:string,n:number},mul=1){const n=r.n*mul,s=C.S;
  if(r.t=='inc')incSec(n*60);
@@ -125,7 +125,7 @@ export const wReward=(i:number)=>{const r=WREW[i];return r.t=='echo'&&!C.S.extin
 export const wReady=(c:WC)=>c.got<3&&c.cur>=c.goals[c.got];
 export const weeklyReady=()=>weekly().some(wReady);
 export const weekTiers=()=>weekly().reduce((a,c)=>a+c.got,0);
-export function claimWeekly(j:number,mul=1){const c=weekly()[j];if(!c||!wReady(c))return null;const i=c.got,r=wReward(i);x().wc.list[j].got=i+1;bumpStreak();grant(r,mul);return {r,n:r.n*mul,i,k:c.k}}
+export function claimWeekly(j:number,mul=1){const c=weekly()[j];if(!c||!wReady(c))return null;const i=c.got,r=wReward(i);x().wc.list[j].got=i+1;x().wc.tot=(x().wc.tot||0)+1;bumpStreak();grant(r,mul);return {r,n:r.n*mul,i,k:c.k}}
 
 /* ================= card album ================= */
 export const CARDS:string[][]=[

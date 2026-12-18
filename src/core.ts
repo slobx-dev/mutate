@@ -456,12 +456,12 @@ export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||l
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s*evoRate(),S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
-const A=(k,n,d,v,goal,g='')=>({k,n,d,v,goal,g});
+const A=(k,n,d,v,goal,g='',w=0)=>({k,n,d,v,goal,g,w});
 const ac=k=>(S.ach&&S.ach[k])||0;
 const lab=()=>S.lab;
 const sumO=o=>Object.values(o||{}).reduce((a:number,b:any)=>a+(+b||0),0) as number;
 const resN=()=>S.resets.reduce((a,b)=>a+b,0);
-let G='Tapping';const T=(k,n,d,v,goal)=>A(k,n,d,v,goal,G);
+let G='Tapping';let NEW=0;const T=(k,n,d,v,goal)=>A(k,n,d,v,goal,G,NEW);
 export const ACH:any[]=[];
 const add=(...l)=>ACH.push(...l);
 G='Tapping';add(T('tap1','First touch','Tap 100 times',()=>S.lifeTaps,100),T('tap2','Busy fingers','Tap 1,000 times',()=>S.lifeTaps,1e3),T('tap3','Tap storm','Tap 10,000 times',()=>S.lifeTaps,1e4),T('tap4','Unstoppable','Tap 100,000 times',()=>S.lifeTaps,1e5),T('tap5','Living metronome','Tap 1,000,000 times',()=>S.lifeTaps,1e6),
@@ -517,9 +517,53 @@ G='Amber Dig';add(T('dig3','Excavator','Tap the rock 20,000 times',()=>lab().amb
 G='Mutagen';add(T('mg3','Chemical plant','Brew 1M Mutagen',()=>lab().mut.mgTot||0,1e6),T('vent2','Master brewer','Stir vats 5,000 times',()=>lab().mut.vents||0,5e3),T('ser2','Apothecary','Reach 75 serum levels',()=>sumO(lab().mut.ser),75),T('spill2','Lucky streak','Brew 25 triple batches',()=>lab().mut.spills||0,25));
 G='Panspermia';add(T('pod3','Seed storm','Land 500 seed pods',()=>lab().pan.lands||0,500),T('pl3','World builder','Reach 150 planet levels',()=>sumO(lab().pan.pl),150),T('sent','Sower','Send 1,000 pods',()=>lab().pan.sent||0,1e3));
 G='Collector';add(T('ach50','Trophy shelf','Earn 50 achievements',()=>achN(),50),T('ach100','Trophy room','Earn 100 achievements',()=>achN(),100),T('ach150','Hall of fame','Earn 150 achievements',()=>achN(),150),T('ach200','Living legend','Earn 200 achievements',()=>achN(),200));
-export const ACH_PER=.003;
+
+/* v0.30: a big batch of new achievements. Each is worth +0.1% (the older ones +0.3%) so pacing stays put.
+   They read counters that already exist in old saves, so anything you already did unlocks at once. */
+NEW=1;
+const X_=()=>S.x||({m:{},st:{},c:{},cards:{},rv:{},wc:{}} as any);
+const cardsN=()=>Object.keys(X_().cards||{}).filter(k=>X_().cards[k]>0).length;
+const setsN_=()=>[0,1,2,3,4,5,6,7,8,9].filter(e=>[0,1,2,3,4].every(r=>(X_().cards[e+'_'+r]||0)>0)).length;
+const rarN=r=>[0,1,2,3,4,5,6,7,8,9].filter(e=>(X_().cards[e+'_'+r]||0)>0).length;
+const stepsN=()=>Object.keys(S.ach.steps||{}).length;
+const bestStreak=()=>Math.max(X_().m.best||0,X_().m.streak||0);
+const badgeN=()=>Object.keys(S.ach.badges||{}).length;
+const badgeT=()=>Object.values(S.ach.badges||{}).reduce((m:number,t:any)=>Math.max(m,+t||0),0) as number;
+const gsum=(...k)=>k.reduce((a,x)=>a+((lab().sym||{})[x]||0),0);
+G='Auto-taps';add(T('au1','Helping hand','Get 1 auto-tap a second',()=>autoRaw(),1),T('au2','Tiny helpers','Get 5 auto-taps a second',()=>autoRaw(),5),T('au3','Tap army','Get 10 auto-taps a second',()=>autoRaw(),10),T('au4','Tap swarm','Get 25 auto-taps a second',()=>autoRaw(),25),T('au5','Machine gun','Get 60 auto-taps a second',()=>autoRaw(),60),
+ T('cmb1','Rhythm','Reach a x20 tap combo',()=>X_().st.cmb||0,20),T('cmb2','In the zone','Reach a x60 tap combo',()=>X_().st.cmb||0,60),T('cmb3','Combo king','Reach a x150 tap combo',()=>X_().st.cmb||0,150),T('cmb4','Unbroken','Reach a x400 tap combo',()=>X_().st.cmb||0,400));
+G='Tapping';add(T('tap7','Hundred million','Tap 100,000,000 times',()=>S.lifeTaps,1e8),T('crit5','Crit machine','Land 1,000,000 crits',()=>ac('crits'),1e6),T('tap0','Hello world','Tap 10 times',()=>S.lifeTaps,10),T('crit0','First crit','Land a crit',()=>ac('crits'),1));
+G='Mutations';add(T('mut0','First change','Pick your first mutation',()=>S.lifeMuts,1),T('mut6','Mutation storm','Pick 25,000 mutations',()=>S.lifeMuts,25e3),T('epic4','Epic engine','Pick 5,000 Epic or better cards',()=>ac('epics'),5e3),T('myth4','Mythic engine','Pick 500 Mythic mutations',()=>S.ach.myth,500),
+ T('dmut','Fast evolver','Own 25 mutations in one run',()=>S.muts.length,25),T('dmut2','Mutation pile','Own 100 mutations in one run',()=>S.muts.length,100));
+G='Card album';add(T('card1','First card','Find a creature card',()=>cardsN(),1),T('card2','Card swapper','Own 10 creature cards',()=>cardsN(),10),T('card3','Card shark','Own 25 creature cards',()=>cardsN(),25),T('card4','Card master','Own 40 creature cards',()=>cardsN(),40),T('card5','Complete album','Own all 50 creature cards',()=>cardsN(),50),
+ T('set1','First set','Complete a card set',()=>setsN_(),1),T('set2','Set collector','Complete 3 card sets',()=>setsN_(),3),T('set3','Set hunter','Complete 5 card sets',()=>setsN_(),5),T('set4','Set master','Complete 10 card sets',()=>setsN_(),10),
+ T('rar1','Rare finds','Own a Rare card in every era',()=>rarN(2),10),T('rar2','Mythic album','Own a Mythic card in every era',()=>rarN(4),10),T('drop','Card luck','Find 100 creature cards',()=>X_().st.drops||0,100));
+G='Missions';add(T('ms1','Errand runner','Finish 10 daily missions',()=>X_().m.done||0,10),T('ms2','Go getter','Finish 50 daily missions',()=>X_().m.done||0,50),T('ms3','Overachiever','Finish 250 daily missions',()=>X_().m.done||0,250),T('ms4','Mission machine','Finish 1,000 daily missions',()=>X_().m.done||0,1000),
+ T('ch1','Chest opener','Open 5 daily chests',()=>X_().m.all||0,5),T('ch2','Treasure hunter','Open 30 daily chests',()=>X_().m.all||0,30),T('ch3','Vault keeper','Open 100 daily chests',()=>X_().m.all||0,100),
+ T('wk1','Weekly start','Claim 3 weekly prizes',()=>X_().wc.tot||0,3),T('wk2','Weekly regular','Claim 20 weekly prizes',()=>X_().wc.tot||0,20),T('wk3','Weekly legend','Claim 80 weekly prizes',()=>X_().wc.tot||0,80),
+ T('ad1','Sponsor friend','Watch 5 reward ads',()=>X_().c.ads||0,5),T('ad2','Super fan','Watch 50 reward ads',()=>X_().c.ads||0,50));
+G='Streaks & days';add(T('st1','Two in a row','Reach a 2 day mission streak',()=>bestStreak(),2),T('st2','On a roll','Reach a 5 day mission streak',()=>bestStreak(),5),T('st3','Habit','Reach a 10 day mission streak',()=>bestStreak(),10),T('st4','Devoted','Reach a 30 day mission streak',()=>bestStreak(),30),
+ T('day1','Regular','Play on 3 different days',()=>X_().st.days||0,3),T('day2','Week of life','Play on 7 different days',()=>X_().st.days||0,7),T('day3','Month of life','Play on 30 different days',()=>X_().st.days||0,30),T('day4','Century','Play on 100 different days',()=>X_().st.days||0,100),
+ T('pt1','One hour in','Play for 1 hour',()=>(X_().st.play||0)/3600,1),T('pt2','Ten hours','Play for 10 hours',()=>(X_().st.play||0)/3600,10),T('pt3','Hundred hours','Play for 100 hours',()=>(X_().st.play||0)/3600,100));
+G='Rankings';add(T('rv1','Rival beaten','Beat a rival organism',()=>X_().rv.wins||0,1),T('rv2','Rival slayer','Beat 10 rival organisms',()=>X_().rv.wins||0,10),T('rv3','Nemesis','Beat 50 rival organisms',()=>X_().rv.wins||0,50),
+ T('bd1','Top 10%','Earn a weekly ranking badge',()=>badgeN(),1),T('bd2','Regular on the board','Earn 5 weekly ranking badges',()=>badgeN(),5),T('bd3','Top ten','Earn a Top 10 badge',()=>badgeT()>=2?1:0,1),T('bd4','Number one','Be #1 for a week',()=>badgeT()>=3?1:0,1),
+ T('score1','Scorer','Reach an evolution score of 3,000',()=>evoScore(),3e3),T('score2','High scorer','Reach an evolution score of 10,000',()=>evoScore(),1e4),T('score3','Elite scorer','Reach an evolution score of 25,000',()=>evoScore(),25e3));
+G='Era steps';add(T('stp1','Step by step','Finish 10 era steps',stepsN,10),T('stp2','Half way up','Finish 20 era steps',stepsN,20),T('stp3','Every step','Finish all 40 era steps',stepsN,40),T('star3','Three stars','Earn 3 era stars',()=>stars(),3),T('star7','Seven stars','Earn 7 era stars',()=>stars(),7),
+ T('pres4','Thousand lives','Do 1,000 era prestiges',resN,1000),T('ext4','Ever extinct','Go extinct 100 times',()=>S.extinctions,100),T('echo4','Echo ocean','Own 100,000 DNA Echoes',()=>S.echoes,1e5),T('bang5','Big Bang theory','Start 10 Big Bangs',()=>S.bigBangs,10),T('mass2','Fifth extinction','Cause 5 mass extinctions',()=>S.massExt,5));
+G='Petri Dish';add(T('mrg0','First merge','Merge a strain',()=>lab().merges,1),T('str0','Level 3 strain','Grow a level 3 strain',()=>lab().best,3),T('str8','Level 60 strain','Grow a level 60 strain',()=>lab().best,60),T('mrg6','Merge billion','Merge 1,000,000 strains',()=>lab().merges,1e6),
+ T('gstr4','Gold vein','Find 1,000 golden strains',()=>lab().golds||0,1000),T('cul4','Culture oceans','Make 1Sx Culture in total',()=>lab().culTot,1e21),T('dna3','DNA vault','Collect 100M DNA in total',()=>lab().dnaTot,1e8));
+G='Lab rooms';add(T('room1','Lab tour','Open 3 Lab rooms',()=>labRooms(),3),T('room2','Whole lab','Open all 6 Lab rooms',()=>labRooms(),6),
+ T('sym7','Full colony','Reach level 5 on all 6 symbionts',()=>Math.min(...['gut','film','tard','plas','mito','slime'].map(k=>(lab().sym||{})[k]||0)),5),T('sym8','Thriving colony','Reach level 20 on all 6 symbionts',()=>Math.min(...['gut','film','tard','plas','mito','slime'].map(k=>(lab().sym||{})[k]||0)),20),
+ T('gen5','Master engineer','Reach 300 gene levels',()=>sumO(lab().gen.lv),300),T('dig4','Core sample','Reach layer 500',()=>lab().amb.layer||0,500),T('mg4','Chemical empire','Brew 1B Mutagen',()=>lab().mut.mgTot||0,1e9),T('pod4','Pod blizzard','Land 5,000 seed pods',()=>lab().pan.lands||0,5e3),T('pl4','Planet master','Reach 300 planet levels',()=>sumO(lab().pan.pl),300));
+G='Events';add(T('gold0','First gold','Catch a golden cell',()=>S.ach.gold,1),T('vir3','Virus hunter','Pop 2,500 viruses',()=>ac('viruses'),2500),T('pred3','Predator slayer','Fight off 2,500 predators',()=>ac('preds'),2500),T('dis3','Disaster proof','Face 2,500 disasters',()=>ac('disasters'),2500),
+ T('rit3','Oracle','Roll 5,000 luck rituals',()=>ac('rituals'),5000),T('rock3','Launch pad','Launch 2,500 rockets',()=>ac('launches'),2500),T('alien3','Galactic ambassador','Answer 2,500 alien calls',()=>ac('contacts'),2500));
+G='Collector';add(T('ach250','Hall of legends','Earn 250 achievements',()=>achN(),250),T('ach300','Achievement addict','Earn 300 achievements',()=>achN(),300),T('ach350','Trophy tycoon','Earn 350 achievements',()=>achN(),350),T('ach25','Trophy beginner','Earn 25 achievements',()=>achN(),25));
+NEW=0;
+const labRooms=()=>{const l=lab();return [l.on,l.gen&&l.gen.on,l.amb&&l.amb.on,l.mut&&l.mut.on,l.pan&&l.pan.on,l.mic].filter(Boolean).length};
+export const ACH_PER=.003,ACH_PER2=.001;
 export const achN=()=>Object.keys(S.ach.done).length;
-export const achM=()=>(1+ACH_PER*achN())*starM();
+export const achNew=()=>{let n=0;for(const a of ACH)if(a.w&&S.ach.done[a.k])n++;return n};
+export const achM=()=>(1+ACH_PER*(achN()-achNew())+ACH_PER2*achNew())*starM();
 export function checkAch(){const got:any[]=[];if(S.lineage)(S.ach.lins=S.ach.lins||{})[S.lineage]=1;for(const a of ACH){if(S.ach.done[a.k])continue;if(a.v()>=a.goal){S.ach.done[a.k]=1;got.push(a)}}return got}
 
 /* ===== Era steps: 4 per era. Each step pays 2 minutes of that era's income; all 4 give a star (+3% all income, forever) ===== */
