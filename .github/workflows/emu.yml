@@ -54,8 +54,8 @@ jobs:
             adb shell input keyevent KEYCODE_HOME; sleep 4
             echo "--- armed (dumpsys alarm)"; adb shell dumpsys alarm | grep -B1 -A3 -i 'com.mutate.idle' | grep -iE 'RTC|type|REMIND|window|origWhen|when' | cut -c1-200 | head -40
             echo "--- now: $(adb shell date)"
-            for H in 1 11 30 80; do T=$(( $(adb shell date +%s | tr -d '\r') + H*3600 )); adb shell date -u "$(date -u -d @$T +%m%d%H%M%Y.%S)" >/dev/null; sleep 6; echo "--- clock moved +$H h => $(adb shell date)"; adb shell dumpsys notification --noredact | grep -E 'pkg=com.mutate.idle|android.title=' | cut -c1-160 | head -12; done
-            echo '--- Remind log'; adb logcat -d | grep -E ' Remind' | cut -c1-200 | head -40
+            for H in 1 11 30 80; do T=$(( $(adb shell date +%s | tr -d '\r') + H*3600 )); adb shell date -u "$(date -u -d @$T +%m%d%H%M%Y.%S)" >/dev/null; sleep 6; echo "--- clock moved +$H h => $(adb shell date)"; adb shell dumpsys alarm | grep -c 'com.mutate.idle.REMIND'; adb shell dumpsys notification --noredact | grep -E 'pkg=com.mutate.idle|android.title=' | cut -c1-160 | head -12; done
+            echo '--- Remind log'; adb logcat -d | grep -E 'I Remind  :' | cut -c1-200 | tail -60
             echo '--- notification dump (mutate)'; adb shell dumpsys notification --noredact | grep -i -B2 -A8 'com.mutate.idle' | cut -c1-200 | head -60
             echo "=== crash buffer"; adb logcat -d -b crash | cut -c1-300 | head -80
             echo "=== exit info"; adb shell dumpsys activity exit-info com.mutate.idle | cut -c1-400 | head -30
