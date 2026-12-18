@@ -20,13 +20,15 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.33.1';
+export const VER='0.34.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
 addEventListener('error',(e:any)=>logErr((e.message||'error')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno));
 addEventListener('unhandledrejection',(e:any)=>logErr('promise: '+(e.reason?.message||e.reason)));
 let mode:any=1,tab='e3';
+/* each era tab remembers how far down you scrolled, so switching back lands where you were */
+const tabY:Record<string,number>={};
 try{C.load(JSON.parse(localStorage.getItem(KEY)))}catch(e){C.load(null)}
 const S=()=>C.S;
 M.init();
@@ -223,7 +225,7 @@ function renderShop(){const s=S();
 $('shop').addEventListener('click',e=>{const s=S();
  const cn=T(e).closest('.conn');if(cn){msg(HP.breakdown(+cn.id.slice(5)));return}
  const m=T(e).closest('[data-m]');if(m){mode=isNaN(m.dataset.m)?m.dataset.m:+m.dataset.m;renderShop();return}
- const t=T(e).closest('[data-t]');if(t){tab=t.dataset.t;renderShop();return}
+ const t=T(e).closest('[data-t]');if(t){const sh=$('shop');tabY[tab]=sh.scrollTop;tab=t.dataset.t;renderShop();sh.scrollTop=tabY[tab]||0;return}
  const ap=T(e).closest('[data-ap]');if(ap){s.autoPct=+ap.dataset.ap;renderShop();save();return}
  if(T(e).closest('#ab')){s.autoBuy=s.autoBuy?0:1;renderShop();return}
  const inf=T(e).closest('[data-info]');if(inf){presInfo(+inf.dataset.info);return}
@@ -343,7 +345,11 @@ function goldTick(){const g=$('gold'),now=Date.now();
  if(goldOn&&C.modHas('gold')&&now-goldOn>1200){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF();const r=C.goldReward();const b=stage.getBoundingClientRect();popAt(b.width/2,40,r.kind=='boost'?'Sensors: x3 income!':r.kind=='gain'?'Sensors: +'+fmt(r.v):'Sensors: free mutation!','#ffd166')}
  if(!goldOn&&now>goldAt&&!modalOn()){goldOn=now;place(g,56,56)}
  if(goldOn&&now-goldOn>12000){goldOn=0;g.style.display='none';goldAt=now+rnd(60,120)*1000/C.goldF()}
- const bo=$('boost');if(C.boost.until>now){bo.style.display='flex';bo.innerHTML=`${ic('bolt')} x${C.boost.x} · ${Math.ceil((C.boost.until-now)/1000)}s`}else if(C.adBoostOn()){bo.style.display='flex';bo.innerHTML=`${ic('bolt')} x2 · ${tm((C.perks.adUntil-now)/1000)}`}else bo.style.display='none'}
+ const bo=$('boost');C.boostSync();const on=[...C.boost.on].sort((a,b)=>a.until-b.until),sec=(u:number)=>Math.ceil((u-now)/1000)+'s';
+ /* stacked boosts show the total and each timer: x5 · x3 12s + x2 50s. The ad x2 multiplies on top and shows its own timer */
+ const parts=on.length==1?[`x${on[0].x} · ${sec(on[0].until)}`]:on.length?[`x${C.boost.x} <small>${on.map(b=>`x${b.x} ${sec(b.until)}`).join(' + ')}</small>`]:[];
+ if(C.adBoostOn())parts.push(`${on.length?'<small>ad</small> ':''}x2 · ${tm((C.perks.adUntil-now)/1000)}`);
+ if(parts.length){bo.style.display='flex';const h=`${ic('bolt')} ${parts.join(' <i>·</i> ')}`;if(bo.dataset.h!=h){bo.dataset.h=h;bo.innerHTML=h}}else bo.style.display='none'}
 $('gold').addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);const g=$('gold');g.style.display='none';goldOn=0;goldAt=Date.now()+rnd(60,120)*1000/C.goldF();
  const b=stage.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;const r=C.goldReward();AU.sfx('gold');
  F.sparks(e.clientX,e.clientY,'#ffd166',16,80);popAt(x,y,r.kind=='boost'?'x3 income!':r.kind=='gain'?'+'+fmt(r.v):'Free mutation!','#ffd166');hud()});
@@ -434,7 +440,9 @@ function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abA
 function toEra(n){C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>Auto-buy is on</b><span>Era 1 parts buy themselves · switch on the era 1 tab</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${XU.ECHO} Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.</p>
- <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>`}
+ <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${t.c} Echo${t.c>1?'es':''}</button>`}</div>`).join('')}</div>
+ <h3 class="sub">${ic('up','#ffd166')} Echo upgrades <small>every level costs more</small></h3>
+ <div class="muts">${C.ECHO_UP.map(u=>{const l=C.eLv(u.k),c=C.eUpCost(u);return `<div class="tnode"><div><b>${u.n}</b> <span class="lv">${l?'Lv '+l+'/'+u.max:''}</span><br><span>${u.d} per level</span></div>${l>=u.max?'<em>Max</em>':`<button class="btn sm" data-eup="${u.k}" ${free<c?'disabled':''}>${c} Echo${c>1?'es':''}</button>`}</div>`}).join('')}</div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?'New: Lineages':'Choose a lineage'}</h2><p>${first?'Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.':'Pick the lineage for this run.'}</p>
  <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">Choose</button></div>`).join('')}</div>`,true)}
 let lastEcho=0;
@@ -444,6 +452,7 @@ $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='mMsg'&&Date.now()-msgAt>450&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
  if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
  const tn=T(e).closest('[data-tree]');if(tn){if(C.buyTree(tn.dataset.tree)){save();msg(treeHTML());hud()}return}
+ const eu=T(e).closest('[data-eup]');if(eu){if(C.buyEchoUp(eu.dataset.eup)){AU.sfx('buy');save();msg(treeHTML());hud()}return}
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
  const sk=T(e).closest('[data-skin]');if(sk&&!sk.disabled){M.st.skin=sk.dataset.skin;M.saveSt();applySkin();msg(shopHTML2());return}
  const fo=T(e).closest('[data-fos]');if(fo){if(C.buyFossil(fo.dataset.fos)){save();msg(fossilHTML());hud()}return}
@@ -554,7 +563,8 @@ function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);retu
  <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>Mutations</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>Connection map</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>Achievements</span><b>${C.achN()}/${C.ACH.length}</b></button>${(s.ach.maxEra||1)>=2?CU.menuRows():''}</div>
  <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${NOTE} Music ${AU.set.m?'on':'off'}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${SPK} Sound ${AU.set.s?'on':'off'}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${ic('bolt')} Vibration</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${ic('bell')} Reminders</button>`:''}</div>
  <p class="odds" id="ver">Version ${VER} · ${CU.saveNote()}</p>
- <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
+ ${C.extinctWorth()?`<p class="odds" style="color:#ffb3b3">${ic('skull')} Going extinct now would more than double your Echo bonus: ${x2(1+C.echoPer()*s.echoes)} to ${x2(1+C.echoPer()*(s.echoes+C.echoGain()))}</p>`:''}
+ <div class="mgrid">${s.echoes||s.done3?`<button class="btn ghost sm" data-a="tree">${ic('tree')} Echo tree</button>`:''}${s.done3?`<button class="btn ghost sm ${C.extinctWorth()?'rdot':''}" data-a="extinct">${ic('skull')} Extinct +${C.echoGain()}</button>`:''}${s.era>=7?`<button class="btn ghost sm" data-a="massinfo">${ic('bones')} Mass +${C.fossilGain()}</button>`:''}${s.fossils?`<button class="btn ghost sm" data-a="fossils">${ic('bones')} Fossils</button>`:''}${s.cpts?`<button class="btn ghost sm" data-a="consts">${ic('lab')} Constants</button>`:''}${s.done10?`<button class="btn ghost sm" data-a="bigbang">${ic('bang')} Big Bang</button>`:''}<a class="btn ghost sm" href="${feedbackLink()}">${ic('mail')} Feedback</a>${M.privacyNeeded?`<button class="btn ghost sm" data-a="privacy">${ic('shield')} Privacy</button>`:''}${dev.on?`<button class="btn ghost sm" data-a="dev">${ic('lab')} Developer</button>`:''}<button class="btn ghost sm" data-a="reset">${ic('restart')} Restart</button></div>`}
 $('menuBtn').addEventListener('click',()=>msg(menuHTML()));
 
 function mutsHTML(){const s=S();const n=R.map((_,i)=>s.muts.filter(m=>m.r==i).length);

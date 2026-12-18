@@ -296,6 +296,8 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 #stage #boost svg,#stage #labTab svg{position:static;inset:auto}
 #boost{align-items:center;gap:6px}
 #boost svg.i{width:16px;height:16px}
+#boost small{font-size:11px;font-weight:600;opacity:.85}
+#boost i{font-style:normal;opacity:.5}
 #mut{position:relative;overflow:hidden}
 #mut.ready{animation:mutglow 1.8s ease-in-out infinite}
 #mut.ready::before{content:'';position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,#fff0,#fff7,#fff0);transform:skewX(-20deg);animation:shine 2.6s ease-in-out infinite}
@@ -526,6 +528,8 @@ button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 .toggle .abn.hit{color:var(--gold);opacity:1;font-weight:800}
 @keyframes abp{0%{box-shadow:0 0 0 0 #ffd166aa}100%{box-shadow:0 0 0 8px #ffd16600}}
 .tabs button.abp{animation:abp .8s ease-out}
+/* the era tabs stay pinned at the top of the list while you scroll */
+#shop>.tabs{position:sticky;top:0;z-index:6;margin:0 -12px;padding:8px 16px 0;background:#021619;box-shadow:0 6px 8px -6px #0008}
 .symt{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#ff9bd2;background:#ff9bd222;border-radius:99px;padding:1px 8px;margin:2px 0}
 .symt .i{width:12px;height:12px}
 .skgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -745,3 +749,6 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .mbody,.wh{cursor:pointer}
 
 .toggle .abpct{display:flex;gap:3px;margin-left:auto;margin-right:8px}.toggle .abpct button{height:30px;min-width:34px;padding:0 6px;font-size:12px;border-radius:8px}
+
+/* red dot on a menu button: going extinct now would at least double the Echo bonus */
+.btn.rdot{position:relative}.btn.rdot::after{content:'';position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}

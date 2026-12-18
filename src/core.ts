@@ -35,7 +35,7 @@ export const LINEAGES=[
  {k:'cryst',n:'Crystal',col:'#e0e6ff',d:'All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock',fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos];
 const DEEP=['lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI'];
-const META=['echoes','echoSpent','tree','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
+const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
 export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
@@ -45,7 +45,7 @@ export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div
  pop:0,popTotal:0,tapM4:1,glob4:1,play4:0,done4:0,biome:0,disasters:0,
  kno:0,knoTotal:0,tapM5:1,glob5:1,play5:0,done5:0,tech:{} as any,rituals:0,ritualAt:0,
  autoE:z5(),inv:z5(),run:z5(),pts:z5(),resets:z5(),tapU:z5(),critC:z5(),critX:z5(),seenP:z5(),crits:0,
- echoes:0,echoSpent:0,tree:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
+ echoes:0,echoSpent:0,tree:{} as any,echoUp:{} as any,extinctions:0,lifeTaps:0,lifeMuts:0,bestRun:0,runStart:Date.now(),lineage:'',seenLineage:0,v:6,
  path:'',wonder:0,autoM:{} as any,ai:0,dyson:0,launches:0,launchFail:0,allies:0,contacts:0,allyFail:0,cosmic:0,
  cmbL:0,lab:freshLab(),x:freshX(),ach:{done:{} as any,gold:0,myth:0,maxEra:1},fossils:0,fossilSpent:0,fshop:{} as any,massExt:0,consts:{} as any,cpts:0,cSpent:0,bigBangs:0,seenPath:0,seenAI:0});
 /* extras (see xtra.ts): missions, card album, rival, stats, weekly event. Persistent, travels with the cloud save */
@@ -75,7 +75,13 @@ export function load(o:any){S=Object.assign(fresh(),o||{});
  for(const k of ['autoE','inv','run','pts','resets','tapU','critC','critX','seenP'])while(S[k].length<NE)S[k].push(0);
  lifeInit()}
 export function reset(){S=fresh()}
-export const boost={x:1,until:0};
+/* timed income boosts for the current era. Each multiplier keeps its own timer: getting the same one again adds time,
+   a different one adds on top (x3 + x2 = x5) until its own timer ends. boost.x is the total, boost.until the timer that ends first */
+export const boost={x:1,until:0,on:[] as {x:number,until:number}[]};
+export function boostSync(){const t=clock.now();boost.on=boost.on.filter(b=>b.until>t);
+ boost.x=boost.on.length?boost.on.reduce((a,b)=>a+b.x,0):1;boost.until=boost.on.length?Math.min(...boost.on.map(b=>b.until)):0}
+export function addBoost(x:number,ms:number){const t=clock.now();boostSync();const b=boost.on.find(o=>o.x==x);
+ ms*=1+.2*eLv('last');if(b)b.until+=ms;else boost.on.push({x,until:t+ms});boostSync()}
 /* game pace: all income, taps, mutation timers and Lab timers are this many times slower (Lab uses k, eras use e) */
 export const PACE={k:4,e:[7.6,21,46,61,290,650,520,130,190,200]};
 /* the pace of your current era: era 1 stays quick, later eras are slower */
@@ -114,7 +120,7 @@ export const gp=g=>g.p*lv(g)*mile(lv(g))*(S.gm[g.id]||1)*synM(g)*crewM(ERA_OF[g.
 const sum=list=>list.reduce((a,g)=>a+gp(g),0);
 
 /* multipliers */
-export const echoM=()=>(1+echoPer()*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1);
+export const echoM=()=>(1+echoPer()*(S.echoes-S.echoSpent))*(has('fast')?2:1)*(lin('fung')?1.5:1)*1.2**eLv('surge');
 export const echoPer=()=>ECHO_PER+.05*(S.fshop.fEcho||0)+.05*(S.consts.echo||0);
 /* deep multipliers: Big Bang constants, automation, lineages */
 /* shop perks, kept outside the save so no reset removes them (set by monet.ts) */
@@ -221,7 +227,7 @@ export const DISASTERS=[
 export const adaptOdds=()=>techHas('herbs')?.75:.6;
 export function disaster(choice,rng=Math.random){S.disasters++;S.ach.disasters=(S.ach.disasters||0)+1;const i=eraI();
  if(choice=='hide'){const v=incNow()*30*X.ambHide();gainNow(v);return{ok:true,v}}
- if(S.fur||rng()<adaptOdds()){boost.x=3;boost.until=clock.now()+60000;return{ok:true,v:0}}
+ if(S.fur||rng()<adaptOdds()){addBoost(3,60000);return{ok:true,v:0}}
  const loss=S[CUR[i]]*.15;S[CUR[i]]-=loss;return{ok:false,v:loss}}
 /* era 5: tech tree, paid in Knowledge. Agriculture completes the era */
 export const TECH:any[]=[
@@ -249,10 +255,10 @@ export const RITUALS=[
  {w:5,n:'Miracle',d:'Income x5 for 60 seconds'}];
 export function ritual(rng=Math.random){if(ritualLeft()>0)return null;S.rituals++;S.ach.rituals=(S.ach.rituals||0)+1;S.ritualAt=clock.now()/1000+ritualCD();
  let x=rng()*100,k=0;for(;k<RITUALS.length-1;k++){x-=RITUALS[k].w;if(x<0)break}
- if(k==0){boost.x=2;boost.until=clock.now()+60000}
+ if(k==0)addBoost(2,60000)
  if(k==1)gainNow(Math.max(incNow()*180,tapNow()*60));
  if(k==2){S.evo=S.evoNeed;S.evoReady=1}
- if(k==3){boost.x=5;boost.until=clock.now()+60000}
+ if(k==3)addBoost(5,60000)
  return{k,...RITUALS[k]}}
 
 /* gains */
@@ -381,6 +387,21 @@ export const TREE=[
  {k:'quick',n:'Quick evolution',d:'The Evolution bar fills 30% faster',c:5},
  {k:'lucky',n:'Lucky genes',d:'Epic and Mythic cards twice as likely',c:6},
  {k:'autodiv',n:'Instinctive division',d:'Divide happens automatically when affordable',c:8}];
+/* Echo upgrades: levelled powers bought with Echoes after the tree is done. Costs grow each level, so at some point
+   keeping the Echoes (+10% income each) is worth more: that trade-off is the choice. They reset with the Echoes on a Mass extinction */
+export const ECHO_UP=[
+ {k:'surge',n:'Primal surge',d:'All income x1.2',max:10,c0:8,g:1.7},
+ {k:'swift',n:'Swift evolution',d:'Evolution bar fills 8% faster',max:5,c0:6,g:1.8},
+ {k:'gild',n:'Golden touch',d:'Golden cells pay 50% more',max:4,c0:5,g:2},
+ {k:'last',n:'Lasting boosts',d:'Timed income boosts last 20% longer',max:5,c0:6,g:1.8},
+ {k:'sleep',n:'Deep sleep',d:'Offline income lasts 2 hours longer',max:6,c0:5,g:1.6}];
+export const eLv=(k:string)=>(S.echoUp&&S.echoUp[k])||0;
+export const eUpCost=(u:any)=>Math.ceil(u.c0*u.g**eLv(u.k));
+export function buyEchoUp(k:string){const u=ECHO_UP.find(x=>x.k==k);if(!u||eLv(k)>=u.max)return false;const c=eUpCost(u);if(S.echoes-S.echoSpent<c)return false;
+ S.echoSpent+=c;S.echoUp=Object.assign({},S.echoUp,{[k]:eLv(k)+1});return true}
+/* is an Extinction worth it now? Yes when the Echoes it gives would at least double your Echo bonus,
+   counting every Echo you own (spent ones too, so spending on the tree does not make the dot show sooner) */
+export const extinctWorth=()=>{if(!S.done3)return false;const g=echoGain(),E=S.echoes,p=echoPer();return g>=3&&1+p*(E+g)>=2*(1+p*E)};
 export function buyTree(k){const t=TREE.find(x=>x.k==k);if(!t||has(k)||S.echoes-S.echoSpent<t.c)return false;S.echoSpent+=t.c;S.tree[k]=1;if(k=='head'&&S.era==1&&S.cells<4)S.cells=4;return true}
 /* extra Echoes from the post-Extinction ad bonus */
 export function addEchoes(n){S.echoes+=n}
@@ -390,7 +411,7 @@ export function extinct(){const g=echoGain();S.ach.ex=(S.ach.ex||0)+1;const keep
 export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage;
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
@@ -432,7 +453,7 @@ export const POOL:any[]=[
  {r:0,mk:()=>({t:'Snack time',d:'5 minutes of income now',v:1.04,f:()=>gainNow(Math.max(1,incNow()*300))})},
  {r:1,mk:()=>({t:'Sharp reflex',d:'Crit chance +2% in this era',v:1.06,f:()=>S.critC[eraI()]++})},
  {r:1,mk:()=>({t:'Heavy hits',d:'Crits x4 instead of x3 in this era',v:1.06,f:()=>S.critX[eraI()]++})},
- {r:1,mk:()=>({t:'Sugar rush',d:'Income x2 for 2 minutes',v:1.1,f:()=>{boost.x=Math.max(boost.x,2);boost.until=Math.max(boost.until,clock.now())+120000}})},
+ {r:1,mk:()=>({t:'Sugar rush',d:'Income x2 for 2 minutes',v:1.1,f:()=>addBoost(2,120000)})},
  {r:2,mk:()=>({t:'Hoard',d:'30 minutes of income now',v:1.2,f:()=>gainNow(Math.max(1,incNow()*1800))})},
  {r:3,mk:()=>({t:'Jackpot',d:'2 hours of income now',v:1.4,f:()=>gainNow(Math.max(1,incNow()*7200))})},
 ];
@@ -448,8 +469,8 @@ export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ac
 /* random events */
 export const goldF=()=>Math.min(6,S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold()*XH.gold());
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
- if(r<.45){boost.x=3;boost.until=clock.now()+30000;return{kind:'boost'}}
- if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold();gainNow(v);return{kind:'gain',v}}
+ if(r<.45){addBoost(3,30000);return{kind:'boost'}}
+ if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold()*(1+.5*eLv('gild'));gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>.15*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
 export function virusKill(){S.viruses++;S.ach.viruses=(S.ach.viruses||0)+1;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}
@@ -479,8 +500,8 @@ export function tick(dt){
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt/pace());
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
  labUnlocks();labTick(dt);XH.tick(dt);
- if(boost.until&&clock.now()>boost.until){boost.x=1;boost.until=0}}
-export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+X.panOffH()+symOffH())*3600);
+ if(boost.until&&clock.now()>boost.until)boostSync()}
+export function offline(sec){const rate=perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep()),s=Math.min(sec,Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH())*3600);
   const v=INC.map(f=>f()*s*rate);v.forEach((x,i)=>{if(x)gainE(i,x)});evoAdd(Math.min(s*evoRate(),S.evoNeed));return v}
 
 /* ===== Achievements: each one gives +2% to all income, forever ===== */
