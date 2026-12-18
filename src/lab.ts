@@ -108,6 +108,8 @@ export function sortDish(){const l=L(),B=l.board,G=l.gold||(l.gold=[]),spots:num
  B.forEach((v,i)=>{if(moldAt(i))return;spots.push(i);if(v)items.push({v,g:G[i]||0})});
  items.sort((a,b)=>b.v-a.v||b.g-a.g);
  spots.forEach((i,k)=>{const it=items[k];B[i]=it?it.v:0;G[i]=it?it.g:0})}
+/* merge every pair on the dish, lowest first, then sort. Returns how many merges happened */
+export function mergeAll(){let n=0;while(n<500&&autoMerge())n++;if(n)sortDish();return n}
 /* lowest pair first */
 /* tap a strain to raise it one level, with Culture or an ad. Never above the best strain minus 2, so merging stays the way to the top */
 export const upCap=()=>Math.max(baseLv(),L().best-2);

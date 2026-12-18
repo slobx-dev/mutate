@@ -738,4 +738,5 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .item h3{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
 .item h3 .lv{white-space:nowrap;display:inline-block}
 #gold,#virus,#pred{z-index:6}
-.sortbtn{display:flex;align-items:center;gap:6px;margin:0 0 8px auto;padding:6px 14px;border-radius:12px;background:#0e4d55;border:2px solid #2c8f96;color:#cfeff3;font:400 15px 'Lilita One',Nunito,sans-serif}.sortbtn svg.i{width:16px;height:16px;position:static}.sortbtn:active{transform:scale(.96)}
+.sortbtn{display:flex;align-items:center;gap:6px;margin:0;padding:6px 14px;border-radius:12px;background:#0e4d55;border:2px solid #2c8f96;color:#cfeff3;font:400 15px 'Lilita One',Nunito,sans-serif}.sortbtn svg.i{width:16px;height:16px;position:static}.sortbtn:active{transform:scale(.96)}
+.sortrow{display:flex;gap:8px;justify-content:flex-end;margin:0 0 8px}

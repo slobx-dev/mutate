@@ -3,7 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
- {v:'0.29.5',items:[['up','Sort button on the Petri Dish: biggest strains first'],['star','Strains now go up to level 60 with new names and looks'],['trophy','New goals: level 30, 40 and 50 strains']]},
+ {v:'0.29.5',items:[['up','Sort button on the Petri Dish: biggest strains first'],['star','Strains now go up to level 60 with new names and looks'],['auto','Merge all button: merges every pair in one tap'],['trophy','New goals: level 30, 40 and 50 strains']]},
  {v:'0.29.3',items:[['bell','Reminders rebuilt: real alarms set the moment you leave'],['clock','Mutation reminder now matches the in-game timer'],['gift','Daily missions, dish, colony and a 3-day check-in'],['target','Reminders menu: List shows what is armed']]},
  {v:'0.29.2',items:[['trophy','Weekly bars fill again'],['gift','Existing players now get 8 daily missions'],['bolt','Red dot moved to the mission pills']]},
  {v:'0.29.1',items:[['gift','8 daily missions and 6 weekly challenges'],['star','New goals: crits, cards, predators'],['trophy','Daily and Weekly tabs in Missions']]},
