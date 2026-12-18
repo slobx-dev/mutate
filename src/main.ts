@@ -510,7 +510,10 @@ function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${Tr`${XU.
  <h3 class="sub">${Tr`${ic('up','#ffd166')} Echo upgrades`} <small>${Tr`every level costs more`}</small></h3>
  <div class="muts">${C.ECHO_UP.map(u=>{const l=C.eLv(u.k),c=C.eUpCost(u);return `<div class="tnode"><div><b>${u.n}</b> <span class="lv">${l?'Lv '+l+'/'+u.max:''}</span><br><span>${Tr`${u.d} per level`}</span></div>${l>=u.max?'<em>Max</em>':`<button class="btn sm" data-eup="${u.k}" ${free<c?'disabled':''}>${Tr`${c} Echo${c>1?'es':''}`}</button>`}</div>`}).join('')}</div>`}
 function lineagePick(){const first=!S().seenLineage;msg(`<h2>${first?tr('New: Lineages'):tr('Choose a lineage')}</h2><p>${first?tr('Your species left something behind. Every run now starts by choosing a lineage. Each one plays differently.'):tr('Pick the lineage for this run.')}</p>
- <div class="muts">${C.LINEAGES.filter(C.linOpen).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${l.n}</b><br><span>${l.d}</span></div><button class="btn sm" data-lin="${l.k}">${Tr`Choose`}</button></div>`).join('')}</div>`,true)}
+ ${C.ascOpen()?`<p class="odds">${tr('Lineages level up at every reset you play with them: +3% income per level, and level 10 ascends them for x1.5 more.')}</p>`:''}
+ <div class="muts">${C.LINEAGES.filter(C.linOpen).sort((a,b)=>+(b.k==S().linLast)-+(a.k==S().linLast)).map(l=>`<div class="tnode"><div><b style="color:${l.col}">${C.ascName(l.k)||l.n}</b>${linLvHTML(l.k)}<br><span>${l.d}</span></div><button class="btn sm ${l.k==S().linLast?'':'ghost'}" data-lin="${l.k}">${l.k==S().linLast?Tr`Keep`:Tr`Choose`}</button></div>`).join('')}</div>
+ ${C.ascOpen()?`<label class="keepl"><input type="checkbox" id="linAuto" ${S().linAuto?'checked':''}> ${tr('Keep my lineage after every reset (change it in Settings)')}</label>`:''}`,true)}
+function linLvHTML(k:string){if(!C.ascOpen())return '';const l=C.linLv(k),n=C.linNext(k);return ` <span class="lv">${Tr`Lv ${l}`}</span><div class="bar thin"><i style="width:${Math.round(n.have/n.need*100)}%"></i></div>`}
 let lastEcho=0;
 /* auto Extinction: checked every few seconds, never while a pop-up is open or a payment or ad runs */
 setInterval(()=>{if(!C.autoExtOn()||modalOn()||extBusy>0||!C.extinctWorth())return;TR.resetTaken('extinction');const g=C.extinct();vGain(M.VIAL.ext,tr('Extinction'));ST.ev('extinction',{echoes:g,count:S().extinctions,auto:1});TR.earn('echoes',g,'auto_extinction');lastEcho=g;AU.sfx('boom');kids=[];shopKey='';tab='e1';save();renderShop();hud();
@@ -531,7 +534,7 @@ $('mMsg').addEventListener('click',e=>{
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);TR.use('path',pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(tr('Age of ')+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
- const ln=T(e).closest('[data-lin]');if(ln){S().lineage=ln.dataset.lin;TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(C.LINEAGES.find(l=>l.k==ln.dataset.lin).n+' lineage!');return}
+ const ln=T(e).closest('[data-lin]');if(ln){C.pickLineage(ln.dataset.lin!);{const cb=$('linAuto') as HTMLInputElement|null;if(cb)S().linAuto=cb.checked?1:0}TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(Tr`${C.LINEAGES.find(l=>l.k==ln.dataset.lin)!.n} lineage!`);return}
  const lg=T(e).closest('[data-lang]') as HTMLElement|null;if(lg){const l=lg.dataset.lang as any;if(l!=lang){ST.ev('language',{lang:l,from:lang});save();setLang(l);setTimeout(()=>location.reload(),150)}return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
  if(a=='close')close();
@@ -540,6 +543,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='muts'){msg(mutsHTML());return}
  if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${Tr`${ic('bell','#9ef0ff')} Reminders are blocked`}</h2><p>${Tr`Turn them on in Android: Settings, Apps, Mutate, Notifications.`}</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
  if(a=='settings'){msg(settingsHTML());return}
+ if(a=='linAuto'){S().linAuto=S().linAuto?0:1;save();msg(settingsHTML());return}
  if(a=='p_sci'||a=='p_batt'||a=='p_cb'){PR.toggle(a.slice(2) as any);shopKey='';renderShop();hud();msg(settingsHTML());return}
  if(a=='stats'){msg(statsHTML());return}
  if(a=='tmus'||a=='tsfx'||a=='tvib'){AU.toggle(a=='tmus'?'m':a=='tsfx'?'s':'h');ST.ev('sound_toggle',{what:a,music:AU.set.m,sfx:AU.set.s,haptics:AU.set.h});msg(menuHTML());return}
@@ -700,6 +704,7 @@ function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=
  ${row('p_sci',P.sci,tr('Scientific numbers'),`${Tr`Show big numbers as ${(1.5e6).toExponential(2).replace('+','')} instead of 1.50M`}`)}
  ${row('p_batt',P.batt,tr('Battery saver'),tr('Smoother on old phones: fewer animations and effects'))}
  ${row('p_cb',P.cb,tr('Colour-blind colours'),tr('Blue and orange instead of green and red for ready, good and warning'))}
+ ${C.ascOpen()?row('linAuto',S().linAuto||0,tr('Keep my lineage'),tr('After every reset, start with the lineage you played last instead of choosing again')):''}
  </div><h3 class="vh">${Tr`Volume`}</h3><div class="vols">${([['mv',NOTE,tr('Music')],['sv',SPK,tr('Sound')]] as const).map(([k,i,n])=>`<label class="vrow">${i}<span>${n}</span><input type="range" min="0" max="100" step="5" value="${Math.round(AU.set[k]*100)}" data-vol="${k}" aria-label="${n} volume"><b id="vv_${k}">${Math.round(AU.set[k]*100)}%</b></label>`).join('')}</div>
  <p class="odds">${Tr`These stay on this phone only.`}</p><button class="btn ghost" data-a="menu">${Tr`Back`}</button>`}
 document.addEventListener('input',e=>{const el=e.target as HTMLInputElement;const k=el?.dataset?.vol as 'mv'|'sv';if(!k)return;AU.vol(k,+el.value/100);const b=$('vv_'+k);if(b)b.textContent=el.value+'%'});
@@ -715,6 +720,9 @@ const achOpen=new Set<string>();
 document.addEventListener('toggle',(e:any)=>{const d=e.target;if(d?.dataset?.ag){if(d.open)achOpen.add(d.dataset.ag);else achOpen.delete(d.dataset.ag)}},true);
 /* achievement toasts */
 let toastQ:any[]=[],toastOn=false;
+setInterval(()=>{if(modalOn())return;const u=C.takeLinUp();if(!u)return;const l=C.LINEAGES.find(x=>x.k==u.k)!;ST.ev('lineage_level',{lin:u.k,lv:u.to});
+ if(u.from<C.ASC_LV&&u.to>=C.ASC_LV){AU.sfx('prestige');toast(`${ic('star','#ffd166')}<div><b>${Tr`${l.n} ascended: ${C.ascName(u.k)}!`}</b><span>${tr('All income x1.5 while you play this lineage')}</span></div>`)}
+ else toast(`${ic('up',l.col)}<div><b>${Tr`${l.n} lineage level ${u.to}`}</b><span>${Tr`+${u.to*3}% all income while you play it`}</span></div>`)},2000);
 function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;AU.sfx('ach');const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
  let gone=false;const done=()=>{if(gone)return;gone=true;t.remove();nextToast()};

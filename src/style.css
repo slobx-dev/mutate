@@ -848,3 +848,5 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 
 .day em.dv{display:flex;align-items:center;justify-content:center;gap:2px;color:#3ff2ff}.day em.dv svg.i{width:13px;height:13px}
 .langs{display:flex;gap:6px}
+.keepl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--dim)}
+.bar.thin{height:4px;margin-top:4px;max-width:140px}
