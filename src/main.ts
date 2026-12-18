@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.29.5';
+export const VER='0.29.7';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -404,7 +404,7 @@ let autoAcc=0;
 setTimeout(()=>{const ch=$('autochip');ch.addEventListener('pointerdown',e=>e.stopPropagation());ch.addEventListener('click',e=>{e.stopPropagation();C.autoCfg.off=!C.autoCfg.off;try{localStorage.setItem('mutate_autooff',C.autoCfg.off?'1':'')}catch(_){}ch.dataset.t='';AU.sfx('buy')})},0);
 try{C.autoCfg.off=localStorage.getItem('mutate_autooff')=='1'}catch(_){}
 function autoTick(dt){const n=C.autoN(),ch=$('autochip');const on=C.autoRaw()>0;ch.style.display=on?'flex':'none';if(!on)return;ch.classList.toggle('off',C.autoCfg.off);
- const t=C.autoCfg.off?`${HAND} ${ic('pause')} Off`:`${HAND} ${fmt(n)}/s`;if(ch.dataset.t!==t){ch.dataset.t=t;ch.innerHTML=t}
+ const t=C.autoCfg.off?`${HAND} ${ic('pause')} Off`:`${HAND} ${fmt(n)} taps/s`;if(ch.dataset.t!==t){ch.dataset.t=t;ch.innerHTML=t}
  autoAcc+=dt;if(autoAcc<.5)return;autoAcc=0;if(document.hidden||C.viewI()!=C.eraI())return;
  const b=stage.getBoundingClientRect(),a=Math.random()*6.28,d=30+Math.random()*40;const v=n*C.tapNow()*X.serAuto()*.5;
  const p=document.createElement('div');p.className='pop auto';p.innerHTML=`${HAND}+${fmt(v)}`;p.style.left=(b.width/2+Math.cos(a)*d*1.4-20)+'px';p.style.top=(b.height/2+Math.sin(a)*d-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),800);

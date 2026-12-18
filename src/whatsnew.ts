@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.29.7',items:[['gift','Missions only ask for things you can do in your era (no more viruses or predators you cannot reach)'],['target','Tap a mission to see what it means']]},
  {v:'0.29.6',items:[['gift','Fixed: tapping the blue capsule now always shows the watch-ad choice']]},
  {v:'0.29.5',items:[['up','Sort button on the Petri Dish: biggest strains first'],['star','Strains now go up to level 60 with new names and looks'],['auto','Merge all button: merges every pair in one tap'],['trophy','New goals: level 30, 40 and 50 strains']]},
  {v:'0.29.4',items:[['clock','Tribe era finishes much faster: Spears, Astronomy and Agriculture cost less'],['shield','Existing saves keep every discovery']]},
