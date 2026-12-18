@@ -58,7 +58,7 @@ const IP:any={x:'<path d="M-6 -6 L6 6 M6 -6 L-6 6"/>',pause:'<path d="M-4 -7 V7 
  star:'<path d="M0 -9 L2.6 -3 L9 -2.8 L4 1.4 L5.6 8 L0 4.4 L-5.6 8 L-4 1.4 L-9 -2.8 L-2.6 -3Z" fill="currentColor"/>',bag:'<path d="M-7 -3 H7 L6 8 H-6Z M-3 -3 V-5 a3 3 0 0 1 6 0 V-3"/>',
  bones:'<path d="M-6 6 L6 -6"/><circle cx="-7" cy="5" r="2"/><circle cx="-5" cy="7" r="2"/><circle cx="7" cy="-5" r="2"/><circle cx="5" cy="-7" r="2"/>',bang:'<circle r="3" fill="currentColor"/><path d="M0 -9 V-6 M0 6 V9 M-9 0 H-6 M6 0 H9 M-6 -6 L-4 -4 M4 4 L6 6 M6 -6 L4 -4 M-4 4 L-6 6"/>',
  trophy:'<path d="M-6 -8 H6 V-3 a6 6 0 0 1 -12 0Z M-6 -6 H-9 V-4 a3 3 0 0 0 3 3 M6 -6 H9 V-4 a3 3 0 0 1 -3 3 M0 3 V6 M-4 8 H4"/>',
- bell:'<path d="M-6 4 C-6 -1 -5 -8 0 -8 C5 -8 6 -1 6 4 Z M-8 5 H8 M-2 8 H2"/>',globe:'<circle r="8"/><path d="M-8 0 H8 M0 -8 C-4 -3 -4 3 0 8 C4 3 4 -3 0 -8"/>',lab:'<path d="M-3 -8 H3 M-2 -8 V-2 L-7 7 H7 L2 -2 V-8"/>',vial:'<path d="M-4 -9 H4 M-3 -9 V5 a3 3 0 0 0 6 0 V-9 M-3 0 H3"/>'};
+ bell:'<path d="M-6 4 C-6 -1 -5 -8 0 -8 C5 -8 6 -1 6 4 Z M-8 5 H8 M-2 8 H2"/>',globe:'<circle r="8"/><path d="M-8 0 H8 M0 -8 C-4 -3 -4 3 0 8 C4 3 4 -3 0 -8"/>',lab:'<path d="M-3 -8 H3 M-2 -8 V-2 L-7 7 H7 L2 -2 V-8"/>',vial:'<g stroke-linejoin="round"><path d="M-3.6 -7.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-7.5 Z" fill="#05262c" stroke="#05262c" stroke-width="4"/><path d="M-3.6 -0.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-0.5 Z" fill="#3ff2ff" stroke="none"/><path d="M-3.6 -7.5 V4.6 a3.6 3.6 0 0 0 7.2 0 V-7.5" fill="none" stroke="#e8fff8" stroke-width="1.6"/><rect x="-5.4" y="-10.6" width="10.8" height="3.6" rx="1.3" fill="#e8fff8" stroke="#05262c" stroke-width="1.6"/><path d="M-1.6 1 V4.2" stroke="#ffffff" stroke-width="1.3" opacity=".85"/></g>'};
 /* one icon per resource (era), drawn in the era colour */
 const RES=['<path d="M0 -9 C5 -3 7 0 7 3 a7 7 0 0 1 -14 0 C-7 0 -5 -3 0 -9Z" fill="currentColor" stroke="none"/>',
  '<circle cx="-4" cy="-3" r="4.5" fill="currentColor" stroke="none"/><circle cx="4.5" cy="-2" r="3.5" fill="currentColor" stroke="none"/><circle cx="0" cy="5" r="4.5" fill="currentColor" stroke="none"/>',
@@ -355,7 +355,7 @@ function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.classN
 stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
-const VI=()=>ic('vial','#7ee0ff');
+const VI=()=>ic('vial');
 function vGain(n:number,why:string){const g=M.addVials(n);if(g){ST.ev('vials_earned',{n:g,why});toast(`${VI()}<div><b>+${g} Vial${g>1?'s':''}</b><span>${why}</span></div>`)}return g}
 const syncAuto=()=>{LA.auto.all=M.vUnlocked('automerge')};
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
