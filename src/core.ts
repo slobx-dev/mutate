@@ -439,7 +439,7 @@ export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps
 /* parts bought by auto-buy since the UI last looked (for the "+N" on the toggle) */
 export let autoBought=0;export function takeAutoBought(){const n=autoBought;autoBought=0;return n}
 export function autoBuy(){
- if(has('autodiv')&&(S.era>=2||S.cells<GOAL))divide();
+ if((has('autodiv')||S.autoBuy)&&(S.era>=2||S.cells<GOAL))divide();
  if(S.era<2||!S.autoBuy)return;
  const fr=modHas('buy')?.5:.25;let n=0;
  for(const list of ERAS.slice(0,S.era-1))for(const g of list){const k=maxN(g,fr);if(k>0&&buy(g,k))n+=k}

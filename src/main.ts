@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.29.1';
+export const VER='0.29.2';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -422,7 +422,7 @@ const close=()=>{$('mMsg').classList.remove('on');if(C.needLineage())setTimeout(
 let abSum=0,abAt=0;
 function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
  const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`+${abSum} bought`:S().autoBuy?'buys with 25% of income':'off';el.classList.toggle('hit',on)}
- const t1=document.querySelector('.tabs [data-t="e1"]');if(t1&&n)t1.classList.remove('abp'),void (t1 as any).offsetWidth,t1.classList.add('abp')}
+}
 function toEra(n){C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.banner(ERA_NAME[n-1],'A new era begins',ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(ERA_NAME[n-1]+' era!');renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>Auto-buy is on</b><span>Era 1 parts buy themselves · switch on the era 1 tab</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${XU.ECHO} Echoes</h2><p>You have <b style="color:#ffd166">${free}</b> unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.</p>
