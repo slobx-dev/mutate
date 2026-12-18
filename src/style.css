@@ -737,3 +737,4 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 #quest .xdot{top:-3px;right:-2px}
 .item h3{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
 .item h3 .lv{white-space:nowrap;display:inline-block}
+#gold,#virus,#pred{z-index:6}
