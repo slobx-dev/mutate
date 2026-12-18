@@ -28,7 +28,8 @@ export function strainSVG(l,sz=44){if(!l)return '';const c=`hsl(${hue(l)} 80% 68
   `<path d="M-13 0 q3 -7 6.5 0 t6.5 0 t6.5 0 t6.5 0" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
   `${[0,1,2,3,4].map(a=>`<circle cx="${(Math.cos(a*1.2566)*7).toFixed(1)}" cy="${(Math.sin(a*1.2566)*7).toFixed(1)}" r="5" fill="${c}" stroke="${d}" stroke-width="1.5"/>`).join('')}<circle r="4" fill="${d}"/>`][k];
  const rays=l>=6?`<circle r="15" fill="none" stroke="${c}" stroke-opacity=".5" stroke-dasharray="2 3"/>`:'';
- const crown=l>=11?`<circle r="17" fill="none" stroke="#ffd166" stroke-width="1.5"/>`:'';
+ const crown2=(l>=21?`<circle r="19.5" fill="none" stroke="${c}" stroke-width="1" stroke-opacity=".8"/>`:'')+(l>=31?`<path d="M0 -21 l2 4 h-4z M0 21 l2 -4 h-4z M-21 0 l4 2 v-4z M21 0 l-4 2 v-4z" fill="#fff"/>`:'')+(l>=41?`<circle r="23" fill="none" stroke="#ffd166" stroke-width="1.2" stroke-dasharray="1 3"/>`:'');
+ const crown=crown2+(l>=11?`<circle r="17" fill="none" stroke="#ffd166" stroke-width="1.5"/>`:'');
  return `<svg width="${sz}" height="${sz}" viewBox="-18 -18 36 36"><g transform="scale(${g})">${rays}${crown}${sh}</g></svg>`}
 
 /* the rooms in the drawer. Later updates fill in the last four */
@@ -57,6 +58,7 @@ function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)o
 function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>/s</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">Best strain</span></div></div>
  <button class="codexbtn" data-l="codex">${H.ic('star','#ffd166')} Strain codex <b id="p_codex"></b><span>Culture +2% per strain found</span></button>
  <div class="pdrip"><div><div class="bar"><i id="p_bar"></i></div><span id="p_drip"></span></div><button class="stirbtn" id="p_stir" data-l="stir" aria-label="Speed up">${H.ic('bolt','#03302a')}<b>Speed up</b><small id="p_stirs"></small></button></div>
+ <div class="sortrow"><button class="sortbtn" data-l="mall" aria-label="Merge all pairs">${H.ic('auto','#9ef0ff')}<b>Merge all</b></button><button class="sortbtn" data-l="sort" aria-label="Sort strains, highest first">${H.ic('up','#9ef0ff')}<b>Sort</b></button></div>
  <div class="pgrid" id="pgrid"></div>
  <div class="dups"><h3>${H.ic('up','#9ef0ff')} Dish upgrades <small>paid with ${CUL} Culture</small></h3>${L.DUP.map(u=>`<div class="item"><div><h3>${u.n} <span class="lv" id="ul_${u.k}"></span></h3><p id="ud_${u.k}"></p></div><button class="buy" id="ub_${u.k}" data-dup="${u.k}"></button></div>`).join('')}</div>
  <p class="phint">Tap Speed up (or an empty spot) to stir: the next strain comes sooner. Drag a strain onto a matching one to merge, or tap both. Bigger strains make more Culture, and each merge gives ${DNA} DNA. Your best strain ever boosts all era income. Mold blocks a spot: tap it to scrub it for a reward.</p>`}
@@ -129,6 +131,8 @@ export function init(h){H=h;L2.init(h);
   if(open!='petri'&&open!='micro'&&L2.click(t,()=>{rKey='';renderRoom()}))return;
   if(t.closest('[data-l="codex"]')){H.msg(codexHTML());return}
   if(t.closest('[data-l="stir"]')){doStir(-1);return}
+  if(t.closest('[data-l="mall"]')){const n=L.mergeAll();sel=-1;strainPop();if(n){AU.sfx('gold');H.toast?.(`<div><b>${n} merge${n>1?'s':''}</b></div>`);H.save()}else AU.sfx('nope');updRoom();return}
+  if(t.closest('[data-l="sort"]')){L.sortDish();sel=-1;strainPop();AU.sfx('merge');H.save();updRoom();return}
   const du=t.closest('[data-dup]');if(du&&!du.disabled){if(L.buyUp(du.dataset.dup)){AU.sfx('buy');H.save();H.renderShop();const card=du.closest('.item');F.play(card,'flash');F.sparksAt(du,'#9ef0ff',10);updRoom()}return}
   const sy=t.closest('[data-sym]');if(sy&&!sy.disabled){const k=sy.dataset.sym,rec=L.recruited(k);if(rec?L.levelSym(k):L.recruit(k)){AU.sfx(rec?'buy':'card');H.save();H.renderShop();renderRoom();const card=$('sb_'+k)?.closest('.item');F.play(card,'flash');F.sparksAt($('sb_'+k),rec?'#9ef0ff':'#ff9bd2',rec?8:16)}}});
  /* Petri Dish: tap one strain then another, or drag one onto another */

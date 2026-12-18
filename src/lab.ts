@@ -9,8 +9,8 @@ export const LAB={drip:60,slots0:12,prod:.1,prodG:2.5,bestB:1.015,dnaPerMerge:1,
 const L=()=>S.lab;
 
 /* names for strain levels (shown on the board and as "best strain") */
-export const STRAIN=['Speck','Coccus','Rod','Comma','Spiral','Chain','Cluster','Star','Ring','Bloom','Crown','Prism','Halo','Nova','Titan','Elder','Primal','Mythic','Eternal','Origin'];
-export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||'Origin';
+export const STRAIN=['Speck','Coccus','Rod','Comma','Spiral','Chain','Cluster','Star','Ring','Bloom','Crown','Prism','Halo','Nova','Titan','Elder','Primal','Mythic','Eternal','Origin','Vortex','Aurora','Eclipse','Quasar','Pulsar','Nebula','Comet','Zenith','Apex','Sovereign','Phoenix','Leviathan','Colossus','Behemoth','Oracle','Sphinx','Chimera','Hydra','Kraken','Basilisk','Valkyrie','Titanus','Aeon','Cosmos','Infinity','Paragon','Genesis','Omega','Ascendant','Radiant','Sublime','Empyrean','Celestial','Divine','Transcendent','Absolute','Ultimate','Singularity','Apotheosis','Eden','Alpha','Prime','Immortal','Everlasting','Boundless','Supreme','Godspore','Ouroboros','Axiom','Nirvana','Zero Point','Big Bang','Life Itself','The First','Mutate'];
+export const strainName=l=>STRAIN[Math.min(l,STRAIN.length)-1]||'Mutate';
 
 /* symbionts: recruited once with DNA, then levelled with Culture. Each one powers a system of the main game (the eras), not the dish */
 export const SYM=[
@@ -103,6 +103,13 @@ export const moldAt=i=>!!(L().mold&&L().mold[i]);
 export const molds=()=>(L().mold||[]).filter(x=>x>0).length;
 function growMold(rng){const l=L(),b=l.board;if(!l.mold)l.mold=[];const e:number[]=[];b.forEach((x,i)=>{if(!x&&!moldAt(i))e.push(i)});if(e.length<2||molds()>=2)return-1;const i=e[Math.floor(rng()*e.length)];l.mold[i]=LAB.moldTaps;return i}
 export function scrub(i){const l=L();if(!moldAt(i))return null;l.mold[i]--;if(l.mold[i]>0)return{left:l.mold[i]};const c=Math.max(cps()*120,20),d=Math.max(1,Math.ceil(l.best/2));l.cul+=c;l.culTot+=c;l.dna+=d;l.dnaTot+=d;l.scrubs=(l.scrubs||0)+1;return{left:0,c,d}}
+/* sort the dish: biggest strains first (golden flags travel with them), molds stay where they are, empty spots go last */
+export function sortDish(){const l=L(),B=l.board,G=l.gold||(l.gold=[]),spots:number[]=[],items:{v:number,g:number}[]=[];
+ B.forEach((v,i)=>{if(moldAt(i))return;spots.push(i);if(v)items.push({v,g:G[i]||0})});
+ items.sort((a,b)=>b.v-a.v||b.g-a.g);
+ spots.forEach((i,k)=>{const it=items[k];B[i]=it?it.v:0;G[i]=it?it.g:0})}
+/* merge every pair on the dish, lowest first, then sort. Returns how many merges happened */
+export function mergeAll(){let n=0;while(n<500&&autoMerge())n++;if(n)sortDish();return n}
 /* lowest pair first */
 /* tap a strain to raise it one level, with Culture or an ad. Never above the best strain minus 2, so merging stays the way to the top */
 export const upCap=()=>Math.max(baseLv(),L().best-2);
