@@ -534,6 +534,7 @@ $('mMsg').addEventListener('click',e=>{
  const pa=T(e).closest('[data-path]');if(pa){C.choosePath(pa.dataset.path);TR.use('path',pa.dataset.path);save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(tr('Age of ')+C.PATHS.find(p=>p.k==pa.dataset.path).n+'!');return}
  const dmb=T(e).closest('[data-dm]');if(dmb){{const d0=S().dm||0;if(C.buyDM(dmb.dataset.dm)){TR.spend('dark_matter',d0-(S().dm||0),'dm_'+dmb.dataset.dm);AU.sfx('buy');save();hud()}else AU.sfx('nope')}msg(darkHTML());return}
  const ru=T(e).closest('[data-rule]');if(ru){ruleChosen(ru.dataset.rule);return}
+ const ch=T(e).closest('[data-chal]');if(ch){chalChosen(ch.dataset.chal!);return}
  const ln=T(e).closest('[data-lin]');if(ln){C.pickLineage(ln.dataset.lin!);{const cb=$('linAuto') as HTMLInputElement|null;if(cb)S().linAuto=cb.checked?1:0}TR.use('lineage',ln.dataset.lin);S().seenLineage=1;save();$('mMsg').classList.remove('on');shopKey='';renderShop();hud();burst(Tr`${C.LINEAGES.find(l=>l.k==ln.dataset.lin)!.n} lineage!`);return}
  const lg=T(e).closest('[data-lang]') as HTMLElement|null;if(lg){const l=lg.dataset.lang as any;if(l!=lang){ST.ev('language',{lang:l,from:lang});save();setLang(l);setTimeout(()=>location.reload(),150)}return}
  const a=T(e).closest('[data-a]')?.dataset.a;if(!a)return;
@@ -544,6 +545,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${Tr`${ic('bell','#9ef0ff')} Reminders are blocked`}</h2><p>${Tr`Turn them on in Android: Settings, Apps, Mutate, Notifications.`}</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
  if(a=='settings'){msg(settingsHTML());return}
  if(a=='linAuto'){S().linAuto=S().linAuto?0:1;save();msg(settingsHTML());return}
+ if(a=='autoMass'){S().autoMass=S().autoMass?0:1;ST.ev('auto_mass',{on:S().autoMass});save();msg(settingsHTML());return}
  if(a=='p_sci'||a=='p_batt'||a=='p_cb'){PR.toggle(a.slice(2) as any);shopKey='';renderShop();hud();msg(settingsHTML());return}
  if(a=='stats'){msg(statsHTML());return}
  if(a=='tmus'||a=='tsfx'||a=='tvib'){AU.toggle(a=='tmus'?'m':a=='tsfx'?'s':'h');ST.ev('sound_toggle',{what:a,music:AU.set.m,sfx:AU.set.s,haptics:AU.set.h});msg(menuHTML());return}
@@ -627,7 +629,7 @@ function codexHTML(){const s=S(),c=C.cxStats(),rule=C.RULES.find(r=>r.k==s.rule)
  <div class="cxgrid"><div></div>${C.RULES.map(r=>`<i class="cxh" style="background:${r.col}" title="${r.n}"></i>`).join('')}
  ${C.LINEAGES.map(l=>`<b style="color:${l.col}">${l.n}</b>${C.RULES.map(r=>{const e=C.cxGet(l.k,r.k);return `<span class="cx ${e?'on':''} ${r.k==s.rule&&l.k==s.lineage?'now':''}" style="--c:${r.col}">${e?(e>10?'B'+(e-10):e):''}</span>`}).join('')}`).join('')}</div>
  <div class="cxleg">${C.RULES.map(r=>`<span><i style="background:${r.col}"></i>${r.n}</span>`).join('')}</div>
- <p class="odds">${tr('The number in a page is the deepest era you reached there (B1 = Beyond I).')}</p>`}
+ <p class="odds">${tr('The number in a page is the deepest era you reached there (B1 = Beyond I).')}</p>${relicsHTML()}`}
 function darkHTML(){const s=S(),free=C.dmFree();return `<h2>${Tr`${ic('globe','#b48cff')} Dark Matter`}</h2><p>${Tr`You have`} <b style="color:#b48cff">${fmt(free)}</b>${Tr`. It builds up in every era, ${fmt(C.dmRate()*3600)} an hour right now, also while you are away. It survives every reset.`}</p>
  <div class="muts">${C.DM_UP.map(u=>{const l=C.dmLvOf(u.k),c=C.dmCost(u.k);return `<div class="tnode"><div><b>${u.n}${l?` <span class="lv">Lv ${l}</span>`:''}</b><br><span>${Tr`${u.d} +${Math.round(C.DM.per*100)}% per level · now x${C.dmX(u.k).toFixed(2)}`}</span></div><button class="btn sm" data-dm="${u.k}" ${free<c?'disabled':''}>${fmt(c)}</button></div>`}).join('')}</div>
  <div class="srow"><span class="sic">${ic('skull')}</span><div><b>${Tr`Auto Extinction`}</b><span>${Tr`Goes extinct by itself once it would double your Echo bonus`}</span></div><button class="btn sm ${s.autoExt?'':'ghost'}" data-a="autoext">${s.autoExt?'On':tr('Off')}</button></div>`}
@@ -653,7 +655,15 @@ function rulePick(){const s=S();if(!C.needRule())return;const free=s.ruleFree>0,
  msg(`<h2>${Tr`${ic('globe','#e6dcff')} Universe rule`}</h2><p>${Tr`Pick one rule for this universe. It lasts until the next Big Bang.`}</p>
  <div class="muts">${s.ruleOffer.map(k=>{const r=C.RULES.find(x=>x.k==k)!;const seen=(s.ach.rules||{})[k];return `<div class="tnode"><div><b style="color:${r.col}">${r.n}</b>${seen?'':` <i class="tag">${Tr`New`}</i>`}<br><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></div><button class="btn sm" data-rule="${k}">${Tr`Choose`}</button></div>`}).join('')}</div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost sm" data-a="rulerr" ${free||M.vials()>=c?'':'disabled'}>${Tr`${ic('restart')} New rules · ${free?'free':VI()+' '+c}`}</button></div>
- <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>`,true)}
+ <p class="odds">${Tr`Rules played: ${C.rulesSeen()}/${C.RULES.length}`}</p>${chalPick()}`,true)}
+/* challenge universes (Big Bang 6): a hard rule in place of a normal one, a Relic on the first clear */
+function chalPick(){if(!C.chalOpen())return '';const l=C.chalLeft();
+ return `<h3 class="vh">${Tr`${ic('skull','#ff8a9a')} Or take a Challenge universe`}</h3><p class="odds">${tr('No normal rule. Reach the next Big Bang under the challenge to keep its Relic forever.')}</p>
+ ${l.length?`<div class="muts">${l.map(c=>`<div class="tnode"><div><b style="color:${c.col}">${c.n}</b><br><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${ic('star','#ffd166')} ${c.rn}: ${c.rd}</span></div><button class="btn sm ghost" data-chal="${c.k}">${Tr`Take it`}</button></div>`).join('')}</div>`:`<p class="odds">${tr('Every Relic is yours.')}</p>`}`}
+function relicsHTML(){if(!C.chalOpen())return '';const have=C.CHALS.filter(c=>C.relic(c.relic));
+ return `<h3 class="vh">${Tr`${ic('star','#ffd166')} Relics ${have.length}/${C.CHALS.length}`}</h3>${have.length?`<div class="muts">${have.map(c=>`<div class="tnode"><div><b style="color:#ffd166">${c.rn}</b><br><span>${c.rd}</span></div></div>`).join('')}</div>`:`<p class="odds">${tr('Clear a Challenge universe to earn one. You pick them instead of a rule after a Big Bang.')}</p>`}`}
+function chalChosen(k:string){if(!C.pickChal(k))return;const c=C.CHALS.find(x=>x.k==k)!;ST.ev('challenge_pick',{chal:k});AU.sfx('epic');burst(c.n+'!');shopKey='';save();renderShop();hud();
+ msg(`<h2>${c.n}</h2><p><span style="color:#ff8a9a">− ${c.m}</span><br><span style="color:#ffd166">${Tr`Relic on the next Big Bang: ${c.rn}`}</span></p><p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 function ruleChosen(k:string){if(!C.pickRule(k))return;const r=C.RULES.find(x=>x.k==k)!;ST.ev('rule_pick',{rule:k});AU.sfx('epic');burst(r.n+'!');shopKey='';save();renderShop();hud();
  msg(`<h2>${r.n}</h2><p><span style="color:#6fe39a">+ ${r.p}</span><br><span style="color:#ff8a9a">− ${r.m}</span></p><p>${Tr`Now spend your constant points.`}</p><button class="btn" data-a="consts">${Tr`Set constants`}</button>`)}
 /* alien contact (era 9) */
@@ -715,6 +725,7 @@ function settingsHTML(){const P=PR.P,row=(a:string,on:number,t:string,d:string)=
  ${row('p_batt',P.batt,tr('Battery saver'),tr('Smoother on old phones: fewer animations and effects'))}
  ${row('p_cb',P.cb,tr('Colour-blind colours'),tr('Blue and orange instead of green and red for ready, good and warning'))}
  ${C.ascOpen()?row('linAuto',S().linAuto||0,tr('Keep my lineage'),tr('After every reset, start with the lineage you played last instead of choosing again')):''}
+ ${C.chalOpen()?row('autoMass',S().autoMass||0,tr('Auto Mass extinction'),tr('Once Cosmic mind is done, goes into Mass extinction by itself until the Big Bang is ready')):''}
  </div><h3 class="vh">${Tr`Volume`}</h3><div class="vols">${([['mv',NOTE,tr('Music')],['sv',SPK,tr('Sound')]] as const).map(([k,i,n])=>`<label class="vrow">${i}<span>${n}</span><input type="range" min="0" max="100" step="5" value="${Math.round(AU.set[k]*100)}" data-vol="${k}" aria-label="${n} volume"><b id="vv_${k}">${Math.round(AU.set[k]*100)}%</b></label>`).join('')}</div>
  <p class="odds">${Tr`These stay on this phone only.`}</p><button class="btn ghost" data-a="menu">${Tr`Back`}</button>`}
 document.addEventListener('input',e=>{const el=e.target as HTMLInputElement;const k=el?.dataset?.vol as 'mv'|'sv';if(!k)return;AU.vol(k,+el.value/100);const b=$('vv_'+k);if(b)b.textContent=el.value+'%'});
@@ -733,6 +744,9 @@ let toastQ:any[]=[],toastOn=false;
 setInterval(()=>{if(modalOn())return;const u=C.takeLinUp();if(!u)return;const l=C.LINEAGES.find(x=>x.k==u.k)!;ST.ev('lineage_level',{lin:u.k,lv:u.to});
  if(u.from<C.ASC_LV&&u.to>=C.ASC_LV){AU.sfx('prestige');toast(`${ic('star','#ffd166')}<div><b>${Tr`${l.n} ascended: ${C.ascName(u.k)}!`}</b><span>${tr('All income x1.5 while you play this lineage')}</span></div>`)}
  else toast(`${ic('up',l.col)}<div><b>${Tr`${l.n} lineage level ${u.to}`}</b><span>${Tr`+${u.to*3}% all income while you play it`}</span></div>`)},2000);
+setInterval(()=>{if(!C.autoMassOn()||modalOn()||extBusy>0||!C.massWorth())return;TR.resetTaken('mass_extinction');const g=C.massExtinct();if(!g)return;TR.earn('fossils',g,'auto_mass');vGain(M.VIAL.mass,tr('Mass extinction'));ST.ev('mass_extinction',{fossils:g,auto:1});AU.sfx('boom');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();
+ toast(`${ic('bones','#e0c08a')}<div><b>${Tr`Auto Mass extinction: +${g} Fossils`}</b><span>${Tr`Spend them in Fossils`}</span></div>`)},5000);
+setInterval(()=>{if(modalOn())return;const c=C.takeChalDone();if(!c)return;ST.ev('challenge_clear',{chal:c.k});AU.sfx('prestige');toast(`${ic('star','#ffd166')}<div><b>${Tr`Challenge cleared: ${c.rn}`}</b><span>${c.rd}</span></div>`)},2000);
 function toast(html){toastQ.push(html);if(!toastOn)nextToast()}
 function nextToast(){const h=toastQ.shift();if(!h){toastOn=false;return}toastOn=true;AU.sfx('ach');const t=document.createElement('div');t.className='toast';t.innerHTML=h;document.body.appendChild(t);
  let gone=false;const done=()=>{if(gone)return;gone=true;t.remove();nextToast()};

@@ -35,7 +35,7 @@ export const LINEAGES=[
  {k:'plant',n:tr('Plant'),col:'#7ddf64',d:tr('All passive income x3, taps half as strong. Needs the Fossil unlock'),fos:'fPlant'},
  {k:'cryst',n:tr('Crystal'),col:'#e0e6ff',d:tr('All income x2, Mythic cards 3 times as likely. Needs the Fossil unlock'),fos:'fCryst'}];
 export const linOpen=l=>!l.fos||!!S.fshop[l.fos]||!!(S.linKept||{})[l.fos];
-const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex'];
+const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','consts','cpts','cSpent','bigBangs','seenPath','seenAI','rule','ruleOffer','ruleFree','linKept','dm','dmSpent','dmLv','autoExt','linXP','linLast','linAuto','codex','chal','relics','autoMass'];
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
@@ -106,7 +106,7 @@ export function nextMile(l){for(const x of MILES)if(l<x)return x;return Math.flo
 export function prevMile(l){let p=0;for(const x of MILES)if(l>=x)p=x;return l>=150?Math.floor(l/50)*50:p}
 export const mileX=l=>MILE.x;
 export const has=k=>!!S.tree[k];
-export const lin=k=>S.lineage==k;
+export const lin=k=>S.lineage==k&&S.chal!='nolin';
 /* ===== Ascended lineages (Big Bang 4): the lineage you play earns XP at every reset; level L needs L(L+1)/2 XP in all.
    Each level adds +3% to all income while that lineage is chosen; level 10 ascends it for x1.5 more. Levels never stop. ===== */
 export const LIN_XP={ext:1,mass:3,bang:5};
@@ -117,10 +117,10 @@ export const linXP=(k:string)=>(S.linXP||{})[k]||0;
 export const linLv=(k:string)=>Math.floor((Math.sqrt(8*linXP(k)+1)-1)/2);
 export const linNext=(k:string)=>{const l=linLv(k),need=(l+1)*(l+2)/2;return {have:linXP(k)-l*(l+1)/2,need:l+1,left:need-linXP(k)}};
 export const ascName=(k:string)=>linLv(k)>=ASC_LV?tr(ASC_NAME[k]):'';
-export const linM=()=>{if(!S.lineage||!ascOpen())return 1;const l=linLv(S.lineage);return (1+.03*l)*(l>=ASC_LV?1.5:1)};
+export const linM=()=>{if(!S.lineage||!ascOpen()||S.chal=='nolin')return 1;const l=linLv(S.lineage);return (1+.03*l)*(l>=ASC_LV?1.5:1)};
 /* the level a reset just gave, for the toast: {k, from, to} or null */
 export let linUp:{k:string,from:number,to:number}|null=null;
-function linGain(n:number){linUp=null;const k=S.lineage;if(!k||!ascOpen())return;const from=linLv(k);S.linXP=Object.assign({},S.linXP);S.linXP[k]=linXP(k)+n;const to=linLv(k);if(to>from)linUp={k,from,to}}
+function linGain(n:number){linUp=null;const k=S.lineage;if(!k||!ascOpen())return;const from=linLv(k);S.linXP=Object.assign({},S.linXP);S.linXP[k]=linXP(k)+n*(relic('wild')?2:1);const to=linLv(k);if(to>from)linUp={k,from,to}}
 export const takeLinUp=()=>{const u=linUp;linUp=null;return u};
 export const eraI=()=>S.era-1;
 /* the era tab you are looking at: tapping the stage there earns that era's currency */
@@ -193,7 +193,7 @@ const eraMul=(i:number):number=>(([null,null,null,null,null,civM,indM,spaceM,gal
 const lateInc=i=>()=>S.era>i?(1+sum(ERAS[i]))*S[GLOB[i]]*flow(i)*eraMul(i)*gM()*ptsM(i)*herM(i)*bst(i):0;
 export const INC=[nps,bps,eps,pps,kps,lateInc(5),lateInc(6),lateInc(7),lateInc(8),lateInc(9)];
 export const incNow=()=>INC[eraI()]();
-const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1);
+const linTap=()=>(lin('pred')?3:1)*(lin('plant')?.5:1)*(S.chal=='notap'?.1:1)*(relic('hand')?1.5:1);
 /* tap upgrades (per era, paid in that era's currency) */
 export const TAPBASE=[25,250,2500,2500,2500,2500,2500,2500,2500,2500];
 const sx=(v:number)=>v<10?v.toFixed(1):v<1e3?String(Math.round(v)):v<1e6?(v/1e3).toFixed(1)+'K':v.toExponential(1);
@@ -406,7 +406,7 @@ export const BB_UNLOCKS=[
  {n:9,k:'map',name:tr('Multiverse map'),d:tr('Each Big Bang places a node, clusters give bonuses'),easy:tr('Auto Big Bang')},
  {n:10,k:'collapse',name:tr('Multiverse collapse'),d:tr('The tier above the Big Bang'),easy:tr('Keeps the map and codex')}];
 /* built: the unlocks that exist in this version. The rest show as coming in an update */
-export const BB_BUILT=['rules','dark','beyond','ascend','codex'];
+export const BB_BUILT=['rules','dark','beyond','ascend','codex','challenge'];
 export const bbOpen=(k:string)=>{const u=BB_UNLOCKS.find(x=>x.k==k);return !!u&&(S.bigBangs||0)>=u.n};
 export const bbNext=()=>BB_UNLOCKS.find(u=>(S.bigBangs||0)<u.n)||null;
 /* ===== Universe rules (Big Bang 1): each new universe gets one rule with a plus and a minus ===== */
@@ -431,11 +431,29 @@ export const cxStats=()=>{const pages=LINEAGES.reduce((a,l)=>a+RULES.filter(r=>c
  const rows=LINEAGES.filter(l=>RULES.every(r=>cxGet(l.k,r.k))).length,cols=RULES.filter(r=>LINEAGES.every(l=>cxGet(l.k,r.k))).length;return {pages,rows,cols,all:LINEAGES.length*RULES.length}};
 let cxC:any=null,cxV=1;
 export const codexM=()=>{if(!codexOpen())return 1;if(cxC!==S.codex){cxC=S.codex;const c=cxStats();cxV=1+.01*c.pages+.05*(c.rows+c.cols)}return cxV};
+/* ===== Challenge universes (Big Bang 6): instead of a rule, take a hard universe. Reaching the next Big Bang clears it
+   and gives its Relic for good (kept through everything). Each challenge has only a minus. ===== */
+export const CHALS=[
+ {k:'notap',n:tr('No hands'),m:tr('Taps x0.1'),relic:'hand',rn:tr('Phantom hand'),rd:tr('Tap power x1.5'),col:'#ff8a9a'},
+ {k:'nolin',n:tr('Wild type'),m:tr('No lineage: lineage perks and levels do nothing'),relic:'wild',rn:tr('Wild heart'),rd:tr('Lineages earn twice the XP'),col:'#ffb86b'},
+ {k:'slowlab',n:tr('Lab blackout'),m:tr('Culture x0.5'),relic:'lantern',rn:tr('Lab lantern'),rd:tr('Culture x1.25'),col:'#7cf2c4'},
+ {k:'slowevo',n:tr('Frozen genome'),m:tr('Mutations 50% slower'),relic:'quick',rn:tr('Quick genome'),rd:tr('Mutations 10% faster'),col:'#c88bff'},
+ {k:'weak',n:tr('Thin echoes'),m:tr('DNA Echoes and Fossils x0.5'),relic:'deep',rn:tr('Deep echo'),rd:tr('DNA Echoes and Fossils x1.15'),col:'#e0c08a'}];
+export const chalOpen=()=>bbOpen('challenge');
+export const relic=(r:string)=>!!(S.relics||{})[r];
+export const chalLeft=()=>CHALS.filter(c=>!relic(c.relic));
+export function pickChal(k:string){const c=CHALS.find(x=>x.k==k);if(!chalOpen()||!needRule()||!c||relic(c.relic))return false;S.chal=k;S.rule='chal';S.ruleOffer=[];return true}
+export let chalDone:any=null;
+function chalClear(){chalDone=null;const c=CHALS.find(x=>x.k==S.chal);if(!c)return;S.relics=Object.assign({},S.relics);S.relics[c.relic]=1;chalDone=c}
+export const takeChalDone=()=>{const c=chalDone;chalDone=null;return c};
+/* Auto Mass extinction (comes with Big Bang 6): once this run has finished Cosmic mind and the Big Bang still needs Mass extinctions */
+export const autoMassOn=()=>chalOpen()&&!!S.autoMass;
+export const massWorth=()=>!!S.done10&&(S.massExt||0)<BANG_MASS&&fossilGain()>0;
 export const RULE_REROLL=5; /* Vials for each reroll after the free one */
 let inOff=false;
 export const ruleInc=(i:number)=>{const r=S.rule;if(!r)return 1;if(r=='cold'&&!inOff)return .5;if(r=='young')return i<5?3:.7;if(r=='labu')return .7;return 1};
 export const ruleTap=()=>S.rule=='gold'?.5:1;
-export const ruleCul=()=>S.rule=='labu'?3:S.rule=='fast'?.5:1;
+export const ruleCul=()=>(S.rule=='labu'?3:S.rule=='fast'?.5:1)*(S.chal=='slowlab'?.5:1)*(relic('lantern')?1.25:1);
 export function ruleDeal(rng=Math.random){const ks=RULES.map(r=>r.k).filter(k=>k!=S.rule);for(let i=ks.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ks[i],ks[j]]=[ks[j],ks[i]]}return ks.slice(0,3)}
 export const needRule=()=>bbOpen('rules')&&!S.rule&&Array.isArray(S.ruleOffer)&&S.ruleOffer.length>0;
 export function pickRule(k:string){if(!needRule()||!S.ruleOffer.includes(k))return false;S.rule=k;S.ruleOffer=[];const c=S.ach.rules||(S.ach.rules={});c[k]=(c[k]||0)+1;return true}
@@ -462,12 +480,12 @@ export const autoExtOn=()=>dmOn()&&!!S.autoExt;
 /* a Big Bang needs Cosmic mind done and this many Mass extinctions in this universe */
 export const BANG_MASS=2;
 export const bangReady=()=>!!S.done10&&(S.massExt||0)>=BANG_MASS;
-export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);S.ach.bb=(S.ach.bb||0)+1;
+export function bigBang(){const g=cptsGain();if(!g||!bangReady())return 0;histRun('bang',g);linGain(LIN_XP.bang);chalClear();S.ach.bb=(S.ach.bb||0)+1;
  const lk:any=Object.assign({},S.linKept);for(const l of LINEAGES)if(l.fos&&S.fshop[l.fos])lk[l.fos]=1;
- const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
+ const keep:any={dm:S.dm,dmSpent:S.dmSpent,dmLv:S.dmLv,autoExt:S.autoExt,linXP:S.linXP,linLast:S.linLast,linAuto:S.linAuto,codex:S.codex,relics:S.relics,autoMass:S.autoMass,linKept:lk,ruleFree:1,ruleOffer:ruleDeal(),hist:S.hist,consts:S.consts,cpts:S.cpts+g,cSpent:S.cSpent,bigBangs:S.bigBangs+1,seenLineage:S.seenLineage,seenPath:S.seenPath,seenAI:S.seenAI,lifeTaps:S.lifeTaps,lifeMuts:S.lifeMuts,lab:S.lab,ach:S.ach,x:S.x};
  S=fresh();Object.assign(S,keep);clearDish();startRun();return g}
 /* ===== Mass extinction (from era 7): resets Echoes too, gives Fossils ===== */
-export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(Math.floor(echoRaw())/4)*(1+S.done7+S.done8+S.done9)*(S.rule=='bones'?2:1)):0;
+export const fossilGain=()=>S.era>=7?Math.floor(Math.sqrt(Math.floor(echoRaw())/4)*(1+S.done7+S.done8+S.done9)*(S.rule=='bones'?2:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)):0;
 export const FOSSILS=[
  {k:'fLuck',n:tr('Ancient luck'),d:tr('Epic and Mythic cards twice as likely'),c:2},
  {k:'fSpeed',n:tr('Fast genes'),d:tr('Mutations come 25% faster'),c:3},
@@ -492,7 +510,7 @@ export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
 const echoRaw=()=>S.done3?(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()*symEcho()*X.geneEcho()):0;
-export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.5:1)*dmX('echo'));
+export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.5:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*dmX('echo'));
 export const TREE=[
  {k:'head',n:tr('Head start'),d:tr('Start every run with 4 cells'),c:2},
  {k:'skin',n:tr('Thick skin'),d:tr('Viruses never steal Biomass'),c:2},
@@ -525,13 +543,13 @@ export function addEchoes(n){S.echoes+=n}
 export function extinct(){const g=echoGain();histRun('ext',g);linGain(LIN_XP.ext);S.ach.ex=(S.ach.ex||0)+1;const keep:any={};for(const k of META)keep[k]=S[k];
  const run=(Date.now()-S.runStart)/1000;keep.bestRun=keep.bestRun?Math.min(keep.bestRun,run):run;keep.echoes+=g;keep.extinctions++;keep.runStart=Date.now();keep.lineage='';
  S=fresh();Object.assign(S,keep);const rs=keep.runStart;startRun();S.runStart=rs;return g}
-export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage&&!autoLineage();
+export const needLineage=()=>(S.extinctions>=1||S.massExt>=1||S.bigBangs>=1)&&!S.lineage&&S.chal!='nolin'&&!autoLineage();
 /* Big Bang 4: "Keep my lineage" picks the last one by itself after every reset */
 export function autoLineage(){if(!ascOpen()||!S.linAuto||!S.linLast||S.lineage)return false;const l=LINEAGES.find(x=>x.k==S.linLast);if(!l||!linOpen(l))return false;S.lineage=l.k;return true}
 export function pickLineage(k:string){S.lineage=k;S.linLast=k;S.seenLineage=1}
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:1)*dmX('evo')/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:1)*(S.chal=='slowevo'?.5:1)*(relic('quick')?1.1:1)*dmX('evo')/pace();
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
