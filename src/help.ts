@@ -68,7 +68,7 @@ export function breakdown(i){const s=S(),tot=C.INC[i]();const b=base(i);
  add('Lab',L.labM(),'Best strain, Mitochondria and Gas giant');
  add('Achievements & stars',C.achM(),'Each achievement +0.1% to 0.3%, each era star +2%');
  add('Shop, lineage, constants',C.deepM()*(C.lin('aqua')&&i<3?5:1),'Boosts from the shop, your lineage and the Big Bang');
- if(i==s.era-1)add('Golden boost',C.boost.x,'Golden cell, for a short time');
+ if(i==s.era-1)add('Timed boosts',C.boost.x,'Golden cell, rituals, cards and missions, each for a short time');
  const known=F.reduce((a,f)=>a*f[1],1);const other=b>0&&tot>0?tot/(b*known):1;
  if(other>1.001||other<.999)F.push(['Era links',other,i==0?'Movers, Coral reef, Mouth, Fire and more':`From ${ERA_NAME[i-1]} income and this era's projects`]);
  return `<h2>${H.RI(i)} ${cap(UNIT[i])}</h2><p>Why it's <b style="color:${ERA_COL[i]}">${fmt(tot)}/s</b></p>

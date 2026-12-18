@@ -91,7 +91,7 @@ export function grant(r:{t:string,n:number},mul=1){const n=r.n*mul,s=C.S;
  if(r.t=='inc')incSec(n*60);
  else if(r.t=='dna'){L().dna+=n;L().dnaTot+=n}
  else if(r.t=='cul'){const c=Math.max(60,Lb.cps()*n*60);L().cul+=c;L().culTot+=c}
- else if(r.t=='boost'){C.boost.x=2;C.boost.until=Math.max(C.boost.until,now())+n*60000}
+ else if(r.t=='boost')C.addBoost(2,n*60000)
  else if(r.t=='echo')C.addEchoes(n);
  return n}
 export function claim(i:number,mul=1){ensureDay();const a=x().m.list[i];if(!a||!ready(a))return null;a.got=1;bumpStreak();

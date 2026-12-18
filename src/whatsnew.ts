@@ -3,6 +3,7 @@
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.34.0',items:[['bolt','Boosts stack: the same one adds time, different ones add up (x3 + x2 = x5)'],['globe','Era tabs stay at the top while you scroll, and each tab remembers where you were'],['up','5 new Echo upgrades with many levels'],['skull','Red dot on the menu when going extinct would double your Echo bonus']]},
  {v:'0.33.1',items:[['lab','Petri Dish: no more 8 second wait between strains, Speed up works on every tap again'],['up','Dish upgrades now come in many small levels: always a cheap next step'],['auto','Magnetic stirrer and Auto pipette have more levels and build up gradually']]},
  {v:'0.33.0',items:[['target','The goal above Mutate no longer flickers when a prestige is ready'],['bolt','Tapping a golden cell, capsule or virus no longer also taps what is under it'],['lab','Petri Dish paced: a new strain at most every 8 seconds, upgrades last the whole run'],['up','Petri Dish and the drawer now show the same Lab income']]},
  {v:'0.32.0',items:[['auto','Auto-buy works again: it no longer freezes while saving for a reinvest'],['target','Pick how much auto-buy spends: 25, 50, 75 or 100%']]},

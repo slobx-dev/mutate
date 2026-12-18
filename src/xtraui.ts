@@ -146,7 +146,7 @@ export function init(h:any){H=h;
   else if(k=='rmexact'){N.askExact()}
   else if(k=='rmtest'){const ok=await N.test();H.msg(misHTML());if(ok)H.toast(`${H.ic('bell','#9ef0ff')}<div><b>Test sent</b><span>Press Home and wait 5 s. Clearing all recent apps can cancel it on some phones</span></div>`)}});
  setInterval(permAsk,20000);
- setInterval(()=>{X.rivalTick();dropTick();const d=dot(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
+ setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);
  /* quest pills on the main screen */
  const q=$('quest');if(q){q.addEventListener('pointerdown',(e:any)=>e.stopPropagation());q.addEventListener('click',(e:any)=>{if(!e.target.closest('button'))return;e.stopPropagation();ST.ev('missions_open',{from:'main'});show('mis',misHTML())})}
