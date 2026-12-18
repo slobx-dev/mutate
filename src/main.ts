@@ -3,6 +3,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
 import * as C from './core';
+import * as SC from './scene';
 import * as M from './monet';
 import * as LU from './labui';
 import * as F from './fx';
@@ -293,14 +294,30 @@ svg.innerHTML=`<defs><radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" 
 <radialGradient id="g10" cx="50%" cy="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e6dcff"/><stop offset="1" stop-color="#6b4fd8"/></radialGradient>
 <radialGradient id="kg" cx="40%" cy="35%"><stop offset="0" stop-color="#bff7e3"/><stop offset="1" stop-color="#2bb393"/></radialGradient>
 <filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs>
-<g id="motes"></g><g id="kids"></g><path id="halo" fill="#7cf2c4" opacity=".25" filter="url(#glow)"/><g id="clus"></g><g id="crit"></g><path id="body" fill="url(#cg)" stroke="#c9ffe9" stroke-width="2"/>
-<circle id="nuc" r="16" fill="#1d7f6c" opacity=".85"/><circle id="nuc2" r="6" fill="#0d5446"/><g id="face"></g>`;
+<g id="bgs"></g><g id="bg0"></g><g id="bg1"></g><g id="motes"></g><g id="bg2"></g><g id="kids"></g><g id="org"><path id="halo" fill="#7cf2c4" opacity=".25" filter="url(#glow)"/><g id="clus"></g><g id="crit"></g><path id="body" fill="url(#cg)" stroke="#c9ffe9" stroke-width="2"/>
+<circle id="nuc" r="16" fill="#1d7f6c" opacity=".85"/><circle id="nuc2" r="6" fill="#0d5446"/><g id="face"></g><g id="grow"></g></g>`;
 const motes=[...Array(26)].map(()=>({x:Math.random()*400-200,y:Math.random()*300-150,r:Math.random()*2+.6,v:Math.random()*.2+.05}));
 $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe" opacity=".35"/>`).join('');
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
+/* scenery: a still sky and three drifting layers per era, and the organism growing inside its era */
+let bgEra=0,gS=-1,gNow=0;const still=()=>PR.saver()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+function scenery(s,t){if(s.era!=bgEra){bgEra=s.era;const L=SC.layers(s.era);$('bgs').innerHTML=L[0];$('bg0').innerHTML=L[1];$('bg1').innerHTML=L[2];$('bg2').innerHTML=L[3];gS=-1}
+ for(let k=0;k<3;k++)$('bg'+k).setAttribute('transform',`translate(${still()?0:SC.driftX(t,k).toFixed(1)} 0)`);
+ gNow=SC.growth(s);gS=gS<0?gNow:gS+(gNow-gS)*.04;$('org').setAttribute('transform',`scale(${SC.growScale(gS).toFixed(3)})`)}
+/* extra parts that appear as the organism grows: a third of the way and two thirds of the way through the era */
+function growArt(s,t){const g=gNow;if(s.era>=6)return '';let o='';
+ if(s.era==1){if(g>=.33)o+=[0,1,2].map(k=>{const a=k*2.1+t*.3;return `<ellipse cx="${(Math.cos(a)*22).toFixed(1)}" cy="${(Math.sin(a)*16).toFixed(1)}" rx="7" ry="3.5" fill="#ffb86b" opacity=".8" transform="rotate(${(a*57).toFixed(0)} ${(Math.cos(a)*22).toFixed(1)} ${(Math.sin(a)*16).toFixed(1)})"/>`}).join('');
+  if(g>=.66)o+=[...Array(10)].map((_,k)=>{const a=k/10*6.283,r=48+Math.min(22,Math.log2(s.cells)*2.2),w=Math.sin(t*8+k)*6;return `<path d="M${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)} l${(Math.cos(a+.4)*(12+w)).toFixed(1)} ${(Math.sin(a+.4)*(12+w)).toFixed(1)}" stroke="#c9ffe9" stroke-width="2" stroke-linecap="round" opacity=".7"/>`}).join('')}
+ else if(s.era==2){if(g>=.5)o+=HEX.map((h,i)=>`<circle cx="${(h[0]*92).toFixed(1)}" cy="${(h[1]*84).toFixed(1)}" r="${(9+Math.sin(t*2+i)*1.5).toFixed(1)}" fill="url(#cg2)" opacity=".85"/>`).join('');
+  if(g>=.85)o+=`<circle r="120" fill="none" stroke="#ffd0ea" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 7" transform="rotate(${(t*8).toFixed(0)})"/>`}
+ else if(s.era<=4){const R0=(48+Math.min(14,Math.log2(1+lv(G3[1]))*2))*(s.era==4?.8:1);if(g>=.4)o+=[...Array(5)].map((_,k)=>{const x=-R0*1.1+k*R0*.45;return `<path d="M${x.toFixed(1)} ${(-R0*.74).toFixed(1)} l6 -14 l6 14Z" fill="${s.era==4?'#5f9a3a':'#e2541c'}" opacity=".9"/>`}).join('');
+  if(g>=.75)o+=`<circle r="${(96+Math.sin(t*3)*3).toFixed(1)}" fill="none" stroke="${s.era==4?'#e2ffd0':'#ffe0bf'}" stroke-opacity=".18" stroke-width="3"/>`}
+ else{const n=Math.floor(g*4);o+=[...Array(n)].map((_,k)=>{const x=[-110,110,-70,70][k],y=[40,40,70,70][k];return `<path d="M${x-14} ${y} L${x} ${y-20} L${x+14} ${y}Z" fill="#a8743a" stroke="#ffe0a0" stroke-width="1"/><rect x="${x-4}" y="${y-8}" width="8" height="8" fill="#3a2a10"/>`}).join('')}
+ return o}
 let lastF=0;
 function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFrame(frame);return}lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
+ scenery(s,t);
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -329,6 +346,7 @@ function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFram
   const k=s.era==2?.5:1,nx=Math.sin(t*.8)*6*k,ny=Math.cos(t*.6)*5*k;$('nuc').setAttribute('cx',nx);$('nuc').setAttribute('cy',ny);$('nuc2').setAttribute('cx',nx+3);$('nuc2').setAttribute('cy',ny-2);$('nuc').setAttribute('r',s.era==2?10:16);$('nuc2').setAttribute('r',6)}
  const nk=late?(s.era==9?0:0):e5?Math.min(6+Object.keys(s.tech).length*2+Math.floor(Math.log10(1+s.kno)),30):s.era==4?Math.min(8+s.biome*6+Math.floor(Math.log10(1+s.pop)),48):e3?Math.min(Math.floor(Math.log2(1+s.preds)*4)+6,24):Math.min(s.cells-1,48);while(kids.length<nk){const a=Math.random()*6.28;kids.push({a,d:base+30+Math.random()*90,s:(Math.random()-.5)*.25,sz:e5?5:s.era==4?5+Math.random()*4:e3?3+Math.random()*4:8+Math.random()*8,ph:Math.random()*9})}
  kids.length=nk;$('kids').innerHTML=kids.map(k=>{k.a+=k.s*.016;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join('');
+ $('grow').innerHTML=growArt(s,t);
  motes.forEach((m,i)=>{m.y-=m.v;if(m.y<-150){m.y=150;m.x=Math.random()*400-200}const e=$('mo'+i);e.setAttribute('cx',m.x+Math.sin(t+i)*3);e.setAttribute('cy',m.y)});
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
