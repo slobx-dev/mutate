@@ -20,7 +20,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.28.0';
+export const VER='0.29.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
