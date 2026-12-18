@@ -740,3 +740,6 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 #gold,#virus,#pred{z-index:6}
 .sortbtn{display:flex;align-items:center;gap:6px;margin:0;padding:6px 14px;border-radius:12px;background:#0e4d55;border:2px solid #2c8f96;color:#cfeff3;font:400 15px 'Lilita One',Nunito,sans-serif}.sortbtn svg.i{width:16px;height:16px;position:static}.sortbtn:active{transform:scale(.96)}
 .sortrow{display:flex;gap:8px;justify-content:flex-end;margin:0 0 8px}
+.mhelp{margin-top:6px;font-size:12px;line-height:1.35;color:#cfe;background:rgba(255,255,255,.07);border-radius:8px;padding:6px 8px}
+.qm{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;font-size:10px;border-radius:50%;background:rgba(255,255,255,.15);color:#9ef0ff;vertical-align:middle}
+.mbody,.wh{cursor:pointer}

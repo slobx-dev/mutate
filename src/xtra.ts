@@ -26,14 +26,14 @@ export const KINDS:Kind[]=[
  {k:'tap',n:'Tap',icon:'target',g:[100,300,700],cur:()=>C.S.lifeTaps,ok:()=>true},
  {k:'mut',n:'Pick mutations',icon:'dna',g:[2,5,10],cur:()=>C.S.lifeMuts,ok:()=>true},
  {k:'gold',n:'Catch golden cells',icon:'star',g:[1,2,4],cur:()=>C.S.ach.gold||0,ok:()=>true},
- {k:'vir',n:'Pop viruses',icon:'shield',g:[2,5,10],cur:()=>C.S.ach.viruses||0,ok:()=>C.S.ach.maxEra>=2},
+ {k:'vir',n:'Pop viruses',icon:'shield',g:[2,5,10],cur:()=>C.S.ach.viruses||0,ok:()=>C.S.era==2&&!C.S.done2},
  {k:'merge',n:'Merge strains',icon:'lab',g:[5,12,25],cur:()=>L().merges||0,ok:()=>!!L().on},
  {k:'dna',n:'Earn DNA',icon:'dna',g:[3,10,25],cur:()=>L().dnaTot||0,ok:()=>!!L().on},
  {k:'play',n:'Play minutes',icon:'clock',g:[5,12,25],cur:()=>x().st.play/60,ok:()=>true},
  {k:'ad',n:'Watch ads',icon:'play',g:[1,2,3],cur:()=>x().c.ads||0,ok:()=>true},
  {k:'pr',n:'Prestige',icon:'up',g:[1,1,2],cur:()=>C.S.ach.pr||0,ok:()=>C.S.ach.maxEra>=2},
  {k:'crit',n:'Land crits',icon:'bolt',g:[8,20,45],cur:()=>C.S.ach.crits||0,ok:()=>true},
- {k:'pred',n:'Beat predators',icon:'skull',g:[1,2,4],cur:()=>C.S.ach.preds||0,ok:()=>C.S.ach.maxEra>=3},
+ {k:'pred',n:'Beat predators',icon:'skull',g:[1,2,4],cur:()=>C.S.ach.preds||0,ok:()=>C.S.era==3&&!C.S.done3},
  {k:'drop',n:'Find creature cards',icon:'star',g:[1,2,4],cur:()=>x().st.drops||0,ok:()=>C.S.lifeMuts>0},
  {k:'era',n:'Reach a new era',icon:'globe',g:[1,1,1],cur:()=>C.S.ach.maxEra,ok:()=>C.S.ach.maxEra<10}];
 const scaled=new Set(['tap','merge','dna','crit']);
@@ -47,7 +47,21 @@ function mkReward(d:number,rng:()=>number){let t=REW[d][Math.floor(rng()*REW[d].
  const sc=scale();
  const n=t=='inc'?INCMIN[d]:t=='dna'?Math.round([2,5,12][d]*sc):t=='cul'?[3,8,16][d]:t=='boost'?[5,10,15][d]:1;
  return {t,n}}
-export function ensureDay(){const m=x().m,k=dkey();
+/* short explanations, shown when a mission is tapped */
+export const HELP:Record<string,string>={tap:'Tap the big cell in the middle.',mut:'Pick a mutation when the evolution bar fills.',gold:'Tap the golden cells that float across the screen.',
+ vir:'Viruses are the red spiky things in the Colony era (era 2). Tap one several times to pop it before it steals your Biomass.',
+ pred:'Predators are the purple fish in the Creature era (era 3). Tap one several times to eat it before it escapes.',
+ merge:'Drag two equal strains onto each other in the Lab dish.',dna:'DNA drops from high-level strains in the Lab.',play:'Keep the game open and play.',ad:'Watch a reward video (optional).',
+ pr:'Evolve or reset an era (Bloom, Extinction or Big Bang).',crit:'Tap for a critical hit (a bigger number pops up).',drop:'Creature cards drop when you pick mutations.',era:'Evolve into the next era.'};
+const swapBad=()=>{const m=x().m;let ch=false;if(m.day!=dkey())return false;
+ const used=new Set<string>(m.list.map((a:Mis)=>a.k)),rng=seeded(hash(m.day+'swap'+(C.S.ach.maxEra|0)+m.list.length));
+ m.list.forEach((a:Mis,i:number)=>{const kd=kind(a.k);if(a.got||(kd&&kd.ok())||(kd&&ready(a)))return;
+  const d=a.d,pool=KINDS.filter(k=>k.ok()&&!used.has(k.k)&&(k.k!='era'||d==2)&&(k.k!='pr'||d>0));if(!pool.length)return;
+  const nk=pool[Math.floor(rng()*pool.length)];used.add(nk.k);
+  let goal=nk.g[d];if(scaled.has(nk.k))goal=Math.max(1,Math.round(goal*scale()));
+  m.list[i]={k:nk.k,d,goal,base:nk.cur(),got:0,r:a.r};ch=true});return ch};
+export function ensureDay(){const a=ensureDay0(),b=swapBad();return a||b}
+function ensureDay0(){const m=x().m,k=dkey();
  if(m.day==k&&m.list.length>=DAILY_N)return false;
  if(m.day==k&&m.list.length>=3){ /* saved earlier today with fewer missions: keep them and add the rest */
   const rng=seeded(hash(k+'+'+m.list.length+(C.S.ach.maxEra|0))),used=new Set<string>(m.list.map((a:Mis)=>a.k));
@@ -98,7 +112,8 @@ const WTIER=[3,6,10];
 export type WC={k:string,goals:number[],cur:number,got:number};
 export const WEEKLY_N=6;
 export function ensureWeek(){const w=x().wc,wk=week();if(w.wk!=wk||!w.list)w.list=[];w.wk=wk;
- w.list=w.list.filter((a:any)=>kind(a.k));if(w.list.length>=WEEKLY_N)return false;
+ w.list=w.list.filter((a:any)=>{const kd=kind(a.k);return kd&&(kd.ok()||a.got>0||kd.cur()>a.base)}); /* drop mechanics you can no longer play (viruses after era 2) unless already started */
+ if(w.list.length>=WEEKLY_N)return false;
  const rng=seeded(hash('wk'+wk)),pool=KINDS.filter(a=>WKINDS.includes(a.k)&&a.ok());
  const order:any[]=[];while(pool.length)order.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
  for(const kd of order){if(w.list.length>=WEEKLY_N)break;if(!w.list.some((a:any)=>a.k==kd.k))w.list.push({k:kd.k,base:kd.cur(),got:0})}
