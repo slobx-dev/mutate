@@ -868,3 +868,6 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .psets{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
 .psets>div{display:flex;align-items:center;gap:6px}
 .psets>div span{flex:1;text-align:left;font-size:13px;opacity:.85}
+
+/* Lab ascension (Big Bang 8) */
+.lasc{margin:14px 0 6px}.lasc .bar{margin:4px 2px}

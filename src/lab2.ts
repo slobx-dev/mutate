@@ -4,7 +4,7 @@
 // Panspermia: launch seed pods to planets.
 // No DOM here. Used by the app (labui.ts), core.ts (the boosts) and the pacing bot.
 import {t as tr,T as Tr} from './i18n';
-import {S,PACE} from './core';
+import {S,PACE,bbOpen} from './core';
 
 const L=()=>S.lab;
 const pct=v=>'+'+(+(v*100).toFixed(1))+'%';
@@ -46,7 +46,7 @@ export const SEQ=[
 export const GEN={p0:.25,pg:3.5,c0:5,cg:4.5,lg:1.13,boost:25,glowEvery:40,glowStay:15,glowSec:60};
 export const genLv=k=>(L().gen.lv[k])||0;
 export const sqLv=i=>(L().gen.sq&&L().gen.sq[i])||0;
-export const sqProd=(i,l=sqLv(i))=>l?GEN.p0*GEN.pg**i*l*2**mileN(l)*panGene()*geneMast()/PACE.k:0;
+export const sqProd=(i,l=sqLv(i))=>l?GEN.p0*GEN.pg**i*l*2**mileN(l)*panGene()*geneMast()*sM('gen')/PACE.k:0;
 export const sqCost=(i,n=1)=>{const b=GEN.c0*GEN.cg**i*GEN.lg**sqLv(i);return b*(GEN.lg**n-1)/(GEN.lg-1)};
 export const sqMax=i=>{const C0=L().gen.cod||0;let n=0;while(n<500&&sqCost(i,n+1)<=C0)n++;return n};
 export const codPs=()=>SEQ.reduce((a,_,i)=>a+sqProd(i),0);
@@ -60,15 +60,15 @@ function genTick(dt,rng){const G=L().gen;if(!G.on)return;if(!G.sq){G.sq={0:1};G.
  const v=codPs()*dt;G.cod=(G.cod||0)+v;G.codTot=(G.codTot||0)+v;
  if(G.gt>0){G.gt-=dt;if(G.gt<=0){G.glow=-1;G.gt=0}}else{G.gc=(G.gc||0)+dt;if(G.gc>=GEN.glowEvery){G.gc=0;const on=SEQ.map((_,i)=>i).filter(i=>sqLv(i));if(on.length){G.glow=on[Math.floor(rng()*on.length)];G.gt=GEN.glowStay}}}}
 /* boosts */
-export const geneTap=()=>1+.04*genLv('grip');
-export const geneGold=()=>1+.06*genLv('luck');
-export const geneSleep=()=>.03*genLv('sleep');
-export const geneCrit=()=>.1*genLv('spark');
-export const genePts=()=>1+.01*genLv('memo');
-export const geneCul=()=>1+.06*genLv('cult');
-export const geneDrip=()=>1+.04*genLv('drip');
-export const geneEcho=()=>1+.02*genLv('echo');
-export const geneTime=()=>1+.03*genLv('time');
+export const geneTap=()=>1+.04*genLv('grip')*sM('gen');
+export const geneGold=()=>1+.06*genLv('luck')*sM('gen');
+export const geneSleep=()=>.03*genLv('sleep')*sM('gen');
+export const geneCrit=()=>.1*genLv('spark')*sM('gen');
+export const genePts=()=>1+.01*genLv('memo')*sM('gen');
+export const geneCul=()=>1+.06*genLv('cult')*sM('gen');
+export const geneDrip=()=>1+.04*genLv('drip')*sM('gen');
+export const geneEcho=()=>1+.02*genLv('echo')*sM('gen');
+export const geneTime=()=>1+.03*genLv('time')*sM('gen');
 
 /* ================= Amber Dig (Excavation): drills chew through rock layers by themselves; tap the rock to help ================= */
 /* fossil specimens: every broken layer gives a bone; 3 bones complete the specimen and level it up */
@@ -85,7 +85,7 @@ export const DRILLS=[
 export const AMB={hp0:25,hpG:1.2,rw0:4,rwG:1.16,lg:1.15,tapK:.3,bones:3};
 export const specLv=k=>L().amb.spec[k]||0;
 export const drLv=k=>(L().amb.dr&&L().amb.dr[k])||0;
-export const drDps=(d,l=drLv(d.k))=>l?d.dps*l*2**mileN(l)/PACE.k:0;
+export const drDps=(d,l=drLv(d.k))=>l?d.dps*l*2**mileN(l)*sM('amb')/PACE.k:0;
 /* depth bonus: every 25 layers you have dug, all drills hit 25% harder */
 export const depthM=(l=L().amb.layer||1)=>1+.25*Math.floor((l-1)/25);
 export const dps=()=>DRILLS.reduce((a,d)=>a+drDps(d),0)*panPick()*depthM();
@@ -114,12 +114,12 @@ export function tapRock(rng=Math.random){const A=L().amb;if(!A.on)return null;A.
 export const takeBroke=()=>{const a=broke;broke=[];return a};
 function ambTick(dt,rng){const A=L().amb;if(!A.on)return;ambInit(rng);const d=dps()*dt;if(d>0)hitRock(d,rng)}
 /* boosts */
-export const ambBiome=()=>.93**specLv('trilo');
-export const ambHide=()=>1+.5*specLv('ammo');
-export const ambGold=()=>1+.5*specLv('fly');
-export const ambCrit=()=>.005*specLv('saber');
-export const ambAuto=()=>.25*specLv('mammoth');
-export const ambLuck=()=>1+.05*specLv('dodo');
+export const ambBiome=()=>.93**(specLv('trilo')*sM('amb'));
+export const ambHide=()=>1+.5*specLv('ammo')*sM('amb');
+export const ambGold=()=>1+.5*specLv('fly')*sM('amb');
+export const ambCrit=()=>.005*specLv('saber')*sM('amb');
+export const ambAuto=()=>.25*specLv('mammoth')*sM('amb');
+export const ambLuck=()=>1+.05*specLv('dodo')*sM('amb');
 
 /* ================= Mutagen Chamber (Vats): each vat brews a batch on a timer; level up for bigger batches, steps make it faster ================= */
 export const VATS=[
@@ -137,7 +137,7 @@ export const serCost=s=>Math.ceil(s.c*4*(s.g+1.3)**serLv(s.k));
 export function buySerum(k){const M=L().mut,s=SERUM.find(x=>x.k==k);if(!s||!M.on||serLv(k)>=s.max)return false;const c=serCost(s);if(M.mg<c)return false;M.mg-=c;M.ser[k]=serLv(k)+1;return true}
 export const vatLv=k=>(L().mut.vat&&L().mut.vat[k])||0;
 export const vatTime=(v,l=vatLv(v.k))=>v.t*PACE.k/2**mileN(l)/(1+.1*serLv('stab'));
-export const vatYield=(v,l=vatLv(v.k))=>v.y*l*(1+.25*serLv('yield'))*panMut();
+export const vatYield=(v,l=vatLv(v.k))=>v.y*l*(1+.25*serLv('yield'))*panMut()*sM('mut');
 export const vatPs=()=>VATS.reduce((a,v)=>a+(vatLv(v.k)?vatYield(v)/vatTime(v):0),0);
 export const vatCost=(v,n=1)=>{const b=v.c*MUT.lg**vatLv(v.k);return b*(MUT.lg**n-1)/(MUT.lg-1)};
 export const vatOpen=i=>i==0||vatLv(VATS[i-1].k)>0;
@@ -152,9 +152,9 @@ function mutTick(dt,rng){const M=L().mut;if(!M.on)return;if(!M.vat){M.vat={v1:1}
  for(const v of VATS){if(!vatLv(v.k))continue;const T=vatTime(v);M.vt[v.k]=(M.vt[v.k]||0)+dt;let n=0;while(M.vt[v.k]>=T&&n++<1e4){M.vt[v.k]-=T;pour(v,rng)}}}
 export const takeBatches=()=>{const a=batches;batches=[];return a};
 /* boosts */
-export const serEvo=()=>1+.03*serLv('cat');
-export const serLuck=()=>1+.05*serLv('glow');
-export const serAuto=()=>1+.1*serLv('over');
+export const serEvo=()=>1+.03*serLv('cat')*sM('mut');
+export const serLuck=()=>1+.05*serLv('glow')*sM('mut');
+export const serAuto=()=>1+.1*serLv('over')*sM('mut');
 
 /* ================= Panspermia: launch seed pods with Culture, wait for them to land, grow planets ================= */
 export const PLANETS=[
@@ -201,7 +201,36 @@ export const panEcho=()=>1+.05*plLv('nebula');
 export const panGene=()=>1+.05*plLv('ring');
 
 function autoLaunch(){const P=L().pan;if(!P.on||!P.auto||!P.autoOn)return;for(let n=0;n<5;n++){if(P.pods.filter(p=>!p.c).length>=bays())return;const pl=PLANETS.filter(p=>plLv(p.k)<p.max).sort((a,b)=>plLv(a.k)-plLv(b.k)||a.t-b.t)[0];if(!pl||!launchPod(pl.k))return}}
-export function lab2Tick(dt,rng=Math.random){const l=L();if(!l.on)return;lab2Unlocks();genTick(dt,rng);ambTick(dt,rng);mutTick(dt,rng);panTick(dt,rng);autoLaunch()}
+export function lab2Tick(dt,rng=Math.random){const l=L();if(!l.on)return;lab2Unlocks();genTick(dt,rng);ambTick(dt,rng);mutTick(dt,rng);panTick(dt,rng);autoLaunch();ascAuto(dt)}
+
+/* ===== Lab ascension (Big Bang 8): reset a producer room's levels for a Star.
+   Each Star adds +25% to that room's output and to every bonus it gives (added, endless).
+   The next Star needs about 20% more total levels. Rooms with a Star can buy their own levels. ===== */
+export const ASC_ROOMS=[{k:'gen',n:tr('Genome'),base:600},{k:'amb',n:tr('Amber Dig'),base:150},{k:'mut',n:tr('Mutagen'),base:200}];
+export const LASC={g:1.2,per:.25,autoSec:1,autoN:25,keep:.5}; // keep: auto-buy spends at most half the balance per level, so genes and serums can still be bought
+const la=()=>L().asc||(L().asc={});
+export const stars=(k:string)=>(la()[k]&&la()[k].st)||0;
+export function sM(k:string){return 1+LASC.per*stars(k)}
+export const starsAll=()=>ASC_ROOMS.reduce((a,r)=>a+stars(r.k),0);
+export const roomLv=(k:string)=>k=='gen'?SEQ.reduce((a,_,i)=>a+sqLv(i),0):k=='amb'?DRILLS.reduce((a,d)=>a+drLv(d.k),0):VATS.reduce((a,v)=>a+vatLv(v.k),0);
+export const ascNeed=(k:string)=>{const r=ASC_ROOMS.find(x=>x.k==k)!;return Math.ceil(r.base*LASC.g**stars(k))};
+export const labAscOpen=()=>bbOpen('labasc');
+export const canAscend=(k:string)=>labAscOpen()&&!!(L()[k]&&L()[k].on)&&roomLv(k)>=ascNeed(k);
+export function ascendRoom(k:string){if(!canAscend(k))return false;const a=la();a[k]=Object.assign({},a[k],{st:stars(k)+1,auto:a[k]?.auto??1});
+ if(k=='gen'){const G=L().gen;for(const i in G.sq)if(G.sq[i])G.sq[i]=1;G.cod=0}
+ if(k=='amb'){const A=L().amb;for(const d in A.dr)if(A.dr[d])A.dr[d]=1;A.amber=0}
+ if(k=='mut'){const M=L().mut;for(const v in M.vat)if(M.vat[v])M.vat[v]=1;M.mg=0;M.vt={}}
+ return true}
+export const ascAutoOn=(k:string)=>stars(k)>0&&!!(la()[k]&&la()[k].auto);
+export function ascAutoToggle(k:string){if(!stars(k))return false;const a=la();a[k]=Object.assign({},a[k],{auto:a[k].auto?0:1});return true}
+let ascT=0;
+/* buys the cheapest level that costs at most half the balance, a few at a time, in rooms that have a Star and auto on */
+function ascAuto(dt:number){ascT+=dt;if(ascT<LASC.autoSec)return;ascT=0;
+ for(let n=0;n<LASC.autoN;n++){let best:any=null;
+  if(ascAutoOn('gen')&&L().gen.on)SEQ.forEach((_,i)=>{if(sqLv(i)){const c=sqCost(i);if(c<=(L().gen.cod||0)*LASC.keep&&(!best||c/(L().gen.cod||1)<best.r))best={r:c/(L().gen.cod||1),f:()=>levelSeq(i)}}});
+  if(ascAutoOn('amb')&&L().amb.on)DRILLS.forEach((d,i)=>{if(drOpen(i)){const c=drCost(d);if(c<=L().amb.amber*LASC.keep&&(!best||c/(L().amb.amber||1)<best.r))best={r:c/(L().amb.amber||1),f:()=>buyDrill(d.k)}}});
+  if(ascAutoOn('mut')&&L().mut.on)VATS.forEach((v,i)=>{if(vatOpen(i)){const c=vatCost(v);if(c<=L().mut.mg*LASC.keep&&(!best||c/(L().mut.mg||1)<best.r))best={r:c/(L().mut.mg||1),f:()=>buyVat(v.k)}}});
+  if(!best||!best.f())break}}
 /* something worth a look in rooms 3 to 6 */
 export const alert2=k=>{const l=L();if(k=='genome')return !!l.gen.on&&((l.gen.gt>0)||GENES.some(g=>genLv(g.k)<g.max&&(l.gen.cod||0)>=geneCost(g))||SEQ.some((s,i)=>!sqLv(i)&&(i==0||sqLv(i-1))&&l.dna>=s.dna));
  if(k=='amber')return !!l.amb.on&&DRILLS.some((d,i)=>drOpen(i)&&l.amb.amber>=drCost(d));if(k=='mutagen')return !!l.mut.on&&SERUM.some(s=>serLv(s.k)<s.max&&l.mut.mg>=serCost(s));
