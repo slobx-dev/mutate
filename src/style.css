@@ -732,3 +732,4 @@ body.cov #stage *,body.cov .stage *{animation-play-state:paused!important}
 .whead{display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800}.whead em{font-style:normal;opacity:.75;font-size:13px;display:flex;align-items:center;gap:4px;margin-left:auto}
 .wk .wh button{margin-left:auto}.wk .wh button+button{margin-left:0}
 .wk{margin:5px 0}.xmlist{max-height:none}
+.mtabs{display:flex;gap:8px;margin:8px 0}.mtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px;border-radius:12px;border:1px solid var(--line);background:#0003;color:#e8fff6;font-family:'Lilita One',Nunito,sans-serif;font-size:16px;position:relative}.mtabs button.on{background:#0a5a55;border-color:#7cf2c4}.mtabs button svg.i{width:18px;height:18px}.mtabs .xdot{position:absolute;top:4px;right:8px}
