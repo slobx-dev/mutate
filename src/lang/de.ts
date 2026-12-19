@@ -2285,4 +2285,5 @@ export const DE:Record<string,string>={
  "Spending Vials now shows what you got: a message on top, the Vial count running down and the x2 timer in the shop":"Beim Ausgeben von Phiolen siehst du jetzt, was du bekommst: eine Meldung oben, den sinkenden Phiolen-Zähler und den x2-Timer im Shop",
  "Tutorials wait for the right screen and point at the right button":"Anleitungen warten auf den richtigen Bildschirm und zeigen auf den richtigen Knopf",
  "Fixed: buttons no longer flash dark when you upgrade, and the Best buy tag and Auto-buy row fit on small phones":"Behoben: Knöpfe blinken beim Verbessern nicht mehr dunkel, und das Bester-Kauf-Schild und die Auto-Kauf-Zeile passen auf kleine Handys",
+ "The creature in the middle keeps its grown look after you spend, Sporulate or switch era tabs":"Das Wesen in der Mitte behält sein gewachsenes Aussehen, wenn du ausgibst, sporulierst oder den Ära-Tab wechselst",
 };

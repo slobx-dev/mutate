@@ -796,7 +796,7 @@ body.cb #menuBtn.dot::after,body.cb .btn.rdot::after{background:#ffb000;box-shad
 body.cb .room .rdot{background:#ffb000}
 /* best next buy: one calm tag per era */
 /* best buy: a tag on the card's top edge, one line, so it never pushes the title or text down */
-.item.best{position:relative}
+.item{position:relative}
 .item.best h3::after{content:var(--best,'Best buy');position:absolute;top:-9px;left:66px;white-space:nowrap;padding:1px 8px;border-radius:99px;background:#0b4a50;border:1px solid var(--cell);color:var(--cell);font:700 11px/15px Nunito,sans-serif;letter-spacing:0}
 /* calm notifications: era tab dot, and no looping pulse or wiggle on the Lab, room and mission dots */
 .tabs button{position:relative}

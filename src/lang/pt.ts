@@ -2285,4 +2285,5 @@ export const PT:Record<string,string>={
  "Spending Vials now shows what you got: a message on top, the Vial count running down and the x2 timer in the shop":"Gastar frascos agora mostra o que você ganhou: uma mensagem no topo, o contador de frascos descendo e o timer x2 na loja",
  "Tutorials wait for the right screen and point at the right button":"Os tutoriais esperam a tela certa e apontam o botão certo",
  "Fixed: buttons no longer flash dark when you upgrade, and the Best buy tag and Auto-buy row fit on small phones":"Corrigido: os botões não piscam mais escuro ao melhorar, e a etiqueta Melhor compra e a linha Compra automática cabem em celulares pequenos",
+ "The creature in the middle keeps its grown look after you spend, Sporulate or switch era tabs":"A criatura no centro mantém a aparência crescida quando você gasta, esporula ou troca a aba de era",
 };
