@@ -54,7 +54,8 @@ export function openDrawer(){const d=$('drawer');d.innerHTML=drawerHTML();d.clas
 export function closeDrawer(){const d=$('drawer');d.classList.remove('in');setTimeout(()=>d.classList.remove('on'),220)}
 
 /* rooms */
-export function openRoom(k){open=k;sel=-1;rKey='';closeDrawer();$('room').classList.add('on');$('room').scrollTop=0;renderRoom()}
+let loopOn=false,startLoop=()=>{};
+export function openRoom(k){open=k;startLoop();sel=-1;rKey='';closeDrawer();$('room').classList.add('on');$('room').scrollTop=0;renderRoom()}
 function closeRoom(back=true){open='';$('room').classList.remove('on');if(back)openDrawer()}
 const amLbl=()=>C.S.lab.amOff==1?tr('Auto merge off'):tr('Auto merge on');
 function petriHTML(){const l=lab();return `<div class="pstat"><div>${CUL}<b id="p_cps"></b><span>/s</span></div><div><span class="pbest" id="p_best"></span><span id="p_bestt">${Tr`Best strain`}</span></div></div>
@@ -177,8 +178,9 @@ export function init(h){H=h;L2.init(h);
   updRoom();if(pp){popSlot(pp[0],pp[1]);pp=null}if(jp){jackpot(jp[0],jp[1]);jp=null}});
  addEventListener('pointercancel',()=>{if(!drag)return;drag.g?.remove();drag.el.classList.remove('lift');drag.over?.classList.remove('over','bad');drag=null});
  /* smooth drip bar: the game ticks 10 times a second, so draw in between */
- let lastDt=-1,t0=0;const frame=()=>{requestAnimationFrame(frame);if(open&&open!='petri'&&open!='micro'){L2.frame(open,performance.now());return}if(open!='petri')return;const bar=$('p_bar');if(!bar)return;const l=lab();const now=performance.now();
-  if(l.dt!==lastDt){lastDt=l.dt;t0=now}const v=L.full()?L.LAB.drip:Math.min(L.LAB.drip,l.dt+(now-t0)/1000*L.dripRate());bar.style.width=(v/L.LAB.drip*100).toFixed(2)+'%'};requestAnimationFrame(frame);
+ /* the loop only runs while a Lab room is open; openRoom starts it again */
+ let lastDt=-1,t0=0;const frame=()=>{if(!open){loopOn=false;return}requestAnimationFrame(frame);if(open!='petri'&&open!='micro'){L2.frame(open,performance.now());return}if(open!='petri')return;const bar=$('p_bar');if(!bar)return;const l=lab();const now=performance.now();
+  if(l.dt!==lastDt){lastDt=l.dt;t0=now}const v=L.full()?L.LAB.drip:Math.min(L.LAB.drip,l.dt+(now-t0)/1000*L.dripRate());bar.style.width=(v/L.LAB.drip*100).toFixed(2)+'%'};startLoop=()=>{if(!loopOn){loopOn=true;requestAnimationFrame(frame)}};startLoop();
  /* swipe left from the right edge of the stage opens the drawer */
  let sx=-1,sy0=0;const st=$('stage');
  st.addEventListener('touchstart',(e:TouchEvent)=>{const b=st.getBoundingClientRect(),x=e.touches[0].clientX;sx=lab().on&&x>b.right-32?x:-1;sy0=e.touches[0].clientY},{passive:true});

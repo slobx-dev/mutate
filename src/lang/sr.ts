@@ -2351,4 +2351,5 @@ export const SR:Record<string,string>={
  "More ways to spend Vials: finish the Mutate timer, 2 hours of Lab output, swap a mission, event points, call a rival and two new skins":"Više načina da potrošiš bočice: završi tajmer mutacije, 2 sata rada laboratorije, zameni misiju, poeni događaja, pozovi rivala i dva nova izgleda",
  "Mutation cards: 8 new cards, and Quick learner now speeds up every mutation of the run":"Karte mutacija: 8 novih karata, a Brzo uči sada ubrzava svaku mutaciju u partiji",
  "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Ikonice valuta na zelenim dugmićima, kao DNK i Kultura, sada su tamne i lako se vide",
+ "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Manje troši bateriju: igra manje crta dok ne dodiruješ ekran, a laboratorija prestaje da crta kad je zatvorena",
 };
