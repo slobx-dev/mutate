@@ -411,7 +411,7 @@ export const DE:Record<string,string>={
  "arrives by itself once it is paid.":"kommt von selbst, sobald bezahlt ist.",
  "Purchase not finished":"Kauf nicht abgeschlossen",
  "{0} Purchase arrived":"{0} Kauf angekommen",
- "{0} item{1} from Google Play {2} now in your game.":"{0} Artikel von Google Play {2} jetzt in deinem Spiel.",
+ "{0} item{1} from Google Play {2} now in your game.":"{0} Artikel von Google Play sind jetzt in deinem Spiel.",
  "Open shop":"Shop öffnen",
  "Purchase arrived!":"Kauf angekommen!",
  "{0} Supply capsule":"{0} Versorgungskapsel",
@@ -2354,4 +2354,8 @@ export const DE:Record<string,string>={
  "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Schont den Akku: Das Spiel zeichnet weniger, solange du den Bildschirm nicht berührst, und das Labor zeichnet nicht mehr, wenn es geschlossen ist",
  "The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card":"Die Upgrade-Liste bleibt stehen, wenn du etwas kaufst, und das Bester-Kauf-Schild sitzt in seiner Karte",
  "Buying no longer moves the upgrade list, the best buy shows as a gold ring and star, and every card keeps its stats on one line":"Kaufen verschiebt die Upgrade-Liste nicht mehr, der beste Kauf hat einen goldenen Ring und Stern, und jede Karte zeigt ihre Werte in einer Zeile",
+ "1 tap = {0}s of income · {1}% crit x{2}":"1 Tipp = {0}s Einkommen · {1}% Krit x{2}",
+ "Ad":"Werbung",
+ "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"Das Spiel spricht jetzt auch Japanisch, Koreanisch, traditionelles Chinesisch und Türkisch",
+ "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"Upgrade-Karten zeigen die nächste x2-Stufe neben dem Fortschrittsbalken, damit jede Zahl auch auf kleine Handys passt",
 };

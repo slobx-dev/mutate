@@ -2354,4 +2354,8 @@ export const SR:Record<string,string>={
  "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Manje troši bateriju: igra manje crta dok ne dodiruješ ekran, a laboratorija prestaje da crta kad je zatvorena",
  "The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card":"Lista unapređenja ostaje na mestu kad nešto kupiš, a oznaka Najbolja kupovina stoji unutar svoje kartice",
  "Buying no longer moves the upgrade list, the best buy shows as a gold ring and star, and every card keeps its stats on one line":"Kupovina više ne pomera listu unapređenja, najbolja kupovina ima zlatni okvir i zvezdicu, a svaka kartica drži podatke u jednom redu",
+ "1 tap = {0}s of income · {1}% crit x{2}":"1 dodir = {0}s prihoda · {1}% krit x{2}",
+ "Ad":"Reklama",
+ "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"Igra sada govori i japanski, korejski, tradicionalni kineski i turski",
+ "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"Kartice nadogradnji prikazuju sledeći x2 nivo pored trake napretka, pa svaki broj staje i na male telefone",
 };

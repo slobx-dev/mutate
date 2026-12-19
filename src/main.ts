@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.52.2';
+export const VER='0.53.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -126,7 +126,7 @@ const EPI=[`<circle r="4" fill="#7cf2c4"/>${[0,1,2,3,4,5].map(a=>`<circle cx="${
 
 /* shop */
 function rowsHTML(list,era){return list.map((g,i)=>{const u=C.unlockedFor(list,i);return `<div class="item ${u?'':'locked'}"><div class="ic">${icon(i,era)}</div>
- <div><h3 class="${tr(g.n).length>15?'long':''}">${u?tr(g.n):ic('lock')} <span class="lv" id="l_${g.id}"></span></h3><p id="p_${g.id}">${u?tr(g.d):''}</p><div class="ms"><i id="m_${g.id}"></i></div></div>
+ <div><h3 class="${tr(g.n).length>15?'long':''}">${u?tr(g.n):ic('lock')} <span class="lv" id="l_${g.id}"></span></h3><p id="p_${g.id}">${u?tr(g.d):''}</p><div class="msr"><div class="ms"><i id="m_${g.id}"></i></div><b id="x_${g.id}"></b></div></div>
  <button class="buy" id="b_${g.id}" data-g="${ALL.indexOf(g)}"></button></div>`}).join('')}
 const goalRow=(id,title,desc,col)=>`<div class="item goal"><div class="ic"><svg width="34" height="34" viewBox="-17 -17 34 34"><circle r="12" fill="${col}" opacity=".3"/><circle cx="-5" cy="-3" r="5" fill="${col}"/><circle cx="5" cy="-3" r="5" fill="${col}"/><circle cy="6" r="5" fill="${col}"/></svg></div>
  <div><h3>${tr(title)}</h3>${PAST?'':`<p>${tr(desc)}</p>`}</div><button class="buy" id="${id}"></button></div>`;
@@ -220,9 +220,10 @@ function renderShop(){const s=S();
   setH(b,`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`);b.disabled=have<c;fill(b,c,have);
   setT($('l_'+g.id),l?'Lv '+l:'');
   if(l){const sy=C.synM(g),e=C.ERAS.findIndex(a=>a.includes(g)),pv=C.synPrev(g),pe=$('p_'+g.id),rate=fmt(C.gp(g)*C.gmul(g))+'/s';
-   setH(pe,`<span class="r">${rate}</span><span class="ch">${Tr`${ic('up')}x${mileX(l)} at ${nextMile(l)}`}</span><span class="ch">${Tr`all x${C.CREW.x}`}</span>${sy>1&&pv?`<span class="ch">${icon(C.ERAS[e].indexOf(pv),e+1)}x${sy}</span>`:''}`);
+   fitLine(pe,`<span class="r">${rate}</span><span class="ch">${Tr`all x${C.CREW.x}`}</span>${sy>1&&pv?`<span class="ch">${icon(C.ERAS[e].indexOf(pv),e+1)}x${sy}</span>`:''}`);
    pe.dataset.full=`${Tr`${rate} · next x${mileX(l)} at level ${nextMile(l)} · every ${C.PARTN[e]} x${C.CREW.x}${sy>1&&pv?` ${Tr`· boosts ${pv.n} x${sy}`}`:''}`}`;pe.dataset.nm=g.n}
-  const nm=nextMile(l),pm=C.prevMile(l);$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%'}
+  const nm=nextMile(l),pm=C.prevMile(l);$('m_'+g.id).style.width=Math.min(100,(l-pm)/(nm-pm)*100)+'%';setH($('x_'+g.id),l?`${ic('up')}x${mileX(l)} Lv${nm}`:'')}
+ fitRun();
  const db=$('b_div');if(db){const dc=C.divCost();if(s.era==1&&s.cells>=C.GOAL){db.textContent=tr('Evolve');db.disabled=false;fill(db,1,1)}else{db.innerHTML=`x${s.divX}<br>${fmt(dc)}${need(dc,s.nut)}`;db.disabled=s.nut<dc;fill(db,dc,s.nut)}}
  for(const [id,cur,G,d] of [['b_goal2','bio',C.GOALS.g2,'done2'],['b_goal3','eng',C.GOALS.g3,'done3']] as any[]){const gb=$(id);if(!gb)continue;
   if(s[d]){const ev=(d=='done2'&&s.era==2)||(d=='done3'&&s.era==3);gb.textContent=ev?tr('Evolve'):tr('Done');gb.disabled=!ev;fill(gb,1,1)}else{gb.innerHTML=`${fmt(G)}${need(G,s[cur])}`;gb.disabled=s[cur]<G;fill(gb,G,s[cur])}}
@@ -245,7 +246,7 @@ function renderShop(){const s=S();
  for(let i=0;i<10;i++)HP.stepsFill(i);
  for(let i=0;i<10;i++){const c=$('conn_'+i);if(c){const t=connText(i);if(c.dataset.t!==t){c.dataset.t=t;c.innerHTML=t}}}
  if($('tb_0')){const i=C.eraI();for(let j=0;j<3;j++){const u=C.TU[j],l=s[u.k][i],c=u.c(i,l),b=$('tb_'+j);$('td_'+j).textContent=l>=u.max?tr('Maxed'):u.d(l);$('tc_'+j).textContent=l>=u.max?'':fmt(c);b.disabled=l>=u.max||s[CUR[i]]<c;fill(b,c,s[CUR[i]])}
-  $('tapinfo').textContent=`· a tap = ${C.tapSec(i)}s of income · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
+  $('tapinfo').textContent=Tr`1 tap = ${C.tapSec(i)}s of income · ${Math.round(C.critChance(i)*100)}% crit x${C.critMul(i)}`}
  for(let i=0;i<10;i++){const pb=$('b_pres'+i);if(pb)pb.closest('.item').classList.toggle('good',goodTime(i))}
  bestTag();
  /* one calm dot per era tab: that era's prestige would give at least x1.5 now */
@@ -335,6 +336,18 @@ addEventListener('pointerdown',()=>{lastIn=performance.now()},{capture:true,pass
 const frameGap=(ts:number)=>PR.saver()?50:(ts-lastIn<1500||pulse>.04)?0:32;
 /* writes HTML only when it changed (setH caches what it wrote on the element) */
 const setHid=(id:string,h:string)=>setH($(id),h);
+/* upgrade stat lines: one line, never cut mid-chip. When the line is too wide it gets a smaller font,
+   then the last chips drop out (the full text is one tap away). Measured only when the line's shape
+   changes (digits ignored), and all lines in one batch, so the frame loop stays cheap. */
+var fitQ:any[];
+function fitLine(p:any,h:string){setH(p,h);const sh=h.replace(/\d/g,'0');if(p._fs!==sh){p._fs=sh;(fitQ||=[]).push(p)}}
+const refit=()=>document.querySelectorAll('.item p[data-full]').forEach((p:any)=>p._fs='');addEventListener('resize',refit);document.fonts?.ready.then(refit);
+function fitRun(){if(!fitQ?.length)return;const q=fitQ.splice(0);
+ for(const p of q){p.classList.remove('sm','xs');p.querySelectorAll('.ch.gone').forEach((c:Element)=>c.classList.remove('gone'))}
+ const over=(p:any)=>p.scrollWidth>p.clientWidth+1;
+ let left=q.filter(p=>{if(!p.clientWidth){p._fs='';return false}return over(p)});left.forEach(p=>p.classList.add('sm'));
+ left=left.filter(over);left.forEach(p=>{p.classList.remove('sm');p.classList.add('xs')});
+ for(const p of left.filter(over)){const ch=Array.from(p.querySelectorAll('.ch')) as HTMLElement[];for(let i=ch.length-1;i>0&&over(p);i--)ch[i].classList.add('gone')}}
 function frame(ts){if(covered()||ts-lastF<frameGap(ts)){requestAnimationFrame(frame);return}fk=lastF?Math.min(4,(ts-lastF)/16.7):1;lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.create(s0,{era:{value:vi+1}}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85**fk;
  scenery(s,t);cnt.step();
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
@@ -703,6 +716,10 @@ function seasonHTML(){const ev=C.seasonNow(),z=C.sea();if(!ev||!z)return `<h2>${
  <p class="odds">${Tr`Rule: ${s.rule.n}. + ${s.rule.p}. − ${s.rule.m}.`}</p>`}
 /* small flags for the language picker, drawn as SVG so they look the same on every phone */
 const FLAGS:Record<string,string>={
+ ja:'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
+ ko:'<rect width="30" height="20" fill="#fff"/><path d="M10 10a5 5 0 0 1 10 0a2.5 2.5 0 0 1-5 0a2.5 2.5 0 0 0-5 0z" fill="#cd2e3a" transform="rotate(33.7 15 10)"/><path d="M20 10a5 5 0 0 1-10 0a2.5 2.5 0 0 1 5 0a2.5 2.5 0 0 0 5 0z" fill="#0047a0" transform="rotate(33.7 15 10)"/><path d="M5.63 1.91L3.41 5.24M6.71 2.64L4.49 5.96M7.79 3.36L5.57 6.69M24.43 13.31L23.51 14.69M23.12 15.27L22.21 16.64M25.51 14.04L24.59 15.41M24.21 15.99L23.29 17.36M26.59 14.76L25.68 16.13M25.29 16.71L24.37 18.09M26.59 5.24L25.68 3.87M25.29 3.29L24.37 1.91M25.51 5.96L23.29 2.64M24.43 6.69L23.51 5.31M23.12 4.73L22.21 3.36M7.79 16.64L5.57 13.31M6.71 17.36L5.79 15.99M5.41 15.41L4.49 14.04M5.63 18.09L3.41 14.76" stroke="#000" stroke-width=".9"/>',
+ zh:'<rect width="30" height="20" rx="2" fill="#24506b"/><text x="15" y="15" font-size="13" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">繁</text>',
+ tr:'<rect width="30" height="20" fill="#e30a17"/><circle cx="11.5" cy="10" r="5" fill="#fff"/><circle cx="12.8" cy="10" r="4" fill="#e30a17"/><polygon points="15.80,10.00 17.43,9.44 17.46,7.72 18.49,9.10 20.14,8.59 19.15,10.00 20.14,11.41 18.49,10.90 17.46,12.28 17.43,10.56" fill="#fff"/>',
  en:'<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="3.4"/>',
  de:'<rect width="30" height="7" fill="#000"/><rect y="6.6" width="30" height="7" fill="#dd0000"/><rect y="13.3" width="30" height="6.7" fill="#ffce00"/>',
  es:'<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>',
@@ -868,7 +885,7 @@ function welcomeBack(away=(Date.now()-S().last)/1000){const s=S();if(s.total>0&&
  const v=v0.map((x,k)=>x+(offV[k]||0)),cul=cul0+offCul;offCul=cul;
  const capS=C.offCapH()*3600,rep=[`${Tr`${ic('clock')} ${tm(away)} away${away>capS?` ${Tr`· paid for ${tm(capS)} (your limit)`}`:''} · income at ${Math.round(C.offRate()*100)}%`}`];
  if(s.evoReady)rep.push(`${Tr`${ic('dna')} A mutation is ready`}`);if(labAlert())rep.push(`${Tr`${ic('lab')} Something in the Lab is ready`}`);
- if(v.some(x=>x>0))msg(`<h2 data-off>${Tr`Welcome back`}</h2><div class="offrep">${rep.map(r=>`<p>${r}</p>`).join('')}</div><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${M.supporter()?'x2 free':ic('play')+' Ad: x2'}</button>`:''}${!M.supporter()&&M.vials()>=M.VSHOP.offx2?`<button class="btn" data-a="v_offx2">x2 · ${VI()} ${M.VSHOP.offx2}</button>`:''}<button class="btn" data-a="close">${Tr`Collect`}</button></div>`);offV=v}}
+ if(v.some(x=>x>0))msg(`<h2 data-off>${Tr`Welcome back`}</h2><div class="offrep">${rep.map(r=>`<p>${r}</p>`).join('')}</div><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}${cul>0?`<div style="color:#9ef0ff">${LU.CUL}<b>+${fmt(cul)}</b></div>`:''}</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_offline">${adLbl()} x2</button>`:''}${!M.supporter()&&M.vials()>=M.VSHOP.offx2?`<button class="btn" data-a="v_offx2">x2 · ${VI()} ${M.VSHOP.offx2}</button>`:''}<button class="btn" data-a="close">${Tr`Collect`}</button></div>`);offV=v}}
 welcomeBack();
 addEventListener('visibilitychange',()=>{if(document.hidden)goAway();else if(!pausedNative)comeBack()});
 let pausedNative=false;
@@ -883,7 +900,7 @@ else if(C.needPath()&&!modalOn())setTimeout(pathPick,400);
 
 /* shop, rewarded ads and skins */
 function fakeAd():Promise<void>{return new Promise(res=>{const m=$('mAd');m.classList.add('on');let n=3;$('adleft').textContent=n;const iv=setInterval(()=>{n--;$('adleft').textContent=n;if(n<=0){clearInterval(iv);m.classList.remove('on');res()}},1000)})}
-const adLbl=()=>M.supporter()?ic('star')+' Free':ic('play')+' Ad';
+function adLbl(){return M.supporter()?ic('star')+' '+tr('Free'):ic('play')+' '+tr('Ad')}
 async function adFor(kind){if(kind=='vials'&&!M.vAdLeft()){msg(shopHTML2());return}if(M.adsLeft()<=0){msg(`<h2>${Tr`No more ads today`}</h2><p>${Tr`You watched all ${M.ADS_PER_DAY} ads for today. They come back tomorrow.`}</p><button class="btn" data-a="close">OK</button>`);return}
  extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(!ok){ST.ev('ad_failed',{kind});msg(`<h2>${Tr`No ad right now`}</h2><p>${Tr`No ad could be loaded. Check your connection and try again in a minute.`}</p><button class="btn" data-a="shop">${Tr`Back`}</button>`);return}
  ST.ev('ad_reward',{kind});S().x.c.ads=(S().x.c.ads||0)+1;const s=S(),b=stage.getBoundingClientRect();
