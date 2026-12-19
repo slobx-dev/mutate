@@ -275,8 +275,9 @@ h2,h3,.big,.cells b,.btn,button.buy,.tb em,.tabs span,#mut,.pop,.day b,.rgrid b,
 @keyframes eraring{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}
 .modal.on .box{animation:boxin .22s cubic-bezier(.3,1.4,.6,1)}
 @keyframes boxin{from{transform:scale(.85);opacity:0}}
-.item.flash{animation:flash .4s ease-out}
-@keyframes flash{0%{box-shadow:0 0 0 0 #7cf2c4aa;transform:scale(1.02)}100%{box-shadow:0 0 0 10px #7cf2c400;transform:none}}
+/* a bought row glows once; its own keyframes, so the big moment flash (opacity 0 to 1) can never dim the row */
+.item.flash{animation:buyglow .4s ease-out}
+@keyframes buyglow{0%{box-shadow:0 0 0 0 #7cf2c4aa;transform:scale(1.02)}100%{box-shadow:0 0 0 10px #7cf2c400;transform:none}}
 button.buy:active:not(:disabled),.btn:active:not(:disabled),.tb:active:not(:disabled),.room:active,#mut:active{transform:scale(.95)}
 button.buy,.btn,.tb,.room,#mut{transition:transform .08s}
 #labTab.alert{animation:tabw 2.4s ease-in-out infinite}
@@ -794,7 +795,9 @@ body.cb .item button.buy:disabled{background:linear-gradient(90deg,#2f5f8a var(-
 body.cb #menuBtn.dot::after,body.cb .btn.rdot::after{background:#ffb000;box-shadow:0 0 6px #ffb000}
 body.cb .room .rdot{background:#ffb000}
 /* best next buy: one calm tag per era */
-.item.best h3::after{content:'Best buy';margin-left:6px;padding:1px 7px;border-radius:99px;background:#7cf2c433;color:var(--cell);font:700 11px Nunito,sans-serif;vertical-align:middle;letter-spacing:0}
+/* best buy: a tag on the card's top edge, one line, so it never pushes the title or text down */
+.item.best{position:relative}
+.item.best h3::after{content:var(--best,'Best buy');position:absolute;top:-9px;left:66px;white-space:nowrap;padding:1px 8px;border-radius:99px;background:#0b4a50;border:1px solid var(--cell);color:var(--cell);font:700 11px/15px Nunito,sans-serif;letter-spacing:0}
 /* calm notifications: era tab dot, and no looping pulse or wiggle on the Lab, room and mission dots */
 .tabs button{position:relative}
 .tabs button.ready::after{content:'';position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#9be37c}
@@ -832,10 +835,10 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .moment .met{position:absolute;left:calc(50% + var(--x));top:30%;width:14px;height:14px;border-radius:50%;background:#fff3c0;box-shadow:0 0 16px 6px #ffb86b,0 0 40px 10px #ff7a59;opacity:0;animation:met .65s ease-in var(--d) forwards}
 .moment .met::after{content:'';position:absolute;right:6px;bottom:6px;width:180px;height:6px;border-radius:6px;background:linear-gradient(90deg,#0000,#ffb86baa);transform-origin:right center;transform:rotate(-35deg)}
 @keyframes met{0%{opacity:1;transform:translate(60vw,-60vh) scale(.6)}100%{opacity:1;transform:translate(0,0) scale(1.2)}}
-.moment .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#fff 0,#ffd9a0 25%,#ff7a5900 70%);opacity:0;animation:flash .7s ease-out forwards}
+.moment .flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#fff 0,#ffd9a0 25%,#ff7a5900 70%);opacity:0;animation:momflash .7s ease-out forwards}
 .m_ext .flash{animation-delay:.6s}.m_mass .flash{animation-delay:1.15s;background:radial-gradient(circle at 50% 30%,#fff 0,#ff9b7d 25%,#a0101000 75%)}
 .m_mass{animation:massdark 2s ease-in-out forwards}@keyframes massdark{0%{background:#0000}40%{background:#200408aa}100%{background:#0000}}
-@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+@keyframes momflash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 .m_bang{animation:bangdark 2s ease-in-out forwards}@keyframes bangdark{0%{background:#0000}45%{background:#000e}100%{background:#0000}}
 .m_bang .pt{position:absolute;left:50%;top:30%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 30px 10px #e6dcff;animation:pt 1.1s ease-in forwards}
 @keyframes pt{0%{transform:scale(30);opacity:.15}85%{transform:scale(.4);opacity:1}100%{transform:scale(.2);opacity:1}}
@@ -892,3 +895,30 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 #shopBtn{position:relative}
 .vbadge{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:0 5px 0 2px;height:17px;border-radius:9px;background:#063238;border:1px solid #7cf2c4aa;font-size:11px;font-weight:800;color:#e8fff6;white-space:nowrap;pointer-events:none}
 .vbadge svg{width:13px;height:13px}
+/* language picker: one compact row in Settings, a grid of small flags behind it */
+.flag{width:24px;height:16px;border-radius:3px;flex:0 0 auto;box-shadow:0 0 0 1px #ffffff33}
+.lgcur{display:flex;align-items:center;gap:7px}.lgcur i{font-style:normal;opacity:.7;font-size:12px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.lgb{display:flex;align-items:center;gap:10px;height:46px;padding:0 12px;border-radius:12px;background:#0b4a50;color:var(--ink);font:700 15px Nunito,sans-serif;border:1px solid var(--line);text-align:left}
+.lgb.on{border-color:var(--cell);background:#0f6066;box-shadow:0 0 0 1px var(--cell)}
+
+/* Vial spend feedback in the shop */
+.srow.got{animation:vgot 1.2s ease-out}
+@keyframes vgot{0%{background:#3ff2ff00}20%{background:#3ff2ff33;box-shadow:inset 0 0 0 2px #3ff2ff}100%{background:#3ff2ff00;box-shadow:inset 0 0 0 2px #3ff2ff00}}
+#vcnt.down{color:#ffd166}
+.srow .von{font-style:normal;color:#9ef0a0;font-weight:800}
+.btn.nudge{animation:vnudge .5s ease-in-out 3}
+@keyframes vnudge{50%{transform:scale(1.12);box-shadow:0 0 14px #ffd166}}
+
+/* Auto-buy row: label and its note stack on the left, chips and switch keep their size, nothing overlaps */
+.toggle.abrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+.abrow .abl{display:flex;align-items:center;gap:6px;min-width:0}
+.abrow .abl>span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.abrow .abl b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.abrow .abn{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toggle.abrow .abpct{margin:0;gap:3px}
+.toggle.abrow .abpct button{min-width:32px;padding:0 4px;flex:none}
+.toggle.abrow #ab{min-width:52px;padding:0 10px;flex:none}
+/* Era steps header: the reward note wraps under the title instead of being cut off */
+.steps .sh{flex-wrap:wrap;row-gap:0}
+.steps .sh span{white-space:normal;overflow:visible}

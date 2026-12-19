@@ -52,7 +52,7 @@ function goGoal(){const el=$('goalbar');if(el.dataset.win){if(!H.modalOn())H.win
 /* ===== 2. Era steps card ===== */
 export function stepsHTML(i){return `<div class="steps" id="steps_${i}"></div>`}
 export function stepsFill(i){const el=$('steps_'+i);if(!el||!H)return;const st=C.STEPS(i),done=st.filter(x=>C.stepDone(i,x.k)).length,star=done==st.length;
- const h=`<div class="sh"><b>${Tr`${H.ic('star',star?'#ffd166':'')} Era steps ${done}/${st.length}`}</b><span>${star?`${Tr`Star earned · all income +${Math.round(C.STAR_PER*100)}%`}`:`Each: 2 min of ${UNIT[i]} · all 4: a star`}</span></div>`+
+ const h=`<div class="sh"><b>${Tr`${H.ic('star',star?'#ffd166':'')} Era steps ${done}/${st.length}`}</b><span>${star?`${Tr`Star earned · all income +${Math.round(C.STAR_PER*100)}%`}`:Tr`Each: 2 min of ${UNIT[i]} · all 4: a star`}</span></div>`+
   (star?'':st.map(x=>{const d=C.stepDone(i,x.k);return `<div class="srow ${d?'done':''}"><i>${d?H.ic('star','#ffd166'):''}</i><span>${x.n}</span>${d?'':`<em><u style="width:${(Math.min(1,x.pct())*100).toFixed(0)}%"></u></em>`}</div>`}).join(''));
  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 
@@ -112,21 +112,41 @@ const TOURS:any={
  era10:[{sel:'#b_cos',t:tr('Rewrite reality 5 times, then start a Big Bang: a new universe with your own laws.')}],
  petri:[{sel:'#pgrid',t:tr('Drag a strain onto a matching one to merge. Bigger strains make more Culture.')},{sel:'.pdrip',t:tr('A new strain drips in on this timer. When the dish is full, it waits for you.')},{sel:'.pstat>div:last-child',t:tr('Your best strain ever boosts the income of every era.')}],
  micro:[{sel:'.rbody .item',t:tr('Recruit symbionts with DNA, then level them up with Culture.')}]};
-let tq:string[]=[],tourOn='',tStep=0;
+let tq:string[]=[],tourOn='',tStep=0,tWait=0,shown=-1,tEl:HTMLElement|null=null;const tSaved:any={};
+/* Each tour belongs to one screen: the Lab tours to the Lab room, the rest to the main screen.
+   A tour only shows while its screen is open and nothing covers it; otherwise it waits and picks up where it was. */
+const ROOM=new Set(['petri','micro']);
+const busy=()=>!!document.querySelector('.modal.on,#drawer.on,.erafx,#intro,.intro')||H.guideOn();
+const screenOk=(k:string)=>!busy()&&(ROOM.has(k)==!!$('room')?.classList.contains('on'));
+function find(k:string,sel:string):HTMLElement|null{for(const e of Array.from(document.querySelectorAll(sel)) as HTMLElement[])if(!!e.closest('#room')==ROOM.has(k)&&e.getBoundingClientRect().height>0)return e;return null}
 export function tour(k){if(S().ach.tours?.[k]||tq.includes(k)||tourOn==k)return;tq.push(k)}
-function tourTick(){const mo=!!document.querySelector('.modal.on');if(tourOn){const o=$('tour');if(mo&&o.classList.contains('on'))o.classList.remove('on');else if(!mo&&!o.classList.contains('on'))showStep();return}if(!tq.length||document.querySelector('.modal.on')||H.guideOn())return;const k=tq.shift()!;if(S().ach.tours?.[k])return;tourOn=k;tStep=0;showStep()}
-function showStep(){const steps:Step[]=TOURS[tourOn]||[];let st=steps[tStep],el:any=null;
- while(st){el=document.querySelector(st.sel);if(el&&el.getBoundingClientRect().height>0)break;tStep++;st=steps[tStep]}
- if(!st){endTour();return}
- el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect(),pad=6,o=$('tour');
- const top=r.bottom+130<innerHeight;o.innerHTML=`<div class="tspot" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${Math.min(r.height+pad*2,innerHeight*.6)}px"></div>
-  <div class="tbub ${top?'below':'above'}" style="${top?`top:${r.bottom+pad+12}px`:`bottom:${innerHeight-r.top+pad+12}px`}"><p>${st.t}</p><div><span>${tStep+1}/${steps.length}</span><button class="btn sm" data-tour="next">${tStep+1<steps.length?tr('Next'):tr('Got it')}</button></div></div>`;o.classList.add('on')}
-function endTour(){const s=S();if(!s.ach.tours)s.ach.tours={};s.ach.tours[tourOn]=1;tourOn='';$('tour').classList.remove('on');H.save()}
+function tourTick(){const o=$('tour');
+ if(tourOn&&!screenOk(tourOn)){o.classList.remove('on');shown=-1;const i=tq.findIndex(screenOk);if(i<0)return;tSaved[tourOn]=tStep;tq.unshift(tourOn);tourOn='';shown=-1;tEl=null}
+ if(tourOn){showStep();return}
+ const i=tq.findIndex(screenOk);if(i<0)return;const k=tq.splice(i,1)[0];if(S().ach.tours?.[k])return;tourOn=k;tStep=tSaved[k]||0;tWait=0;shown=-1;tEl=null;showStep()}
+function showStep(){const steps:Step[]=TOURS[tourOn]||[],st=steps[tStep],o=$('tour');if(!st){endTour();return}
+ const el=find(tourOn,st.sel);
+ /* the thing to explain is not on screen yet (other tab, still drawing): wait for it, skip it only after 20 s */
+ if(!el){o.classList.remove('on');shown=-1;if(++tWait>40){tWait=0;tStep++}return}
+ tWait=0;tEl=el;
+ if(shown!=tStep){shown=tStep;el.scrollIntoView({block:'center',inline:'nearest'});
+  o.innerHTML=`<div class="tspot"></div><div class="tbub"><p>${st.t}</p><div><span>${tStep+1}/${steps.length}</span><button class="btn sm" data-tour="next">${tStep+1<steps.length?tr('Next'):tr('Got it')}</button></div></div>`;
+  place();requestAnimationFrame(()=>requestAnimationFrame(place))}else place();
+ o.classList.add('on')}
+/* put the spotlight and bubble on the element where it is right now; runs again after scrolling, redraws and every tick */
+function place(){if(!tourOn||!tEl)return;if(!tEl.isConnected){const st=(TOURS[tourOn]||[])[tStep];tEl=st&&find(tourOn,st.sel);if(!tEl)return}
+ const r=tEl.getBoundingClientRect(),pad=6,o=$('tour'),sp=o.querySelector('.tspot') as HTMLElement,bu=o.querySelector('.tbub') as HTMLElement;if(!sp||!bu)return;
+ const h=Math.min(r.height+pad*2,innerHeight*.6),top=r.top-pad+h+130<innerHeight;
+ Object.assign(sp.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:h+'px'});
+ bu.classList.toggle('below',top);bu.classList.toggle('above',!top);
+ Object.assign(bu.style,top?{top:r.top-pad+h+12+'px',bottom:''}:{bottom:Math.max(8,innerHeight-r.top+pad+12)+'px',top:''})}
+function endTour(){const s=S();if(!s.ach.tours)s.ach.tours={};s.ach.tours[tourOn]=1;delete tSaved[tourOn];tourOn='';shown=-1;tEl=null;$('tour').classList.remove('on');H.save()}
 
 export function init(h){H=h;
  const gb=document.createElement('button');gb.id='goalbar';$('stage').appendChild(gb);gb.addEventListener('pointerdown',e=>e.stopPropagation());gb.addEventListener('click',goGoal);
  const o=document.createElement('div');o.id='tour';document.body.appendChild(o);
  o.addEventListener('click',e=>{if((e.target as any).closest('[data-tour]')){tStep++;showStep()}});
+ document.addEventListener('scroll',()=>{if(tourOn)place()},true);addEventListener('resize',()=>{if(tourOn)place()});
  setInterval(()=>{goalTick();tourTick();const s=S();
   if(!H.guideOn()&&s.lifeTaps>30)tour('goal');if(!H.guideOn()&&s.era==1&&(Object.values(s.lv as any) as number[]).reduce((a,b)=>a+(+b||0),0)>=12)tour('qcyc');if(s.era>=2)tour('era'+s.era);
   if($('room')?.classList.contains('on')){if(document.querySelector('#pgrid .slot'))tour('petri');if(document.querySelector('[data-sym]'))tour('micro')}},500)}
