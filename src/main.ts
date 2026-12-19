@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.49.0';
+export const VER='0.49.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -469,6 +469,7 @@ function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
  if($('uic').dataset.i!=i){$('uic').dataset.i=i;$('uic').innerHTML=RI(i)}
  {const sd=i==0&&ce>0?`${RI(ce)} ${fmt(s[CUR[ce]])} <i>+${fmt(C.INC[ce]())}/s</i>`:i==0?(s.echoes?`${ic('tree')} ${s.echoes-s.echoSpent} · ${x2(C.echoM())}`:''):`${RI(i-1)} ${fmt(s[CUR[i-1]])} <i>+${fmt(C.INC[i-1]())}/s</i>`;if($('side').dataset.t!==sd){$('side').dataset.t=sd;$('side').innerHTML=sd}}
  $('cellc').textContent=fmt(s.cells);
+ {const vc=$('vialc'),v=fmt(M.vials());if(vc.dataset.t!==v){vc.dataset.t=v;vc.innerHTML=VI()+v}}
  $('evobar').style.width=(s.evo/s.evoNeed*100)+'%';{const t=s.evoReady?'ready':tm((s.evoNeed-s.evo)/C.evoRate());if($('evolab').dataset.t!==t){$('evolab').dataset.t=t;$('evolab').innerHTML=s.evoReady?`${Tr`${ic('dna')} Ready!`}`:`${ic('clock')} ${t}`}}
  if(!!s.evoReady!==evoWas){evoWas=!!s.evoReady;if(evoWas)AU.sfx('ready')}AU.setEra(i+1);
  $('mut').classList.toggle('ready',!!s.evoReady)}

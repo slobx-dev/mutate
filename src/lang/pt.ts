@@ -2267,4 +2267,5 @@ export const PT:Record<string,string>={
  "The game now speaks German, Spanish and Portuguese too. It follows your phone language, and you can switch in Settings":"O jogo agora também fala alemão, espanhol e português. Ele segue o idioma do seu celular, e você pode trocar nas Configurações",
  "Era tabs stay in view when you tap them, and the Species era creature now walks on land":"As abas das eras ficam visíveis quando você toca nelas, e a criatura da era da espécie agora anda em terra",
  "A Mass extinction now would give 0 Fossils, so it would not count. Earn more Energy in this run first.":"Uma extinção em massa agora daria 0 fósseis, então não contaria. Ganhe mais energia nesta partida primeiro.",
+ "The shop button now shows how many Vials you have":"O botão da loja agora mostra quantos frascos você tem",
 };

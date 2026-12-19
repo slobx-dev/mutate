@@ -888,3 +888,7 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .snode>div{display:flex;flex-direction:column;min-width:0}.snode b{font-size:12px}.snode span{font-size:11px;opacity:.75}
 .snode.on{border-color:var(--c);box-shadow:inset 0 0 10px color-mix(in srgb,var(--c) 30%,transparent)}
 .snode.lock{opacity:.45}.snode em{font-style:normal}
+/* Vial balance on the shop button */
+#shopBtn{position:relative}
+.vbadge{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:0 5px 0 2px;height:17px;border-radius:9px;background:#063238;border:1px solid #7cf2c4aa;font-size:11px;font-weight:800;color:#e8fff6;white-space:nowrap;pointer-events:none}
+.vbadge svg{width:13px;height:13px}
