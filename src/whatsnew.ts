@@ -4,6 +4,9 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.55.0',items:[['dna',tr('The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded')],
+  ['bolt',tr('Your organism squashes and bounces back with every tap')],
+  ['up',tr('Fixed: the game opens on the era you are in, not on the Creature era')]]},
  {v:'0.54.0',items:[['star',tr('New players meet missions, the album, the rival and events one at a time, each with a short note')]]},
  {v:'0.53.0',items:[['globe',tr('The game now speaks Japanese, Korean, Traditional Chinese and Turkish too')],
   ['up',tr('Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones')]]},

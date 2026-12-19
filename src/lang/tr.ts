@@ -2367,4 +2367,7 @@ export const TR:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"Başka bir organizma seninle yarışıyor. Skorunu geçersen ödül kazanırsın.",
  "Each week brings a new event with its own bonus.":"Her hafta kendi bonusu olan yeni bir etkinlik gelir.",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"Yeni oyuncular görevleri, albümü, rakibi ve etkinlikleri kısa bir notla tek tek tanır",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"Amip ve koloninin artık göz kırpan ve dokunduğun yere bakan gözleri var, canlılar da yumuşak gölgeli",
+ "Your organism squashes and bounces back with every tap":"Organizman her dokunuşta ezilip geri sekiyor",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"Düzeltildi: Oyun artık Yaratık çağında değil, bulunduğun çağda açılıyor",
 };

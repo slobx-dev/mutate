@@ -2367,4 +2367,7 @@ export const ZH:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"另一個生物正在與你競賽。超越它的分數即可獲得獎勵。",
  "Each week brings a new event with its own bonus.":"每週都有新活動，各有不同加成。",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"新玩家會逐一認識任務、圖鑑、對手和活動，每項都有簡短說明",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"阿米巴和群落現在有會眨眼、會看向你點擊處的眼睛，生物也有柔和的陰影",
+ "Your organism squashes and bounces back with every tap":"每次點擊，你的生物都會被壓扁再彈回來",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"已修正：遊戲會開在你所在的時代，而不是生物時代",
 };
