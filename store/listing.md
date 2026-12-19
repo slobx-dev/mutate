@@ -1,7 +1,7 @@
 # Mutate: Google Play listing texts
 
 Ready to paste into Play Console > Grow > Store presence > Main store listing.
-English is the default listing; Serbian goes under "Manage translations" (sr).
+English is the default listing; German (de-DE), Spanish (es-ES), Portuguese (pt-BR) and Serbian (sr) go under "Manage translations".
 Limits: app name 30 characters, short description 80, full description 4,000.
 
 ## English (en-US)
@@ -37,7 +37,7 @@ EVERY DAY
 • Achievements and a ranking
 
 Mutate is free to play. It has optional rewarded ads and optional Vial packs.
-Plays in English and Serbian.
+Plays in English, German, Spanish, Portuguese and Serbian.
 
 ## Serbian (sr)
 
@@ -72,7 +72,115 @@ SVAKOG DANA
 • Dostignuća i rang lista
 
 Mutate je besplatna igra. Ima opcione reklame sa nagradom i opcione pakete Bočica.
-Igra je na engleskom i srpskom.
+Igra je na engleskom, nemačkom, španskom, portugalskom i srpskom.
+
+## German (de-DE)
+
+**App name** (22): Mutate: Idle-Evolution
+
+**Short description** (77): Von einer Zelle zum kosmischen Geist. Tippe, mutiere, stirb aus, fang neu an.
+
+**Full description:**
+
+Beginne als einzelne Amöbe. Ende als Geist, der den Kosmos umspannt.
+
+Mutate ist ein Idle-Evolutionsspiel. Tippe, um zu wachsen, kaufe Mutationen und führe deine Spezies durch zehn Ären: Amöbe, Kolonie, Kreatur, Spezies, Stamm, Zivilisation, Industrie, Weltraum, Galaxie und kosmischer Geist. Dein Organismus wächst weiter, auch wenn du weg bist.
+
+ENTWICKLE DICH
+• Zehn Ären mit eigenem Himmel, eigener Musik und eigenen Upgrades
+• Mutationskarten von gewöhnlich bis mythisch
+• Sechs Linien: Räuber, Schwarm, Pilz, Aquatisch, Pflanze und Kristall
+
+FANG NEU AN, STÄRKER
+• Stirb aus, verdiene DNA-Echos und gib sie im Echo-Baum aus
+• Massenaussterben hinterlässt Fossilien, die fast alles überstehen
+• Erreiche den kosmischen Geist und löse einen Urknall aus: ein neues Universum mit eigener Regel
+
+EIN LANGES SPIEL
+• Universumsregeln verändern jeden Lauf
+• Dunkle Materie, Ären jenseits des kosmischen Geistes und Linien, die aufsteigen
+• Ein Artenkodex zum Füllen und Herausforderungs-Universen mit dauerhaften Relikten
+• Multiversum-Karte, Multiversum-Kollaps und Saison-Events
+
+JEDEN TAG
+• Tägliche Belohnungen und Missionen
+• Das Labor: verschmilz Kulturen in der Petrischale für Bonus-Einkommen
+• Erfolge und Ranglisten
+
+Mutate ist kostenlos spielbar. Es gibt optionale Belohnungsvideos und optionale Phiolen-Pakete.
+Spielbar auf Deutsch, Englisch, Spanisch, Portugiesisch und Serbisch.
+
+## Spanish (es-ES)
+
+**App name** (22): Mutate: evolución idle
+
+**Short description** (78): Evoluciona de una célula a una mente cósmica. Toca, muta, extínguete y vuelve.
+
+**Full description:**
+
+Empieza como una simple ameba. Termina como una mente que abarca el cosmos.
+
+Mutate es un juego idle de evolución. Toca para crecer, compra mutaciones y lleva a tu especie por diez eras: ameba, colonia, criatura, especie, tribu, civilización, industria, espacio, galaxia y mente cósmica. Tu organismo sigue creciendo cuando no juegas.
+
+EVOLUCIONA
+• Diez eras, cada una con su cielo, su música y sus mejoras
+• Cartas de mutación, de comunes a míticas
+• Seis linajes: depredador, colmena, fúngico, acuático, planta y cristal
+
+EMPIEZA DE NUEVO, MÁS FUERTE
+• Extínguete para ganar ecos de ADN y gástalos en el árbol de ecos
+• La extinción masiva deja fósiles que sobreviven a casi todo
+• Llega a la mente cósmica y provoca un Big Bang: un universo nuevo con su propia regla
+
+UN JUEGO LARGO
+• Las reglas del universo cambian cada partida
+• Materia oscura, eras más allá de la mente cósmica y linajes que suben de nivel y ascienden
+• Un códice de especies que completar y universos de desafío con reliquias permanentes
+• Mapa del multiverso, colapso del multiverso y eventos de temporada
+
+CADA DÍA
+• Recompensas diarias y misiones
+• El laboratorio: fusiona cultivos en una placa de Petri para ganar más
+• Logros y clasificaciones
+
+Mutate es gratis. Tiene anuncios con recompensa opcionales y packs de viales opcionales.
+Disponible en español, inglés, alemán, portugués y serbio.
+
+## Portuguese (pt-BR)
+
+**App name** (21): Mutate: evolução idle
+
+**Short description** (77): Evolua de uma célula a uma mente cósmica. Toque, mute, extinga-se e recomece.
+
+**Full description:**
+
+Comece como uma simples ameba. Termine como uma mente que abrange o cosmos.
+
+Mutate é um jogo idle de evolução. Toque para crescer, compre mutações e leve sua espécie por dez eras: ameba, colônia, criatura, espécie, tribo, civilização, indústria, espaço, galáxia e mente cósmica. Seu organismo continua crescendo enquanto você está fora.
+
+EVOLUA
+• Dez eras, cada uma com seu céu, sua música e suas melhorias
+• Cartas de mutação, de comuns a míticas
+• Seis linhagens: predador, colmeia, fúngico, aquático, planta e cristal
+
+RECOMECE, MAIS FORTE
+• Extinga-se para ganhar ecos de DNA e gaste-os na árvore de ecos
+• A extinção em massa deixa fósseis que sobrevivem a quase tudo
+• Chegue à mente cósmica e provoque um Big Bang: um novo universo com sua própria regra
+
+UM JOGO LONGO
+• As regras do universo mudam cada partida
+• Matéria escura, eras além da mente cósmica e linhagens que sobem de nível e ascendem
+• Um códice de espécies para completar e universos de desafio com relíquias permanentes
+• Mapa do multiverso, colapso do multiverso e eventos sazonais
+
+TODO DIA
+• Recompensas diárias e missões
+• O laboratório: funda culturas numa placa de Petri para ganhar mais
+• Conquistas e rankings
+
+Mutate é gratuito. Tem anúncios com recompensa opcionais e pacotes de frascos opcionais.
+Disponível em português, inglês, alemão, espanhol e sérvio.
 
 ## Still to do in Play Console (yours)
 

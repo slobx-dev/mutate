@@ -847,7 +847,7 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 @keyframes shk{0%,100%{transform:none}10%{transform:translate(-8px,4px)}20%{transform:translate(7px,-5px)}30%{transform:translate(-6px,-3px)}40%{transform:translate(5px,5px)}55%{transform:translate(-4px,2px)}70%{transform:translate(3px,-2px)}85%{transform:translate(-1px,1px)}}
 
 .day em.dv{display:flex;align-items:center;justify-content:center;gap:2px;color:#3ff2ff}.day em.dv svg.i{width:13px;height:13px}
-.langs{display:flex;gap:6px}
+.langs{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .keepl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;color:var(--dim)}
 .bar.thin{height:4px;margin-top:4px;max-width:140px}
 .cxsum{margin:6px 0;font-size:14px}
