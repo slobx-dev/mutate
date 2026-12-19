@@ -4,6 +4,10 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.50.0',items:[['globe',tr('The game now speaks French and Italian too. Pick your language from a list with flags in Settings')],
+  ['gift',tr('Spending Vials now shows what you got: a message on top, the Vial count running down and the x2 timer in the shop')],
+  ['star',tr('Tutorials wait for the right screen and point at the right button')],
+  ['up',tr('Fixed: buttons no longer flash dark when you upgrade, and the Best buy tag and Auto-buy row fit on small phones')]]},
  {v:'0.49.1',items:[['gift',tr('The shop button now shows how many Vials you have')]]},
  {v:'0.49.0',items:[['globe',tr('The game now speaks German, Spanish and Portuguese too. It follows your phone language, and you can switch in Settings')],
   ['up',tr('Era tabs stay in view when you tap them, and the Species era creature now walks on land')]]},

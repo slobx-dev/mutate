@@ -5,14 +5,16 @@ import {SR} from './lang/sr';
 import {DE} from './lang/de';
 import {ES} from './lang/es';
 import {PT} from './lang/pt';
-export type Lang='en'|'sr'|'de'|'es'|'pt';
-export const LANGS:{k:Lang,n:string}[]=[{k:'en',n:'English'},{k:'de',n:'Deutsch'},{k:'es',n:'Español'},{k:'pt',n:'Português'},{k:'sr',n:'Srpski'}];
-const DICT:Record<string,Record<string,string>>={sr:SR,de:DE,es:ES,pt:PT};
+import {FR} from './lang/fr';
+import {IT} from './lang/it';
+export type Lang='en'|'sr'|'de'|'es'|'pt'|'fr'|'it';
+export const LANGS:{k:Lang,n:string}[]=[{k:'en',n:'English'},{k:'de',n:'Deutsch'},{k:'es',n:'Español'},{k:'fr',n:'Français'},{k:'it',n:'Italiano'},{k:'pt',n:'Português'},{k:'sr',n:'Srpski'}];
+const DICT:Record<string,Record<string,string>>={sr:SR,de:DE,es:ES,pt:PT,fr:FR,it:IT};
 const KEY='mutate_lang';
 /* the phone's language picks the first one: Serbian for sr, hr, bs and me (the languages read the same in Latin letters),
-   German for de, Spanish for es, Portuguese (written for Brazil) for pt, English otherwise */
+   German for de, Spanish for es, Portuguese (written for Brazil) for pt, French for fr, Italian for it, English otherwise */
 function guess():Lang{try{const s=localStorage.getItem(KEY);if(s&&LANGS.some(l=>l.k==s))return s as Lang}catch(e){}
- const n=(typeof navigator!='undefined'&&navigator.language||'en').toLowerCase();return /^(sr|hr|bs|me|cnr)\b/.test(n)?'sr':/^de\b/.test(n)?'de':/^es\b/.test(n)?'es':/^pt\b/.test(n)?'pt':'en'}
+ const n=(typeof navigator!='undefined'&&navigator.language||'en').toLowerCase();return /^(sr|hr|bs|me|cnr)\b/.test(n)?'sr':/^de\b/.test(n)?'de':/^es\b/.test(n)?'es':/^pt\b/.test(n)?'pt':/^fr\b/.test(n)?'fr':/^it\b/.test(n)?'it':'en'}
 export let lang:Lang=guess();
 export function setLang(l:Lang){lang=l;try{localStorage.setItem(KEY,l)}catch(e){}cache=new WeakMap()}
 let cache=new WeakMap<TemplateStringsArray,string|null>();
