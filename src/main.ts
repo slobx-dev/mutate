@@ -30,10 +30,11 @@ if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').the
 import * as WN from './whatsnew';
 import * as UL from './unlock';
 import * as CO from './coop';
+import * as FD from './founder';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.57.0';
+export const VER='0.58.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -1151,6 +1152,11 @@ function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.rem
  /* a pointing hand on the thing to press: teach by doing */
  const r=h.getBoundingClientRect();if((!g.go||g.go(s))&&r.height>0&&r.bottom>0&&r.top<innerHeight){gFin.style.left=(r.left+r.width*(g.nohl?.5:.72))+'px';gFin.style.top=(r.top+r.height*(g.nohl?.55:.6))+'px';gFin.style.display='block'}}
 setInterval(guideTick,300);
+/* Founder reward for closed-test players: a play day is noted at start and every half hour; the third day grants it (founder.ts) */
+function founderTick(){if(!FD.check())return;const g=vGain(FD.FOUNDER.vials,tr('Founder'));ST.ev('founder_granted',{days:S().ach.founder.d.length,vials:g});save();
+ const t=setInterval(()=>{if(modalOn()||document.querySelector('#intro,.intro'))return;clearInterval(t);
+  msg(`<h2>${ic('star','#4fe39a')} ${tr("You're a Founder")}</h2><p>${tr("Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.")}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">OK</button><button class="btn" data-skin="founder">${tr('Wear the Founder skin')}</button></div>`)},1500)}
+setTimeout(founderTick,8000);setInterval(founderTick,1800000);
 /* a season pass bought while no season ran goes to the next season */
 setInterval(()=>{if(M.st.passWait&&C.sea()&&C.passGrant()){delete M.st.passWait;M.saveSt();save()}},5000);
 /* one thing at a time: announce each side system as it opens for a new player */

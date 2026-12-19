@@ -2401,4 +2401,10 @@ export const JA:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"バイアル150個、4時間分の収入、光るシーズンスキン",
  "See it":"見る",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"シーズンパス：各シーズンイベントに2つ目の報酬ライン。バイアル150個、4時間分の収入、光るシーズンスキン。この氷河期から始まります",
+ "Founder":"ファウンダー",
+ "Played in the closed test":"クローズドテストでプレイ",
+ "You're a Founder":"あなたはファウンダーです",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"Mutateのテストにご協力ありがとう！あなたはファウンダーです。ファウンダースキン、バッジ、バイアル50個はリリース後も残ります。",
+ "Wear the Founder skin":"ファウンダースキンを着る",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"テスター向けファウンダー報酬：テスト中に3日プレイすると、ファウンダースキン、ランキングの葉っぱバッジ、バイアル50個",
 };

@@ -34,6 +34,8 @@ let where:'c'|'w'='c',per:'w'|'a'='w',editing=false;
 export function menuRows(){if(!K.enabled)return '';
  return `<button class="mrow" data-cl="rank">${POD()}<span>${Tr`Rankings`}</span><b>${K.flag(K.cs.cc)}</b></button><button class="mrow" data-cl="cloud">${CLOUD()}<span>${Tr`Cloud save`}</span><b>${K.isGoogle()?CHECK:tr('Off')}</b></button>`}
 /* this device already used Rankings or Cloud save (survives a full restart) */
+/* the Founder badge: a small leaf before the name (closed-test players, founder.ts) */
+const LEAF=`<svg class="leaf" viewBox="-12 -12 24 24" aria-label="Founder"><path d="M-8 8 C-8 -4 0 -9 9 -9 C9 1 3 8 -8 8Z" fill="#4fe39a"/><path d="M-8 8 L3 -3" stroke="#0b4a3a" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 export const known=()=>K.enabled&&(!!K.cs.name||!!K.cs.cc||!!K.cs.lastUp||Object.keys(K.cs.posted||{}).length>0||K.isGoogle());
 export const saveNote=()=>!K.enabled?'progress saves on this device':K.isGoogle()?'saved on this device and in the cloud':'progress saves on this device';
 
@@ -45,11 +47,11 @@ function rankHTML(){const cs=K.cs,sc=K.scores();if(where=='c'&&!cs.cc)return cou
  <div class="rkseg sm">${`<button class="${per=='w'?'on':''}" data-rp="w">${Tr`${CLOCK} This week`}</button><button class="${per=='a'?'on':''}" data-rp="a">${Tr`${INF} All time`}</button>`}</div>
  <div id="rkbody" class="rkbody"><div class="rkwait">…</div></div>
  <div class="rkme">${editing?`<input id="rkname" maxlength="20" value="${esc(cs.name)}"><button class="btn sm" data-cl="nameok">OK</button>`:
-  `<span class="fl">${K.flag(cs.cc)}</span><b>${esc(cs.name)}</b><button class="ibtn" data-cl="name" aria-label="Change name">${PEN}</button><button class="ibtn" data-cl="ctry" aria-label="Change country">${GLOBE}</button><button class="ibtn ${cs.show?'':'off'}" data-cl="eye" aria-label="Show me in rankings">${cs.show?EYE:EYEOFF}</button>`}</div>
+  `<span class="fl">${K.flag(cs.cc)}</span><b>${C.S.ach.founder?LEAF:''}${esc(cs.name)}</b><button class="ibtn" data-cl="name" aria-label="Change name">${PEN}</button><button class="ibtn" data-cl="ctry" aria-label="Change country">${GLOBE}</button><button class="ibtn ${cs.show?'':'off'}" data-cl="eye" aria-label="Show me in rankings">${cs.show?EYE:EYEOFF}</button>`}</div>
  <p class="odds">${per=='w'?`${Tr`${CLOCK} New week in ${dur(K.weekEndsIn())} · top 10% earn a badge · you:`} <b>${num(sc.week)}</b>`:`${Tr`Evolution score:`} <b>${num(sc.all)}</b> ${Tr`· eras, prestiges and best production`}`}${C.S.ach.dev?' · developer mode: not ranked':''}${cs.show?'':' · hidden from rankings'}</p>`}
 async function fillBoard(){const id=K.boardId(per,where),el=$('rkbody');if(!el)return;
  try{await K.post();const b=await K.board(id);if(!$('rkbody')||K.boardId(per,where)!=id)return;
-  const me=K.user()?.uid,R=(r:K.Row,k:number)=>`<div class="rkr ${r.id==me?'me':''}"><b>${k}</b><span class="fl">${K.flag(r.c)}</span><span class="nm">${medal(r.b|0)}${esc(r.id==me?K.cs.name:r.n)}${r.d?`<small class="dp" title="${C.depthName(r.d)}">${C.roman(r.d)}</small>`:''}</span><i style="background:${ERA_COL[(r.e||1)-1]}" title="${ERA_NAME[(r.e||1)-1]}"></i><em>${num(r.s)}</em></div>`;
+  const me=K.user()?.uid,R=(r:K.Row,k:number)=>`<div class="rkr ${r.id==me?'me':''}"><b>${k}</b><span class="fl">${K.flag(r.c)}</span><span class="nm">${medal(r.b|0)}${r.f||(r.id==me&&C.S.ach.founder)?LEAF:''}${esc(r.id==me?K.cs.name:r.n)}${r.d?`<small class="dp" title="${C.depthName(r.d)}">${C.roman(r.d)}</small>`:''}</span><i style="background:${ERA_COL[(r.e||1)-1]}" title="${ERA_NAME[(r.e||1)-1]}"></i><em>${num(r.s)}</em></div>`;
   const rival=!b.row?`<div class="rival">${POD('#93c9c0')}<span>${K.cs.show?tr('Play a little to join this board'):tr('You are hidden')}</span></div>`:
    b.rank==1?`<div class="rival top">${POD()}<span><b>#1</b> ${Tr`of ${num(b.total)}! Hold the top spot`}</span></div>`:
    `<div class="rival">${POD()}<span><b>#${b.rank}</b> ${Tr`of ${num(b.total)} ·`} <b>${num((b.above?.s||0)-b.row.s+1)}</b> ${Tr`to pass ${esc(b.above?.n||'#'+(b.rank-1))}`}</span></div>`;

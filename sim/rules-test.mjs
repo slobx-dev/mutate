@@ -22,6 +22,8 @@ await t('all-time first write too big',setDoc(doc(db,'boards','a_FR','e',u.uid),
 await t('html in name',setDoc(doc(db,'boards','a_W','e',u.uid+'x'),e(1,{n:'<b>x</b>'})),false);
 await t('extra field',setDoc(doc(db,'boards','w'+wk+'_RS','e',u.uid),{...e(10),x:1}),false);
 await t('client time instead of server',setDoc(doc(db,'boards','w'+wk+'_RS','e',u.uid),e(10,{t:new Date()})),false);
+await t('founder leaf',setDoc(doc(db,'boards','w'+wk+'_FR','e',u.uid),e(10,{c:'FR',f:true})),true);
+await t('founder leaf not a bool',setDoc(doc(db,'boards','w'+wk+'_IT','e',u.uid),e(10,{c:'IT',f:'yes'})),false);
 await t('read board',getDocs(collection(db,'boards','a_W','e')),true);
 await t('save own',setDoc(doc(db,'users',u.uid),{save:'{}',at:serverTimestamp(),era:1,sc:0,dev:'d',v:1}),true);
 await t('read own save',getDoc(doc(db,'users',u.uid)),true);
