@@ -35,11 +35,12 @@ export function moment(kind:'era'|'ext'|'mass'|'bang',title:string,sub:string,co
   banner(title,sub,col)},hit);
  setTimeout(()=>d.remove(),hit+900)}
 
-/* Redraws a scrolling list without moving it: the first button below the sticky header is the anchor, and after
-   the redraw the list scrolls so that the same button (same id) sits where it was. A row that grows, shrinks,
-   appears or disappears above it no longer pushes the list around. */
-export function keepScroll(box:HTMLElement,redraw:()=>void){
+/* Keeps a scrolling list in place across a redraw. Call it before replacing the list's HTML; it notes the first
+   button below the sticky header and where it sits on screen, and returns a function to call once the new list is
+   completely filled in (not before: the new rows start empty and short, so the browser cuts the scroll back, and a
+   position read at that moment is wrong). That function scrolls the same button (same id) back to the same place. */
+export function scrollAnchor(box:HTMLElement):()=>void{
  const head=box.querySelector('.shead,.rhead') as HTMLElement|null,top=Math.max(box.getBoundingClientRect().top,head?head.getBoundingClientRect().bottom:0);
  let id='',y=0;for(const b of Array.from(box.querySelectorAll('button[id]')) as HTMLElement[]){if(head&&head.contains(b))continue;const r=b.getBoundingClientRect();if(r.height>0&&r.top>=top-1){id=b.id;y=r.top;break}}
- const st=box.scrollTop;redraw();
- const e=id?document.getElementById(id):null;if(e&&box.contains(e))box.scrollTop+=e.getBoundingClientRect().top-y;else box.scrollTop=st}
+ const st=box.scrollTop;
+ return ()=>{const e=id?document.getElementById(id):null;if(e&&box.contains(e))box.scrollTop+=e.getBoundingClientRect().top-y;else box.scrollTop=st}}

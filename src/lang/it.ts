@@ -2353,4 +2353,5 @@ export const IT:Record<string,string>={
  "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Le icone delle valute sui pulsanti verdi, come DNA e coltura, ora sono scure e ben visibili",
  "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Consuma meno batteria: il gioco disegna meno quando non tocchi lo schermo, e il laboratorio smette di disegnare quando è chiuso",
  "The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card":"L'elenco dei potenziamenti resta al suo posto quando compri qualcosa, e l'etichetta Miglior acquisto sta dentro la sua scheda",
+ "Buying no longer moves the upgrade list, the best buy shows as a gold ring and star, and every card keeps its stats on one line":"Comprare non sposta più l'elenco, il miglior acquisto ha un anello dorato e una stella, e ogni scheda tiene i dati su una riga",
 };

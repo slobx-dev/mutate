@@ -797,7 +797,11 @@ body.cb .room .rdot{background:#ffb000}
 /* best next buy: one calm tag per era */
 /* best buy: a tag on the card's top edge, one line, so it never pushes the title or text down */
 .item{position:relative}
-.item.best h3::after{content:var(--best,'Best buy');position:absolute;top:4px;right:10px;white-space:nowrap;padding:1px 8px;border-radius:99px;background:#0b4a50;border:1px solid var(--cell);color:var(--cell);font:700 11px/15px Nunito,sans-serif;letter-spacing:0}
+/* best buy: a gold ring on the price button and a small gold star on the card's icon. Nothing is added to the
+   layout, so the card never changes size and nothing is covered */
+.item.best button.buy:not(:disabled){box-shadow:0 0 0 3px #ffd166,0 0 14px #ffd16688,inset 0 -3px 0 #0003}
+.item .ic{position:relative}
+.item.best .ic::after{content:'';position:absolute;top:-5px;left:-5px;width:18px;height:18px;border-radius:50%;background:#ffd166 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0 -9 L2.6 -2.8 L9 -2.6 L4 1.6 L5.6 8 L0 4.4 L-5.6 8 L-4 1.6 L-9 -2.6 L-2.6 -2.8Z' fill='%233a2a00'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 1px 3px #0007}
 /* calm notifications: era tab dot, and no looping pulse or wiggle on the Lab, room and mission dots */
 .tabs button{position:relative}
 .tabs button.ready::after{content:'';position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#9be37c}
@@ -820,7 +824,9 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .spec.pick b::after{content:' · digging';color:#ffb84d;font-weight:600;font-size:11px}
 .spec.maxed small::after{content:' · max';opacity:.7}
 /* 0.37.1: upgrade cards in two short rows: rate, then small chips; tap for the full text */
-.item p[data-full]{display:flex;flex-wrap:wrap;column-gap:8px;row-gap:1px;line-height:1.35;max-height:2.7em;overflow:hidden}
+/* the stat line stays on one line so every card keeps the same height; the full text is one tap away */
+.item p[data-full]{display:flex;flex-wrap:nowrap;column-gap:6px;line-height:1.35;max-height:1.4em;overflow:hidden;white-space:nowrap}
+.item p[data-full]>span{flex:none}
 .item p .r{color:var(--ink);font-weight:600}
 .item p .ch{white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
 .item p .ch svg{width:14px;height:14px;flex:none}
