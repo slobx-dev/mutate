@@ -3,6 +3,7 @@
 // Everybody gets an anonymous account so rankings work with no sign-in; signing in with Google
 // links that account, so the cloud save follows the player to a new phone.
 import * as C from './core';
+import * as FD from './founder';
 import * as M from './monet';
 import {FB,EMU} from './firebase-config';
 import {Capacitor} from '@capacitor/core';
@@ -81,18 +82,18 @@ export async function post(force=false){if(!enabled||!cs.show||C.S.ach.dev||post
  try{const f=await init();const u=f.auth.currentUser;if(!u)return;const sc=scores(),b=bestBadge(),e=Math.min(10,Math.max(1,C.S.ach.maxEra|0));
   for(const [id,k] of bids()){const s=k=='a'?sc.all:sc.week,last=cs.posted[id];
    if(k=='w'&&s<=0)continue;
-   if(!force&&last&&last.s==s&&last.n==cs.name&&last.b==b&&last.c==cs.cc&&!!last.f==!!C.S.ach.founder)continue;
+   if(!force&&last&&last.s==s&&last.n==cs.name&&last.b==b&&last.c==cs.cc&&!!last.f==FD.leaf()&&!!last.ft==FD.is())continue;
    if(last&&Date.now()-last.t<65000)continue;
    const ref=f.fs.doc(f.db,'boards',id,'e',u.uid),row:any={n:cs.name,c:cs.cc,s,t:f.fs.serverTimestamp(),b,e},d=Math.min(999,C.S.ach.deep|0);
-   /* f: the Founder leaf (needs the 0.58.0 rules; until they are published a refused write goes again without it) */
-   if(C.S.ach.founder&&!noF)row.f=true;
-   const put=async(r:any)=>{try{await to(f.fs.setDoc(ref,r))}catch(x){if(r.f&&!noF){noF=true;delete r.f;await to(f.fs.setDoc(ref,r))}else throw x}};
-   try{if(d&&!noD){try{await put({...row,d})}catch(x){noD=true;await put(row)}}else await put(row);cs.posted[id]={s,n:cs.name,b,c:cs.cc,t:Date.now(),f:!!C.S.ach.founder};const ev=ever();if(!ev.includes(id))ev.push(id);delete cache[id]}catch(err){}}
+   /* f: the Founder leaf, ft: the Founder title (need the 0.58.1 rules; until they are published a refused write goes again without them) */
+   if(FD.leaf()&&!noF){row.f=true;if(FD.is())row.ft=true}
+   const put=async(r:any)=>{try{await to(f.fs.setDoc(ref,r))}catch(x){if((r.f||r.ft)&&!noF){noF=true;delete r.f;delete r.ft;await to(f.fs.setDoc(ref,r))}else throw x}};
+   try{if(d&&!noD){try{await put({...row,d})}catch(x){noD=true;await put(row)}}else await put(row);cs.posted[id]={s,n:cs.name,b,c:cs.cc,t:Date.now(),f:FD.leaf(),ft:FD.is()};const ev=ever();if(!ev.includes(id))ev.push(id);delete cache[id]}catch(err){}}
   const w=week();for(const id in cs.posted){const m=/^w(\d+)_/.exec(id);if(m&&+m[1]<w-1)delete cs.posted[id]}
   saveCs()}catch(e){}finally{posting=false}}
 
 const cache:any={};
-export type Row={id:string,n:string,c:string,s:number,b:number,e:number,d?:number,f?:boolean};
+export type Row={id:string,n:string,c:string,s:number,b:number,e:number,d?:number,f?:boolean,ft?:boolean};
 export async function board(id:string):Promise<{at:number,rows:Row[],rank:number,row:Row|null,above:Row|null,total:number}>{
  const c=cache[id];if(c&&Date.now()-c.at<60000)return c;
  const f=await init(),fs=f.fs,col=fs.collection(f.db,'boards',id,'e'),me=f.auth.currentUser?.uid;

@@ -34,7 +34,7 @@ import * as FD from './founder';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.58.0';
+export const VER='0.58.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -607,6 +607,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='menu'){msg(menuHTML());return}
  if(a=='cmap'){msg(HP.mapHTML());return}
  if(a=='muts'){msg(mutsHTML());return}
+ if(a=='fdinfo'){fdInfo();return}
  if(a=='tntf'){NF.setOn(!NF.on()).then(ok=>{ST.ev('notif_toggle',{on:ok?1:0});if(!ok&&NF.on()===false&&(localStorage.getItem('mutate_notif')!=='0'))msg(`<h2>${Tr`${ic('bell','#9ef0ff')} Reminders are blocked`}</h2><p>${Tr`Turn them on in Android: Settings, Apps, Mutate, Notifications.`}</p><button class="btn" data-a="close">OK</button>`);else msg(menuHTML())});return}
  if(a=='settings'){msg(settingsHTML());return}
  if(a=='langs'){msg(langHTML());return}
@@ -835,7 +836,7 @@ function whatsNew(){const list=WN.unseen();if(!list.length)return;if(wnNew){WN.m
 setTimeout(whatsNew,3000);
 function menuHTML(){const s=S();const ln=C.LINEAGES.find(l=>l.k==s.lineage);return `<h2>${Tr`Your organism`}</h2>
  <div class="stats"><div>${Tr`${ic('globe')} Era`}<b>${C.eraI()==9?C.depthName(s.depth||0):ERA_NAME[C.eraI()]}${ln?` · <span style="color:${ln.col}">${ln.n}</span>`:''}</b></div><div>${Tr`${ic('clock')} Run`}<b>${tm(C.runTime())}</b></div><div>${Tr`${ic('skull')} Extinctions`}<b>${s.extinctions}</b></div><div>${Tr`${XU.ECHO} Echoes`}<b>${s.echoes-s.echoSpent} / ${s.echoes}</b></div></div>
- ${s.lifeMuts>0||vet()?XU.menuTiles():''}
+ ${fdBar()}${s.lifeMuts>0||vet()?XU.menuTiles():''}
  <p style="text-align:left;margin:0 0 4px">${s.extinctions==0?`${Tr`${ic('lock')} Next unlock: first Extinction`}`:s.massExt==0?`${Tr`${ic('lock')} Next unlock: Industry era`}`:s.bigBangs==0?`${Tr`${ic('lock')} Next unlock: Big Bang (finish Cosmic mind, Mass extinctions ${s.massExt||0}/${C.BANG_MASS})`}`:`${Tr`${ic('bang')} Big Bangs:`} <b>${s.bigBangs}</b>${s.rule?` ${Tr`· Rule:`} <b style="color:${C.RULES.find(r=>r.k==s.rule)?.col}">${C.RULES.find(r=>r.k==s.rule)?.n}</b>`:''}${C.bbNext()?`<br>${Tr`${ic('lock')} Big Bang ${C.bbNext()!.n} opens ${C.bbNext()!.name}${C.BB_BUILT.includes(C.bbNext()!.k)?'':' (coming in an update)'}`}`:''}`}</p>
  <div class="mrows">${s.muts.length?`<button class="mrow" data-a="muts">${ic('dna')}<span>${Tr`Mutations`}</span><b>${s.muts.length}</b></button>`:''}${s.era>1?`<button class="mrow" data-a="cmap">${ic('globe','#7cf2c4')}<span>${Tr`Connection map`}</span><b>${s.era}/10</b></button>`:''}<button class="mrow" data-a="stats">${ic('up','#9ef0ff')}<span>${Tr`Stats`}</span><b>${tm(C.runTime())}</b></button><button class="mrow" data-a="settings">${ic('target','#c9d6ff')}<span>${Tr`Settings`}</span><b></b></button>${C.dmOn()?`<button class="mrow" data-a="dark">${ic('globe','#b48cff')}<span>${Tr`Dark Matter`}</span><b>${fmt(C.dmFree())}</b></button>`:''}<button class="mrow" data-a="ach">${ic('trophy','#ffd166')}<span>${Tr`Achievements`}</span><b>${C.achN()}/${C.ACH.length}</b></button>${vet()?CU.menuRows():''}</div>
  <div class="sndrow"><button class="btn ghost sm ${AU.set.m?'':'off'}" data-a="tmus">${Tr`${NOTE} Music ${AU.set.m?'on':'off'}`}</button><button class="btn ghost sm ${AU.set.s?'':'off'}" data-a="tsfx">${Tr`${SPK} Sound ${AU.set.s?'on':'off'}`}</button><button class="btn ghost sm ${AU.set.h?'':'off'}" data-a="tvib" aria-label="Vibration">${Tr`${ic('bolt')} Vibration`}</button>${NF.supported()?`<button class="btn ghost sm ${NF.on()?'':'off'}" data-a="tntf" aria-label="Reminders">${Tr`${ic('bell')} Reminders`}</button>`:''}</div>
@@ -1152,10 +1153,19 @@ function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.rem
  /* a pointing hand on the thing to press: teach by doing */
  const r=h.getBoundingClientRect();if((!g.go||g.go(s))&&r.height>0&&r.bottom>0&&r.top<innerHeight){gFin.style.left=(r.left+r.width*(g.nohl?.5:.72))+'px';gFin.style.top=(r.top+r.height*(g.nohl?.55:.6))+'px';gFin.style.display='block'}}
 setInterval(guideTick,300);
-/* Founder reward for closed-test players: a play day is noted at start and every half hour; the third day grants it (founder.ts) */
-function founderTick(){if(!FD.check())return;const g=vGain(FD.FOUNDER.vials,tr('Founder'));ST.ev('founder_granted',{days:S().ach.founder.d.length,vials:g});save();
+/* Founder reward for closed-test players: a play day is noted at start and every half hour; five steps over 20 played days (founder.ts) */
+const fdWhat=(i:number)=>{const n=FD.steps().length,v=FD.vials(i);return i==0?tr('Leaf in the rankings'):i==n-1?tr('Founder skin and title'):v?`${VI()} ${v}`:tr('Founder')};
+function fdBar(){if(!FD.showBar())return'';const f=FD.fd(),g=FD.goal(),nx=FD.next();
+ return `<button class="fdbar" data-a="fdinfo"><div class="fdtop">${CU.LEAF}<span>${Tr`Founder: ${Math.min(f.n,g)}/${g} days`}</span>${nx?`<em>${Tr`Day ${nx.d}: ${fdWhat(nx.i)}`}</em>`:''}</div><div class="mbar"><i style="width:${Math.min(100,f.n/g*100)}%"></i></div></button>`}
+function fdInfo(){const f=FD.fd(),s=FD.steps();
+ msg(`<h2>${CU.LEAF} ${tr('Founder reward')}</h2><p>${tr('You started playing Mutate before release, so you can become a Founder. Play on {0} different days, also after release. Days don\'t need to be in a row.',FD.goal())}</p>
+  <div class="fdlist">${s.map((d,i)=>`<div class="${f.g>i?'got':''}"><b>${Tr`Day ${d}`}</b><span>${fdWhat(i)}</span>${f.g>i?'✓':''}</div>`).join('')}</div><button class="btn" data-a="close">OK</button>`)}
+function founderTick(){const got=FD.check();if(!got.length)return;const f=FD.fd();let v=0;for(const i of got){v+=FD.vials(i);ST.ev('founder_step',{step:i+1,days:f.n})}
+ if(v)vGain(v,tr('Founder'));if(FD.is())ST.ev('founder_granted',{days:f.n});save();
+ const last=FD.is(),leaf=got.includes(0);if(!last&&!leaf)return;
  const t=setInterval(()=>{if(modalOn()||document.querySelector('#intro,.intro'))return;clearInterval(t);
-  msg(`<h2>${ic('star','#4fe39a')} ${tr("You're a Founder")}</h2><p>${tr("Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.")}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">OK</button><button class="btn" data-skin="founder">${tr('Wear the Founder skin')}</button></div>`)},1500)}
+  msg(last?`<h2>${ic('star','#4fe39a')} ${tr("You're a Founder")}</h2><p>${tr('Thanks for playing Mutate from before release! You played on {0} days. The Founder skin and title are yours to keep.',f.n)}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">OK</button><button class="btn" data-skin="founder">${tr('Wear the Founder skin')}</button></div>`
+   :`<h2>${CU.LEAF} ${tr('Founder leaf')}</h2><p>${tr('You played Mutate on {0} days, so a leaf now shows beside your name in the rankings. At {1} days you get the Founder skin and title.',f.n,FD.goal())}</p><button class="btn" data-a="close">OK</button>`)},1500)}
 setTimeout(founderTick,8000);setInterval(founderTick,1800000);
 /* a season pass bought while no season ran goes to the next season */
 setInterval(()=>{if(M.st.passWait&&C.sea()&&C.passGrant()){delete M.st.passWait;M.saveSt();save()}},5000);
