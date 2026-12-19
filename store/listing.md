@@ -1,7 +1,7 @@
 # Mutate: Google Play listing texts
 
 Ready to paste into Play Console > Grow > Store presence > Main store listing.
-English is the default listing; German (de-DE), Spanish (es-ES), Portuguese (pt-BR), French (fr-FR), Italian (it-IT) and Serbian (sr) go under "Manage translations".
+English is the default listing; German (de-DE), Spanish (es-ES), Portuguese (pt-BR), French (fr-FR), Italian (it-IT), Serbian (sr), Turkish (tr-TR), Japanese (ja-JP), Korean (ko-KR) and Traditional Chinese (zh-TW) go under "Manage translations".
 Limits: app name 30 characters, short description 80, full description 4,000.
 
 ## English (en-US)
@@ -37,7 +37,7 @@ EVERY DAY
 • Achievements and a ranking
 
 Mutate is free to play. It has optional rewarded ads and optional Vial packs.
-Plays in English, French, German, Italian, Spanish, Portuguese and Serbian.
+Plays in English, French, German, Italian, Spanish, Portuguese, Serbian, Turkish, Japanese, Korean and Traditional Chinese.
 
 ## Serbian (sr)
 
@@ -72,7 +72,7 @@ SVAKOG DANA
 • Dostignuća i rang lista
 
 Mutate je besplatna igra. Ima opcione reklame sa nagradom i opcione pakete Bočica.
-Igra je na engleskom, francuskom, nemačkom, italijanskom, španskom, portugalskom i srpskom.
+Igra je na engleskom, francuskom, nemačkom, italijanskom, španskom, portugalskom, srpskom, turskom, japanskom, korejskom i tradicionalnom kineskom.
 
 ## German (de-DE)
 
@@ -108,7 +108,7 @@ JEDEN TAG
 • Erfolge und Ranglisten
 
 Mutate ist kostenlos spielbar. Es gibt optionale Belohnungsvideos und optionale Phiolen-Pakete.
-Spielbar auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Portugiesisch und Serbisch.
+Spielbar auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Portugiesisch, Serbisch, Türkisch, Japanisch, Koreanisch und traditionellem Chinesisch.
 
 ## Spanish (es-ES)
 
@@ -144,7 +144,7 @@ CADA DÍA
 • Logros y clasificaciones
 
 Mutate es gratis. Tiene anuncios con recompensa opcionales y packs de viales opcionales.
-Disponible en español, inglés, francés, alemán, italiano, portugués y serbio.
+Disponible en español, inglés, francés, alemán, italiano, portugués, serbio, turco, japonés, coreano y chino tradicional.
 
 ## Portuguese (pt-BR)
 
@@ -180,7 +180,7 @@ TODO DIA
 • Conquistas e rankings
 
 Mutate é gratuito. Tem anúncios com recompensa opcionais e pacotes de frascos opcionais.
-Disponível em português, inglês, francês, alemão, italiano, espanhol e sérvio.
+Disponível em português, inglês, francês, alemão, italiano, espanhol, sérvio, turco, japonês, coreano e chinês tradicional.
 
 ## French (fr-FR)
 
@@ -216,7 +216,7 @@ CHAQUE JOUR
 • Succès et classement
 
 Mutate est gratuit. Il contient des publicités récompensées facultatives et des packs de fioles facultatifs.
-Disponible en français, anglais, allemand, italien, espagnol, portugais et serbe.
+Disponible en français, anglais, allemand, italien, espagnol, portugais, serbe, turc, japonais, coréen et chinois traditionnel.
 
 ## Italian (it-IT)
 
@@ -252,7 +252,151 @@ OGNI GIORNO
 • Obiettivi e classifica
 
 Mutate è gratis. Contiene pubblicità premio facoltative e pacchetti di fiale facoltativi.
-Disponibile in italiano, inglese, francese, tedesco, spagnolo, portoghese e serbo.
+Disponibile in italiano, inglese, francese, tedesco, spagnolo, portoghese, serbo, turco, giapponese, coreano e cinese tradizionale.
+
+## Turkish (tr-TR)
+
+**App name** (19): Mutate: Boşta Evrim
+
+**Short description** (80): Tek hücreden kozmik zihne evrimleş. Dokun, mutasyona uğra, yok ol, baştan başla.
+
+**Full description:**
+
+Tek bir amip olarak başla. Kozmosu saran bir zihin olarak bitir.
+
+Mutate bir boşta evrim oyunudur. Büyümek için dokun, mutasyonlar satın al ve türünü on çağ boyunca ilerlet: Amip, Koloni, Yaratık, Tür, Kabile, Medeniyet, Sanayi, Uzay, Galaksi ve Kozmik zihin. Sen yokken de organizman büyümeye devam eder.
+
+EVRİMLEŞ
+• Her birinin kendi göğü, müziği ve yükseltmeleri olan on çağ
+• Sıradandan mitiğe mutasyon kartları
+• Oynanacak altı soy: Avcı, Kovan, Mantar, Suda yaşayan, Bitki ve Kristal
+
+BAŞTAN BAŞLA, DAHA GÜÇLÜ
+• DNA Yankıları kazanmak için yok ol ve onları Yankı ağacında harca
+• Kitlesel yok oluş neredeyse her şeyden sağ çıkan Fosiller bırakır
+• Kozmik zihne ulaş ve bir Büyük Patlama başlat: kendi kuralı olan yeni bir evren
+
+UZUN SOLUKLU BİR OYUN
+• Evren kuralları her turun oynanışını değiştirir
+• Karanlık Madde, Kozmik zihnin ötesindeki çağlar ve seviye atlayıp yükselen soylar
+• Doldurulacak bir Tür ansiklopedisi ve kalıcı Kalıntılar veren Meydan okuma evrenleri
+• Çoklu evren haritası, çoklu evren çöküşü ve mevsimsel etkinlikler
+
+HER GÜN
+• Günlük ödüller ve görevler
+• Laboratuvar: bonus gelir için bir Petri kabında kültürleri birleştir
+• Başarımlar ve sıralama
+
+Mutate oynaması ücretsizdir. İsteğe bağlı ödüllü reklamlar ve isteğe bağlı Flakon paketleri içerir.
+Türkçe, İngilizce, Fransızca, Almanca, İtalyanca, İspanyolca, Portekizce, Sırpça, Japonca, Korece ve Geleneksel Çince oynanabilir.
+
+## Japanese (ja-JP)
+
+**App name** (15): Mutate: 放置進化ゲーム
+
+**Short description** (38): ひとつの細胞から宇宙の心へ。タップして、変異して、絶滅して、またやり直そう。
+
+**Full description:**
+
+ひとつのアメーバから始まり、宇宙に広がる心で終わる。
+
+Mutate は放置型の進化ゲームです。タップして成長し、変異を手に入れ、あなたの種を10の時代へ導こう：アメーバ、コロニー、生物、種、部族、文明、産業、宇宙、銀河、宇宙の心。離れている間も生物は成長し続けます。
+
+進化する
+• それぞれに空・音楽・アップグレードがある10の時代
+• コモンから神話まで、変異カード
+• 6つの系統：捕食者、群体、菌類、水棲、植物、結晶
+
+もっと強く、やり直す
+• 絶滅してDNAエコーを集め、エコーツリーで使おう
+• 大量絶滅はほぼすべてを越えて残る化石を残す
+• 宇宙の心に到達してビッグバン：独自のルールを持つ新しい宇宙へ
+
+長く遊べる
+• 宇宙のルールで毎回の遊び方が変わる
+• ダークマター、宇宙の心の彼方の時代、レベルアップして昇華する系統
+• 埋めていく種の図鑑と、永久レリックがもらえるチャレンジ宇宙
+• 多元宇宙マップ、多元宇宙の崩壊、季節イベント
+
+毎日
+• デイリー報酬とミッション
+• ラボ：シャーレで菌株を合体してボーナス収入
+• 実績とランキング
+
+Mutate は基本プレイ無料です。任意のリワード広告と、任意のバイアルパックがあります。
+対応言語：日本語、英語、フランス語、ドイツ語、イタリア語、スペイン語、ポルトガル語、セルビア語、トルコ語、韓国語、繁体字中国語。
+
+## Korean (ko-KR)
+
+**App name** (14): Mutate: 방치형 진화
+
+**Short description** (47): 하나의 세포에서 우주의 정신으로. 탭하고, 돌연변이하고, 멸종하고, 다시 시작하세요.
+
+**Full description:**
+
+한 마리 아메바로 시작해 우주를 품은 정신으로 끝나요.
+
+Mutate는 방치형 진화 게임이에요. 탭해서 성장하고, 돌연변이를 사고, 당신의 종을 10개의 시대로 이끄세요: 아메바, 군체, 생물, 종, 부족, 문명, 산업, 우주, 은하, 코스믹 정신. 자리를 비운 동안에도 생물은 계속 자라요.
+
+진화하세요
+• 시대마다 고유한 하늘, 음악, 업그레이드가 있는 10개의 시대
+• 일반부터 신화까지 돌연변이 카드
+• 플레이할 6개 계통: 포식자, 무리, 균류, 수생, 식물, 결정
+
+더 강하게, 다시 시작
+• 멸종해서 DNA 메아리를 얻고 메아리 나무에 쓰세요
+• 대멸종은 거의 모든 것에서 살아남는 화석을 남겨요
+• 코스믹 정신에 도달해 빅뱅을 일으키세요: 고유한 규칙을 가진 새 우주
+
+오래 즐기는 게임
+• 우주 규칙이 매 회차의 플레이를 바꿔요
+• 암흑 물질, 코스믹 정신 너머의 시대, 레벨업하고 승천하는 계통
+• 채워 나갈 종 도감과 영구 유물을 주는 도전 우주
+• 다중우주 지도, 다중우주 붕괴, 시즌 이벤트
+
+매일
+• 일일 보상과 미션
+• 연구소: 페트리 접시에서 균주를 합쳐 보너스 수입
+• 업적과 랭킹
+
+Mutate는 무료로 플레이할 수 있어요. 선택형 보상 광고와 선택형 바이알 팩이 있어요.
+지원 언어: 한국어, 영어, 프랑스어, 독일어, 이탈리아어, 스페인어, 포르투갈어, 세르비아어, 튀르키예어, 일본어, 번체 중국어.
+
+## Traditional Chinese (zh-TW)
+
+**App name** (11): Mutate：放置演化
+
+**Short description** (27): 從一個細胞到宇宙心智。點擊、突變、滅絕，然後重新開始。
+
+**Full description:**
+
+從一隻變形蟲開始，最終成為遍布宇宙的心智。
+
+Mutate 是一款放置演化遊戲。點擊成長、購買突變，帶領你的物種走過十個時代：變形蟲、群落、生物、物種、部落、文明、工業、太空、銀河與宇宙心智。你不在時，生物也會持續成長。
+
+演化
+• 十個時代，各有專屬的天空、音樂與升級
+• 從普通到神話的突變卡
+• 六種可玩譜系：掠食者、蜂群、真菌、水生、植物與晶體
+
+重新開始，變得更強
+• 滅絕以獲得 DNA 迴響，花在迴響樹上
+• 大滅絕會留下幾乎能撐過一切的化石
+• 抵達宇宙心智並引發大霹靂：擁有自己規則的新宇宙
+
+耐玩的長期遊戲
+• 宇宙規則改變每一輪的玩法
+• 暗物質、超越宇宙心智的時代，以及會升級並昇華的譜系
+• 等你填滿的物種圖鑑，以及給予永久聖物的挑戰宇宙
+• 多重宇宙地圖、多重宇宙坍縮與季節活動
+
+每天
+• 每日獎勵與任務
+• 實驗室：在培養皿中合併菌株，獲得額外收入
+• 成就與排行榜
+
+Mutate 可免費遊玩，含可選的獎勵廣告與可選的藥瓶禮包。
+支援語言：繁體中文、英文、法文、德文、義大利文、西班牙文、葡萄牙文、塞爾維亞文、土耳其文、日文與韓文。
 
 ## Still to do in Play Console (yours)
 

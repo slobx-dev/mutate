@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .item.pres.good{box-shadow:0 0 0 2px #9be37c,0 0 18px #9be37c66}
 .tapbox{padding:10px;margin-bottom:8px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .tapbox h3{margin:0 0 8px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tapbox h3 span{font-size:13px;color:var(--dim);font-weight:500}
+.tapbox h3 span{display:block;font-family:Nunito,sans-serif;font-size:12px;color:var(--dim);font-weight:600;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
 .tapgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tb{border-radius:12px;padding:8px 6px;background:var(--cell);color:#03302a;display:flex;flex-direction:column;gap:2px;align-items:center;min-height:78px}
 .tb:disabled{background:linear-gradient(90deg,#2a8a74 var(--f,0%),#1b4a4a var(--f,0%));color:#bfe9df}
@@ -198,6 +198,7 @@ h2,h3,.big,.cells b,.btn,button.buy,.tb em,.tabs span,#mut,.pop,.day b,.rgrid b,
 .tabs button span{font-size:14px;color:var(--ink)}
 .tabs button:not(.on) svg{opacity:.75}
 .conn{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:2px 4px 8px}
+.conn .chip{flex:none}
 .chip{display:inline-flex;align-items:center;gap:4px;background:#06343a;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}
 .rgrid div{display:flex;align-items:center;gap:8px;background:#063a3f;border-radius:12px;padding:8px 10px;font-size:20px}
@@ -831,6 +832,11 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 /* the stat line stays on one line so every card keeps the same height; the full text is one tap away */
 .item p[data-full]{display:flex;flex-wrap:nowrap;column-gap:6px;line-height:1.35;max-height:1.4em;overflow:hidden;white-space:nowrap}
 .item p[data-full]>span{flex:none}
+.msr{display:flex;align-items:center;gap:6px;margin-top:4px}.msr .ms{flex:1;margin-top:0}
+.msr b{font-size:11px;line-height:1;color:var(--gold);white-space:nowrap;display:inline-flex;align-items:center;gap:1px;font-weight:600}.msr b:empty{display:none}.msr b svg{width:11px;height:11px}
+.item p[data-full].sm{font-size:.9em;column-gap:5px}
+.item p[data-full].xs{font-size:.8em;column-gap:4px}
+.item p[data-full] .ch.gone{display:none}
 .item p .r{color:var(--ink);font-weight:600}
 .item p .ch{white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
 .item p .ch svg{width:14px;height:14px;flex:none}
@@ -951,3 +957,6 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 
 /* the game keeps the list in place itself after a redraw (fx keepScroll), so the browser's own scroll anchoring is off */
 #shop,#room{overflow-anchor:none}
+
+/* 0.53.0: Korean breaks lines between words, not inside them */
+html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
