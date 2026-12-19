@@ -389,7 +389,7 @@ function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.classN
 stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;F.sparks(e.clientX,e.clientY,r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit?14:5,r.crit?80:34);popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
-const VI=()=>ic('vial');
+const VI=()=>ic('vial').replace('class="i"','class="i vi"');
 function vGain(n:number,why:string){const g=M.addVials(n);if(g){ST.ev('vials_earned',{n:g,why});toast(`${VI()}<div><b>${Tr`+${g} Vial${g>1?'s':''}`}</b><span>${why}</span></div>`)}return g}
 const syncAuto=()=>{LA.auto.all=M.vUnlocked('automerge')};
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}

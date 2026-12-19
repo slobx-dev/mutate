@@ -2350,4 +2350,5 @@ export const DE:Record<string,string>={
  "Out-evolve it before the line":"Entwickle dich schneller, bevor er die Linie erreicht",
  "More ways to spend Vials: finish the Mutate timer, 2 hours of Lab output, swap a mission, event points, call a rival and two new skins":"Mehr Wege, Phiolen auszugeben: Mutations-Timer beenden, 2 Stunden Laborertrag, Mission tauschen, Event-Punkte, Rivalen rufen und zwei neue Skins",
  "Mutation cards: 8 new cards, and Quick learner now speeds up every mutation of the run":"Mutationskarten: 8 neue Karten, und Schnell lernend beschleunigt jetzt jede Mutation des Laufs",
+ "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Währungssymbole auf grünen Knöpfen, wie DNA und Kultur, sind jetzt dunkel und gut zu sehen",
 };
