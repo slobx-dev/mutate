@@ -5,10 +5,18 @@ import * as Lb from '../src/lab';
 import * as X from '../src/lab2';
 import * as XT from '../src/xtra';
 import * as fs from 'fs';
+import * as UL from '../src/unlock';
 if(process.env.NOLAB2)X.L2.off=1;if(process.env.NO2)X.L2.no=process.env.NO2;if(process.env.GENK){for(const kv of process.env.GENK.split(',')){const [k,v]=kv.split('=');(X.PAN as any)[k]=+v}}
 if(process.env.NOLAB)Lb.LAB.off=1;if(process.env.LABK){for(const kv of process.env.LABK.split(',')){const [k,v]=kv.split('=');(Lb.LAB as any)[k]=+v}}
 const LABEVERY=+(process.env.LABEVERY||120);
 function playLab(){C.checkAch();C.checkSteps();if(!C.S.lab.on)return;(C.S.lab.mold||[]).forEach((m,i)=>{while(Lb.moldAt(i))Lb.scrub(i)});while(Lb.autoMerge()){}for(const s of Lb.SYM)Lb.recruit(s.k);for(let n=0;n<30;n++){let b=null,bc=Infinity;for(const u of Lb.DUP){if(Lb.upLv(u.k)>=u.max)continue;const c=Lb.upCost(u);if(c<bc){bc=c;b=u}}if(!b||!Lb.buyUp(b.k))break}for(let n=0;n<50;n++){let best=null,bc=Infinity;for(const s of Lb.SYM){if(!Lb.recruited(s.k)||Lb.symLv(s.k)>=s.max)continue;const c=Lb.symCost(s);if(c<bc){bc=c;best=s}}if(!best||!Lb.levelSym(best.k))break}playLab2()}
+/* FIRST=1: when each first-session moment happens on a fresh start (minutes), for the one-thing-at-a-time unlocks */
+const firstSeen:Record<string,number>={};
+function firstLog(sec:number){const S=C.S,m=(k:string,on:any)=>{if(on&&firstSeen[k]==null){firstSeen[k]=sec/60;console.log('FIRST',k,(sec/60).toFixed(1),'min')}};
+ m('mutation1',S.lifeMuts>=1);m('mutation3',S.lifeMuts>=3);m('upgrades12',Object.values(S.lv).reduce((a:any,b:any)=>a+(+b||0),0)>=12);
+ m('sporulate1',S.resets[0]>=1);m('lab',S.lab.on);m('era2',S.era>=2);m('era3',S.era>=3);m('era4',S.era>=4);m('era5',S.era>=5);
+ for(const u of UL.UNLOCKS)m('unlock_'+u.k,UL.cond(u,S));
+ if(env.FIRSTEND&&S.era>=+env.FIRSTEND){console.log('FIRST done');process.exit(0)}}
 const HITS=+(process.env.HITS||3);
 function cheapest(list,lv,cost,have){let b=null,bc=Infinity;for(const u of list){if(lv(u.k)>=u.max)continue;const c=cost(u);if(c<bc){bc=c;b=u}}return b&&bc<=have?b:null}
 function playLab2(){const l=C.S.lab;
@@ -58,6 +66,7 @@ export function play(label,maxH=+(env.MAXH||12),ext=0,t0=0){let exts=0,segStart=
   if(S.era==1)while(C.divide()){}
   else if(C.S.nut>=C.divCost()*1)C.divide();
   for(let n=0;n<200;n++){const g=bestBuy(C.ERAS[S.era-1]);if(!g)break;C.buy(g,1)}
+  if(env.FIRST&&t%5==0)firstLog(t-t0);
   // cards
   if(S.evoReady){const h=C.deal(rng);h.sort((a,b)=>b.v-a.v);C.pick(h[0]);stats.cards++}
   // events

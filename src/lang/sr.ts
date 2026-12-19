@@ -2358,4 +2358,13 @@ export const SR:Record<string,string>={
  "Ad":"Reklama",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"Igra sada govori i japanski, korejski, tradicionalni kineski i turski",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"Kartice nadogradnji prikazuju sledeći x2 nivo pored trake napretka, pa svaki broj staje i na male telefone",
+ "Gift bubbles":"Mehurići s poklonom",
+ "Weekly event":"Nedeljni događaj",
+ "A gift floats by now and then. Tap it for a free boost.":"Poklon povremeno proleti. Dodirni ga za besplatno pojačanje.",
+ "Every mutation card you pick is collected here. Full rows boost income.":"Ovde se čuva svaka karta mutacije koju izabereš. Puni redovi povećavaju prihod.",
+ "Come back every day for a reward. Day 7 is the biggest.":"Vraćaj se svaki dan po nagradu. Sedmi dan je najveći.",
+ "Daily and weekly goals with rewards. Find them in the menu.":"Dnevni i nedeljni ciljevi sa nagradama. Nađi ih u meniju.",
+ "Another organism races you. Beat its score for a reward.":"Drugi organizam se trka s tobom. Pobedi njegov rezultat za nagradu.",
+ "Each week brings a new event with its own bonus.":"Svake nedelje stiže novi događaj sa svojim bonusom.",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"Novi igrači upoznaju misije, album, rivala i događaje jedno po jedno, uz kratku poruku",
 };

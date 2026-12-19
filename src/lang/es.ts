@@ -2358,4 +2358,13 @@ export const ES:Record<string,string>={
  "Ad":"Anuncio",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"El juego ahora también habla japonés, coreano, chino tradicional y turco",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"Las cartas de mejora muestran el siguiente nivel x2 junto a su barra de progreso, así cada número cabe en móviles pequeños",
+ "Gift bubbles":"Burbujas de regalo",
+ "Weekly event":"Evento semanal",
+ "A gift floats by now and then. Tap it for a free boost.":"De vez en cuando pasa flotando un regalo. Tócalo para un impulso gratis.",
+ "Every mutation card you pick is collected here. Full rows boost income.":"Aquí se guarda cada carta de mutación que eliges. Las filas completas aumentan los ingresos.",
+ "Come back every day for a reward. Day 7 is the biggest.":"Vuelve cada día por una recompensa. El día 7 es la mayor.",
+ "Daily and weekly goals with rewards. Find them in the menu.":"Objetivos diarios y semanales con recompensas. Están en el menú.",
+ "Another organism races you. Beat its score for a reward.":"Otro organismo compite contigo. Supera su puntuación para ganar una recompensa.",
+ "Each week brings a new event with its own bonus.":"Cada semana llega un evento nuevo con su propia bonificación.",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"Los jugadores nuevos conocen las misiones, el álbum, el rival y los eventos de uno en uno, con una nota breve",
 };

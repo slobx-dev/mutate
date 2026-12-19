@@ -2358,4 +2358,13 @@ export const KO:Record<string,string>={
  "Ad":"광고",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"게임이 이제 일본어, 한국어, 번체 중국어, 튀르키예어도 지원해요",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"업그레이드 카드의 다음 x2 레벨이 진행 바 옆에 표시되어 작은 폰에서도 모든 숫자가 보여요",
+ "Gift bubbles":"선물 방울",
+ "Weekly event":"주간 이벤트",
+ "A gift floats by now and then. Tap it for a free boost.":"가끔 선물이 떠다닙니다. 탭하면 무료 부스트를 받아요.",
+ "Every mutation card you pick is collected here. Full rows boost income.":"고른 돌연변이 카드가 모두 여기 모입니다. 줄을 채우면 수입이 늘어요.",
+ "Come back every day for a reward. Day 7 is the biggest.":"매일 돌아와서 보상을 받으세요. 7일째 보상이 가장 큽니다.",
+ "Daily and weekly goals with rewards. Find them in the menu.":"보상이 있는 일일·주간 목표입니다. 메뉴에서 찾을 수 있어요.",
+ "Another organism races you. Beat its score for a reward.":"다른 생명체가 당신과 경쟁합니다. 그 점수를 넘으면 보상을 받아요.",
+ "Each week brings a new event with its own bonus.":"매주 고유한 보너스가 있는 새 이벤트가 열립니다.",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"새 플레이어는 미션, 앨범, 라이벌, 이벤트를 짧은 안내와 함께 하나씩 알게 됩니다",
 };

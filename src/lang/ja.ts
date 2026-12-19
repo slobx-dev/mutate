@@ -2358,4 +2358,13 @@ export const JA:Record<string,string>={
  "Ad":"広告",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"ゲームが日本語、韓国語、繁体字中国語、トルコ語にも対応",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"アップグレードカードの次の x2 レベルを進捗バーの横に表示。小さな端末でもすべての数字が収まります",
+ "Gift bubbles":"ギフトバブル",
+ "Weekly event":"週間イベント",
+ "A gift floats by now and then. Tap it for a free boost.":"ときどきギフトが流れてきます。タップすると無料ブーストがもらえます。",
+ "Every mutation card you pick is collected here. Full rows boost income.":"選んだ変異カードはここに集まります。列がそろうと収入が増えます。",
+ "Come back every day for a reward. Day 7 is the biggest.":"毎日戻ってきて報酬をもらおう。7日目が一番大きな報酬です。",
+ "Daily and weekly goals with rewards. Find them in the menu.":"報酬つきのデイリー・ウィークリー目標です。メニューから開けます。",
+ "Another organism races you. Beat its score for a reward.":"別の生物があなたと競争します。そのスコアを超えると報酬がもらえます。",
+ "Each week brings a new event with its own bonus.":"毎週、独自のボーナスがある新しいイベントが始まります。",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"新しいプレイヤーは、ミッション、アルバム、ライバル、イベントを短い説明つきで一つずつ知ることができます",
 };

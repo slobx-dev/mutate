@@ -8,6 +8,7 @@ import * as ST from './stats';
 import * as AU from './audio';
 import * as M from './monet';
 import {CUL,DNA} from './labui';
+import * as UL from './unlock';
 const {fmt,ERA_COL,ERA_NAME}=C;
 let H:any; // helpers from main.ts: ic, RI, msg, save, hud, renderShop, toast, burst, ad, modalOn
 const $=(id:string):any=>document.getElementById(id);
@@ -34,10 +35,12 @@ const show=(v:string,html:string)=>{view=v;H.msg(html)};
 
 /* ---------- menu tiles ---------- */
 export function menuTiles(){X.ensureDay();X.rivalTick();const rd=X.readyN(),rv=S().x.rv.state==1;
- const tile=(k:string,ico:string,n:string,dot:boolean)=>`<button class="xtile" data-x="${k}" aria-label="${n}">${ico}${dot?'<i class="xdot"></i>':''}<span>${n}</span></button>`;
+ /* a new player sees each tile only once it has opened (unlock.ts); a tile that just opened carries a "new" mark until tapped */
+ const tile=(k:string,ico:string,n:string,dot:boolean)=>UL.on(k)?`<button class="xtile${UL.isNew(k)?' xnew':''}" data-x="${k}" aria-label="${n}">${ico}${dot?'<i class="xdot"></i>':''}<span>${n}</span>${UL.isNew(k)?`<em class="xnewl">${tr('New')}</em>`:''}</button>`:'';
  const e=X.evNow();
- return `<div class="xtiles">${tile('mis',H.ic('gift','#ffd166'),tr('Missions'),rd>0)}${tile('alb',CARDI(),tr('Album'),false)}${tile('riv',RIVI(),tr('Rival'),rv)}${tile('sta',H.ic('trophy','#9ef0ff'),tr('Stats'),false)}${tile('ev',H.ic(e.icon,e.col),tr('Event'),false)}</div>`}
-export const dot=()=>{const s=S();if(!(s.lifeMuts>0||(s.ach.maxEra||1)>=2))return false;X.rivalTick();return s.x.rv.state==1&&!!s.x.rv.n};
+ const html=`${tile('mis',H.ic('gift','#ffd166'),tr('Missions'),rd>0)}${tile('alb',CARDI(),tr('Album'),false)}${tile('riv',RIVI(),tr('Rival'),rv)}${UL.on('mis')?tile('sta',H.ic('trophy','#9ef0ff'),tr('Stats'),false):''}${tile('ev',H.ic(e.icon,e.col),tr('Event'),false)}`;
+ return html?`<div class="xtiles">${html}</div>`:''}
+export const dot=()=>{const s=S();if(!(s.lifeMuts>0||(s.ach.maxEra||1)>=2)||!UL.on('riv'))return false;X.rivalTick();return s.x.rv.state==1&&!!s.x.rv.n};
 
 /* ---------- missions ---------- */
 let mTab='d',helpK='';
@@ -124,7 +127,7 @@ function permAsk(){if(!N.supported()||N.asked()||H.modalOn()||S().x.st.play<240)
  H.msg(`<h2>${Tr`${H.ic('bell','#9ef0ff')} Reminders?`}</h2><p>${Tr`Get a ping when your mutation is ready or the dish is full.`}</p><div style="display:flex;gap:10px;justify-content:center"><button class="btn" data-x="rmyes">${Tr`${H.ic('bell')} Yes`}</button><button class="btn ghost" data-x="rmno">${Tr`Not now`}</button></div>`)}
 export function init(h:any){H=h;
  const m=$('mMsg');
- m.addEventListener('click',async(e:any)=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x,i=+b.dataset.i;
+ m.addEventListener('click',async(e:any)=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x,i=+b.dataset.i;if(UL.isNew(k)){UL.seen(k);ST.ev('unlock_seen',{k,min:UL.mins()})}
   if(k=='mis'){ST.ev('missions_open');show('mis',misHTML())}
   else if(k=='alb'){ST.ev('album_open');show('alb',albHTML())}
   else if(k=='riv'){ST.ev('rival_open');show('riv',rivHTML());rivReal()}
@@ -150,12 +153,12 @@ export function init(h:any){H=h;
   else if(k=='rmexact'){N.askExact()}
 });
  setInterval(permAsk,20000);
- setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
+ setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth()||UL.anyNew(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);
  /* quest pills on the main screen */
- const q=$('quest');if(q){q.addEventListener('pointerdown',(e:any)=>e.stopPropagation());q.addEventListener('click',(e:any)=>{if(!e.target.closest('button'))return;e.stopPropagation();ST.ev('missions_open',{from:'main'});show('mis',misHTML())})}
+ const q=$('quest');if(q){q.addEventListener('pointerdown',(e:any)=>e.stopPropagation());q.addEventListener('click',(e:any)=>{if(!e.target.closest('button'))return;e.stopPropagation();if(UL.isNew('mis'))UL.seen('mis');ST.ev('missions_open',{from:'main'});show('mis',misHTML())})}
  const tmS=s=>s>=86400?`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h`:s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
- const questTick=()=>{const q=$('quest');if(!q)return;if(!(S().lifeMuts>0||(S().ach.maxEra||1)>=2)){q.style.display='none';return}q.style.display='flex';
+ const questTick=()=>{const q=$('quest');if(!q)return;if(!(S().lifeMuts>0||(S().ach.maxEra||1)>=2)||!UL.on('mis')){q.style.display='none';return}q.style.display='flex';
   X.ensureDay();const m=S().x.m,n=m.list.filter((a:X.Mis)=>a.got).length+(m.chest?1:0),nn=m.list.length+1,dr=X.readyN()>0,wt=X.weekTiers(),wr=X.weeklyReady();
   const html=`<button data-q="d" class="${dr?'rdy':n>=nn?'done':''}">${H.ic('gift','#ffd166')}<b>${n}/${nn}</b><em>${tmS(X.dayLeft()/1000)}</em>${dr?'<i class="xdot"></i>':''}</button><button data-q="w" class="${wr?'rdy':wt>=X.WEEKLY_N*3?'done':''}">${H.ic('trophy','#9ef0ff')}<b>${wt}/${X.WEEKLY_N*3}</b><em>${tmS(X.weekLeft()/1000)}</em>${wr?'<i class="xdot"></i>':''}</button>`;
   if(q.dataset.h!==html){q.dataset.h=html;q.innerHTML=html}};

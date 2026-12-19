@@ -960,3 +960,7 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 
 /* 0.53.0: Korean breaks lines between words, not inside them */
 html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
+
+/* 0.54.0: a tile that just opened for a new player */
+.xtile.xnew{border-color:#ffd166;animation:pulse 1.6s ease-in-out 4}
+.xnewl{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:800;padding:1px 6px;border-radius:8px;background:#ffd166;color:#3a2a00;letter-spacing:.3px}
