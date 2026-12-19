@@ -4,6 +4,7 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.52.1',items:[['up',tr('The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card')]]},
  {v:'0.52.0',items:[['bolt',tr('Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed')]]},
  {v:'0.51.0',items:[['gift',tr('More ways to spend Vials: finish the Mutate timer, 2 hours of Lab output, swap a mission, event points, call a rival and two new skins')],
   ['dna',tr('Mutation cards: 8 new cards, and Quick learner now speeds up every mutation of the run')],

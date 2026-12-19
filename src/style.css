@@ -797,7 +797,7 @@ body.cb .room .rdot{background:#ffb000}
 /* best next buy: one calm tag per era */
 /* best buy: a tag on the card's top edge, one line, so it never pushes the title or text down */
 .item{position:relative}
-.item.best h3::after{content:var(--best,'Best buy');position:absolute;top:-9px;left:66px;white-space:nowrap;padding:1px 8px;border-radius:99px;background:#0b4a50;border:1px solid var(--cell);color:var(--cell);font:700 11px/15px Nunito,sans-serif;letter-spacing:0}
+.item.best h3::after{content:var(--best,'Best buy');position:absolute;top:4px;right:10px;white-space:nowrap;padding:1px 8px;border-radius:99px;background:#0b4a50;border:1px solid var(--cell);color:var(--cell);font:700 11px/15px Nunito,sans-serif;letter-spacing:0}
 /* calm notifications: era tab dot, and no looping pulse or wiggle on the Lab, room and mission dots */
 .tabs button{position:relative}
 .tabs button.ready::after{content:'';position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#9be37c}
@@ -938,3 +938,6 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 .item button.buy:not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]){stroke:currentColor}
 .item button.buy:not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]){fill:currentColor}
 .item button.buy:not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]){stroke:currentColor}
+
+/* the game keeps the list in place itself after a redraw (fx keepScroll), so the browser's own scroll anchoring is off */
+#shop,#room{overflow-anchor:none}
