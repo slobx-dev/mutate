@@ -86,10 +86,10 @@ const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stro
  dia:'<path d="M0 -13 L11 0 L0 13 L-11 0Z" fill="none" stroke="#7fb6ff" stroke-width="2.5"/><path d="M0 -13 V13 M-11 0 H11" stroke="#7fb6ff" stroke-opacity=".6" stroke-width="1.5"/>',
  slime:'<path d="M-12 8 Q-14 -6 -4 -6 Q-2 -12 4 -8 Q14 -8 12 4 Q13 10 4 9 Q-4 12 -12 8Z" fill="#ffd166"/><circle cx="-4" cy="0" r="2" fill="#a07a10"/><circle cx="4" cy="2" r="2" fill="#a07a10"/>'};
 const symIco=k=>`<svg width="34" height="34" viewBox="-17 -17 34 34">${SYMI[k]}</svg>`;
-function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;
+function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;let fixScroll:null|(()=>void)=null;
  const key=open+(open=='micro'?L.SYM.map(s=>L.recruited(s.k)).join():'');
- if(key!==rKey){rKey=key;const html=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2>${H.vLabBtn?.()||''}</div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;F.keepScroll($('room'),()=>{$('room').innerHTML=html});gKey=''}
- updRoom()}
+ if(key!==rKey){rKey=key;const html=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2>${H.vLabBtn?.()||''}</div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;fixScroll=F.scrollAnchor($('room'));$('room').innerHTML=html;gKey=''}
+ updRoom();if(fixScroll)fixScroll()}
 let gKey='';
 function chipUpd(l){L2.chipUpd2();document.querySelectorAll('[data-v="cul"]').forEach(e=>e.textContent=fmt(l.cul));document.querySelectorAll('[data-v="dna"]').forEach(e=>e.textContent=fmt(l.dna))}
 function updRoom(){const l=lab();chipUpd(l);

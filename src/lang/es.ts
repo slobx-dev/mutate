@@ -2353,4 +2353,5 @@ export const ES:Record<string,string>={
  "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Los iconos de moneda en los botones verdes, como ADN y Cultivo, ahora son oscuros y se ven bien",
  "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Gasta menos batería: el juego dibuja menos mientras no tocas la pantalla, y el laboratorio deja de dibujar cuando está cerrado",
  "The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card":"La lista de mejoras se queda en su sitio al comprar algo, y la etiqueta Mejor compra queda dentro de su tarjeta",
+ "Buying no longer moves the upgrade list, the best buy shows as a gold ring and star, and every card keeps its stats on one line":"Comprar ya no mueve la lista de mejoras, la mejor compra lleva un aro dorado y una estrella, y cada tarjeta muestra sus datos en una línea",
 };
