@@ -4,6 +4,7 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.49.1',items:[['gift',tr('The shop button now shows how many Vials you have')]]},
  {v:'0.49.0',items:[['globe',tr('The game now speaks German, Spanish and Portuguese too. It follows your phone language, and you can switch in Settings')],
   ['up',tr('Era tabs stay in view when you tap them, and the Species era creature now walks on land')]]},
  {v:'0.48.0',items:[['gift',tr('Seasonal events: the Ice age event runs until January 10. Earn Snowflakes for Vials, income and the Glacier skin, and try the Ice age rule')]]},
