@@ -28,10 +28,11 @@ import * as PR from './prefs';
 PR.apply();
 if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
 import * as WN from './whatsnew';
+import * as UL from './unlock';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.53.0';
+export const VER='0.54.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -281,7 +282,7 @@ $('shop').addEventListener('click',e=>{const s=S();
  if(b.id=='b_rit'){const r=C.ritual();if(r){const col=['#6fe39a','#5fb8ff','#c88bff','#ffd166'][r.k];burst(r.n+'!');$('ritd').innerHTML=`<b style="color:${col}">${r.n}</b>: ${r.d}`}renderShop();hud();return}
  if(b.dataset.tech){if(s.done5&&b.dataset.tech=='agri'){win5();return}if(C.buyTech(b.dataset.tech)){const t=C.TECH.find(x=>x.k==b.dataset.tech);burst(t.n+'!');if(s.done5)setTimeout(win5,900)}shopKey='';renderShop();hud();return}
  if(b.dataset.p!=null){const i=+b.dataset.p;if(!b.dataset.sure){b.dataset.sure=1;b.innerHTML=tr('Tap again<small>to reset</small>');setTimeout(()=>{delete b.dataset.sure},3000);return}
-  delete b.dataset.sure;const g=C.prestige(i);if(g){TR.use('era_prestige','era'+(i+1));ST.ev('era_prestige',{era:i+1,points:g});kids=[];AU.sfx('prestige');burst(`+${fmt(g)} ${EP[i].p}!`);F.sparksAt(b,'#9be37c',18,90);stageRing(ERA_COL[i]);shopKey='';save()}}
+  delete b.dataset.sure;const g=C.prestige(i);if(g){TR.use('era_prestige','era'+(i+1));ST.ev('era_prestige',{era:i+1,points:g,min:UL.mins()});kids=[];AU.sfx('prestige');burst(`+${fmt(g)} ${EP[i].p}!`);F.sparksAt(b,'#9be37c',18,90);stageRing(ERA_COL[i]);shopKey='';save()}}
  else if(b.id==='b_div'){if(s.era==1&&s.cells>=C.GOAL){win();return}if(C.divide()){AU.sfx('divide');burst(tr('Cells x')+s.divX+'!');F.sparksAt(b,'#ff9b7d',10,60);if(s.era==1&&s.cells>=C.GOAL)setTimeout(win,900)}}
  else if(b.id==='b_goal2'){if(s.done2&&s.era==2){win2();return}if(C.goal2()){burst(tr('Multicellular!'));setTimeout(win2,900)}}
  else if(b.id==='b_goal3'){if(s.done3){win3();return}if(C.goal3()){burst(tr('A brain!'));setTimeout(win3,900)}}
@@ -540,7 +541,7 @@ let abSum=0,abAt=0;const abPct=()=>Math.round(C.autoFrac()*100);
 function abShow(){const n=C.takeAutoBought(),now=Date.now();if(n){abSum=(now-abAt<5000?abSum:0)+n;abAt=now}
  const el=$('abN');if(el){const on=now-abAt<5000&&abSum>0;el.textContent=on?`${Tr`+${abSum} bought`}`:S().autoBuy?Tr`spends ${abPct()}%`:Tr`off`;el.classList.toggle('hit',on)}
 }
-function toEra(n){if(n>1&&S().era==n-1)TR.eraDone(n-1);C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60)});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.moment('era',ERA_NAME[n-1],tr('A new era begins'),ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(Tr`${ERA_NAME[n-1]} era!`);renderShop();hud();save();
+function toEra(n){if(n>1&&S().era==n-1)TR.eraDone(n-1);C.toEra(n);ST.ev('era_reached',{era:n,run_min:Math.round(C.runTime()/60),min:UL.mins()});ST.prop('max_era',S().ach.maxEra);AU.sfx('era');F.moment('era',ERA_NAME[n-1],tr('A new era begins'),ERA_COL[n-1]);tab='e'+n;shopKey='';kids=[];close();burst(Tr`${ERA_NAME[n-1]} era!`);renderShop();hud();save();
  if(n==2&&S().autoBuy)setTimeout(()=>toast(`${ic('auto','#ffd166')}<div><b>${Tr`Auto-buy is on`}</b><span>${Tr`Era 1 parts buy themselves · switch on the era 1 tab`}</span></div>`),2500)}
 function treeHTML(){const s=S(),free=s.echoes-s.echoSpent;return `<h2>${Tr`${XU.ECHO} Echoes`}</h2><p>${Tr`You have`} <b style="color:#ffd166">${free}</b> ${Tr`unspent Echoes. Each unspent Echo gives +${Math.round(C.echoPer()*100)}% to all income. Spending them unlocks permanent powers.`}</p>
  <div class="muts">${C.TREE.map(t=>`<div class="tnode"><div><b>${t.n}</b><br><span>${t.d}</span></div>${has(t.k)?'<em>Owned</em>':`<button class="btn sm" data-tree="${t.k}" ${free<t.c?'disabled':''}>${Tr`${t.c} Echo${t.c>1?'es':''}`}</button>`}</div>`).join('')}</div>
@@ -985,11 +986,11 @@ const capValue=()=>C.INC.map(f=>f()*CAP_MIN*60);
 const capEl=document.createElement('div');capEl.id='capsule';capEl.innerHTML=ic('gift');stage.appendChild(capEl);
 let capAt=Date.now()+rnd(4,6)*60e3,capOn=0;
 setInterval(()=>{const now=Date.now();
- if(!capOn&&now>capAt&&!modalOn()&&M.adsLeft()>0&&!(guide<GUIDE.length&&S().era==1)&&C.INC.some(f=>f()>0)){capOn=now;place(capEl,52,52)}
+ if(!capOn&&now>capAt&&!modalOn()&&M.adsLeft()>0&&!(guide<GUIDE.length&&S().era==1)&&UL.on('capsule')&&C.INC.some(f=>f()>0)){capOn=now;place(capEl,52,52)}
  if(capOn&&now-capOn>20000){capOn=0;capEl.style.display='none';capAt=now+rnd(6,10)*60e3}},1000);
 capEl.addEventListener('pointerdown',e=>{e.stopPropagation();ghost(e);capOn=0;capEl.style.display='none';capAt=Date.now()+rnd(7,11)*60e3;AU.sfx('gold');
  const v=capValue();msg(`<h2>${Tr`${ic('gift')} Supply capsule`}</h2><p>${Tr`${CAP_MIN} minutes of income, all at once.`}</p><div class="rgrid">${v.map((x,k)=>x?`<div style="color:${ERA_COL[k]}">${RI(k)}<b>+${fmt(x)}</b></div>`:'').join('')}</div><button class="btn gold" data-a="ad_cap">${M.supporter()?ic('star')+' Open':ic('play')+' Watch ad'}</button>`)});
-setInterval(()=>$('shopBtn').classList.toggle('glow',M.adsLeft()>0&&!C.adBoostOn()),3000);
+setInterval(()=>$('shopBtn').classList.toggle('glow',M.adsLeft()>0&&!C.adBoostOn()&&UL.on('capsule')),3000);
 
 /* prestige explainers */
 function presInfo(i){const s=S(),p=EP[i],g=C.ptsGain(i),u=UNIT[i];s.seenP[i]=1;
@@ -1090,6 +1091,8 @@ function vet(){let v=false;try{v=localStorage.getItem(VK)=='1'}catch(e){}if(!v&&
 const GK='mutate_guide';
 let guide=0,gT=0;
 try{const g=localStorage.getItem(GK);guide=g==null?(S().total>0?99:0):+g;if(g==null)localStorage.setItem(GK,String(guide))}catch(e){}
+/* a brand new game: side systems open one at a time (unlock.ts) */
+if(guide==0&&!(S().total>0)&&!S().ach.ul){UL.startFresh();ST.ev('tutorial_begin');save()}
 const lvSum=()=>Object.values(S().lv as any).reduce((a:number,b:any)=>a+(+b||0),0) as number;
 const GUIDE:any[]=[
  {t:tr('Tap the amoeba!'),at:'top',ok:s=>s.taps>=5,hl:()=>$('org'),nohl:1},
@@ -1102,12 +1105,15 @@ const gEl=document.createElement('div');gEl.id='guide';stage.appendChild(gEl);
 const gFin=document.createElement('div');gFin.id='gfin';gFin.innerHTML=`<svg viewBox="-12 -12 24 24"><path d="M-3 -9 a2.2 2.2 0 0 1 4.4 0 V-1 l5.6 1.4 a2.6 2.6 0 0 1 2 2.9 L8 8 a3 3 0 0 1 -3 2.6 H-1 a3 3 0 0 1 -2.4 -1.2 L-8 3 a2 2 0 0 1 3 -2.6 L-3 2Z" fill="#fff" stroke="#3a2a00" stroke-width="1.4" stroke-linejoin="round"/></svg>`;document.body.appendChild(gFin);
 function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));gFin.style.display='none';
  const s=S();if(guide>=GUIDE.length){gEl.style.display='none';return}
- while(guide<GUIDE.length&&GUIDE[guide].ok(s)){guide++;ST.ev('tutorial_step',{step:guide,sec:Math.round((Date.now()-(s.runStart||Date.now()))/1000)});gT=Date.now();try{localStorage.setItem(GK,String(guide))}catch(e){}}
+ while(guide<GUIDE.length&&GUIDE[guide].ok(s)){guide++;ST.ev('tutorial_step',{step:guide,sec:Math.round((Date.now()-(s.runStart||Date.now()))/1000),min:UL.mins()});if(guide==GUIDE.length)ST.ev('tutorial_complete',{min:UL.mins()});gT=Date.now();try{localStorage.setItem(GK,String(guide))}catch(e){}}
  const g=GUIDE[guide];if(!g||modalOn()||s.era!=1){gEl.style.display='none';return}
  gEl.textContent=g.t;gEl.className=g.at;gEl.style.display='block';const h=g.hl&&g.hl();if(!h)return;if(!g.nohl)h.classList.add('hl');
  /* a pointing hand on the thing to press: teach by doing */
  const r=h.getBoundingClientRect();if((!g.go||g.go(s))&&r.height>0&&r.bottom>0&&r.top<innerHeight){gFin.style.left=(r.left+r.width*(g.nohl?.5:.72))+'px';gFin.style.top=(r.top+r.height*(g.nohl?.55:.6))+'px';gFin.style.display='block'}}
 setInterval(guideTick,300);
+/* one thing at a time: announce each side system as it opens for a new player */
+setInterval(()=>{if(guide<GUIDE.length&&S().era==1)return;for(const u of UL.tick()){ST.ev('unlock_open',{k:u.k,min:UL.mins()});save();
+ if(u.k!='daily')toast(`${ic(u.k=='capsule'?'gift':'star','#ffd166')}<div><b>${Tr`New: ${u.n}`}</b><span>${u.d}</span></div>`)}},1000);
 
 /* daily rewards: a 7-day login streak */
 function dailyHTML(n){const nx=M.DAILY[n%7];return `<h2>${Tr`Daily reward`}</h2><p>${Tr`${ic('gift')} Day ${n}/7${M.dailySaved()?` ${Tr`· ${ic('star','#ffd166')} You missed a day, but your streak is safe (one free miss a week)`}`:' · one missed day a week is forgiven'}`}</p>
@@ -1116,7 +1122,7 @@ function dailyHTML(n){const nx=M.DAILY[n%7];return `<h2>${Tr`Daily reward`}</h2>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${M.adsLeft()>0?`<button class="btn gold" data-a="ad_daily2">${adLbl()} x2</button>`:''}<button class="btn" data-a="daily">${Tr`Claim`}</button></div>`}
 function claimDaily(x=1){const r=M.claimDaily(x);$('mMsg').classList.remove('on');if(!r)return;ST.ev('daily_reward',{day:r.n,reward:r.r.k,doubled:x>1?1:0,saved:r.saved?1:0});const b=stage.getBoundingClientRect();F.sparks(b.left+b.width/2,b.top+b.height/2,'#ffd166',30,140);
  popAt(b.width/2-60,b.height/2,r.r.k=='warp'?`${Tr`+${x} Time warp${x>1?'s':''}! (in the shop)`}`:r.r.k=='boost'?`${Tr`Income x2 for ${x>1?'double ':''}${r.r.s}!`}`:`${Tr`+${x>1?'2x ':''}${r.r.s} of income!`}`,'#ffd166',true);if(r.vials)setTimeout(()=>popAt(b.width/2-40,b.height/2+40,`${Tr`+${r.vials} Vials!`}`,'#3ff2ff',true),700);pulse=2;save();hud();renderShop()}
-setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
+setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1)||!UL.on('daily'))return;const n=M.dailyNext();if(n)msg(dailyHTML(n),true)},2000);
 
 $('mut').innerHTML=ic('dna')+' '+tr('Mutate');{const m=$('mCards');m.querySelector('h2')!.textContent=tr('Mutation');m.querySelector('p')!.textContent=tr('Your organism is changing. Pick one.');$('evolab').textContent=tr('Evolution');document.documentElement.lang=lang}
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */

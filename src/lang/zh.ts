@@ -2358,4 +2358,13 @@ export const ZH:Record<string,string>={
  "Ad":"廣告",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"遊戲現在也支援日語、韓語、繁體中文與土耳其語",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"升級卡片會在進度條旁顯示下一個 x2 等級，小手機也能完整顯示所有數字",
+ "Gift bubbles":"禮物泡泡",
+ "Weekly event":"每週活動",
+ "A gift floats by now and then. Tap it for a free boost.":"禮物會不時飄過。點一下即可獲得免費加成。",
+ "Every mutation card you pick is collected here. Full rows boost income.":"你選過的突變卡都收藏在這裡。集滿一整列可提高收入。",
+ "Come back every day for a reward. Day 7 is the biggest.":"每天回來領取獎勵。第 7 天的獎勵最大。",
+ "Daily and weekly goals with rewards. Find them in the menu.":"有獎勵的每日與每週目標，可在選單中找到。",
+ "Another organism races you. Beat its score for a reward.":"另一個生物正在與你競賽。超越它的分數即可獲得獎勵。",
+ "Each week brings a new event with its own bonus.":"每週都有新活動，各有不同加成。",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"新玩家會逐一認識任務、圖鑑、對手和活動，每項都有簡短說明",
 };

@@ -4,6 +4,7 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.54.0',items:[['star',tr('New players meet missions, the album, the rival and events one at a time, each with a short note')]]},
  {v:'0.53.0',items:[['globe',tr('The game now speaks Japanese, Korean, Traditional Chinese and Turkish too')],
   ['up',tr('Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones')]]},
  {v:'0.52.2',items:[['up',tr('Buying no longer moves the upgrade list, the best buy shows as a gold ring and star, and every card keeps its stats on one line')]]},

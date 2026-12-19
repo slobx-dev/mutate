@@ -2358,4 +2358,13 @@ export const TR:Record<string,string>={
  "Ad":"Reklam",
  "The game now speaks Japanese, Korean, Traditional Chinese and Turkish too":"Oyun artık Japonca, Korece, Geleneksel Çince ve Türkçe de konuşuyor",
  "Upgrade cards show the next x2 level beside their progress bar, so every number fits on small phones":"Yükseltme kartları sonraki x2 seviyesini ilerleme çubuğunun yanında gösteriyor, böylece her sayı küçük telefonlara sığıyor",
+ "Gift bubbles":"Hediye baloncukları",
+ "Weekly event":"Haftalık etkinlik",
+ "A gift floats by now and then. Tap it for a free boost.":"Arada bir hediye süzülerek geçer. Ücretsiz güçlendirme için ona dokun.",
+ "Every mutation card you pick is collected here. Full rows boost income.":"Seçtiğin her mutasyon kartı burada toplanır. Tamamlanan sıralar geliri artırır.",
+ "Come back every day for a reward. Day 7 is the biggest.":"Her gün gel ve ödülünü al. En büyük ödül 7. günde.",
+ "Daily and weekly goals with rewards. Find them in the menu.":"Ödüllü günlük ve haftalık hedefler. Menüde bulabilirsin.",
+ "Another organism races you. Beat its score for a reward.":"Başka bir organizma seninle yarışıyor. Skorunu geçersen ödül kazanırsın.",
+ "Each week brings a new event with its own bonus.":"Her hafta kendi bonusu olan yeni bir etkinlik gelir.",
+ "New players meet missions, the album, the rival and events one at a time, each with a short note":"Yeni oyuncular görevleri, albümü, rakibi ve etkinlikleri kısa bir notla tek tek tanır",
 };
