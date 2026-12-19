@@ -151,9 +151,11 @@ export async function newerCloud():Promise<Cloud|null>{if(!isGoogle())return nul
  if(c&&c.dev!=cs.dev&&c.at>cs.lastUp+60000){cs.hold=1;return c}return null}
 export function keepLocal(){cs.hold=0;return upload(true)}
 
-/* delete everything: board entries, cloud save and the account itself */
+/* other parts of the game that keep data under this account register here, so Delete removes them too (coop.ts) */
+export const onDelete:((f:any,uid:string)=>Promise<any>)[]=[];
+/* delete everything: board entries, colony entries, cloud save and the account itself */
 export async function deleteAll(){const f=await init(),fa=f.fa,u=f.auth.currentUser;if(!u)return;
- await dropBoards();
+ await dropBoards();for(const h of onDelete){try{await to(h(f,u.uid))}catch(e){}}
  try{await to(f.fs.deleteDoc(f.fs.doc(f.db,'users',u.uid)))}catch(e){}
  try{await fa.deleteUser(u)}catch(e:any){if(e?.code=='auth/requires-recent-login'&&!u.isAnonymous){
   if(NATIVE)await fa.reauthenticateWithCredential(u,await googleCred(f));else await fa.reauthenticateWithPopup(u,new fa.GoogleAuthProvider());await fa.deleteUser(u)}else throw e}
