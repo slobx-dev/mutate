@@ -2367,4 +2367,7 @@ export const SR:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"Drugi organizam se trka s tobom. Pobedi njegov rezultat za nagradu.",
  "Each week brings a new event with its own bonus.":"Svake nedelje stiže novi događaj sa svojim bonusom.",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"Novi igrači upoznaju misije, album, rivala i događaje jedno po jedno, uz kratku poruku",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"Ameba i kolonija sada imaju oči koje trepću i gledaju gde dodirneš, a stvorenja su blago osenčena",
+ "Your organism squashes and bounces back with every tap":"Tvoj organizam se spljošti i odskoči pri svakom dodiru",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"Ispravljeno: igra se otvara na eri u kojoj si, a ne na eri Stvorenja",
 };

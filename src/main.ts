@@ -32,7 +32,7 @@ import * as UL from './unlock';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.54.0';
+export const VER='0.55.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -43,6 +43,8 @@ let mode:any=1,tab='e3';
 const tabY:Record<string,number>={};
 try{C.load(JSON.parse(localStorage.getItem(KEY)))}catch(e){C.load(null)}
 const S=()=>C.S;
+/* open on the era the player is in (it started on era 3 for everyone past it) */
+tab='e'+(S().era||1);
 M.init();setTimeout(()=>{TR.props();TR.remoteConfig()},1500);
 
 const $=(id:string):any=>document.getElementById(id);
@@ -304,8 +306,11 @@ svg.innerHTML=`<defs><radialGradient id="cg" cx="40%" cy="35%"><stop offset="0" 
 <radialGradient id="g9" cx="50%" cy="50%"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ffc2ef"/><stop offset="1" stop-color="#9b3fb5"/></radialGradient>
 <radialGradient id="g10" cx="50%" cy="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e6dcff"/><stop offset="1" stop-color="#6b4fd8"/></radialGradient>
 <radialGradient id="kg" cx="40%" cy="35%"><stop offset="0" stop-color="#bff7e3"/><stop offset="1" stop-color="#2bb393"/></radialGradient>
-<filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs>
-<g id="bgs"></g><g id="bg0"></g><g id="bg1"></g><g id="motes"></g><g id="bg2"></g><g id="kids"></g><g id="org"><path id="halo" fill="#7cf2c4" opacity=".25" filter="url(#glow)"/><g id="clus"></g><g id="crit"></g><path id="body" fill="url(#cg)" stroke="#c9ffe9" stroke-width="2"/>
+<filter id="glow"><feGaussianBlur stdDeviation="6"/></filter>
+<linearGradient id="shadeG" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#001a14" stop-opacity=".38"/></linearGradient>
+<radialGradient id="glossG" cx="50%" cy="50%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<clipPath id="bodyClip"><use href="#body"/></clipPath></defs>
+<g id="bgs"></g><g id="bg0"></g><g id="bg1"></g><g id="motes"></g><g id="bg2"></g><g id="kids"></g><g id="org"><path id="halo" fill="#7cf2c4" opacity=".25" filter="url(#glow)"/><g id="clus"></g><g id="crit"></g><path id="body" fill="url(#cg)" stroke="#c9ffe9" stroke-width="2"/><path id="shade" fill="url(#shadeG)"/><ellipse id="gloss" fill="url(#glossG)" clip-path="url(#bodyClip)" rx="0" ry="0"/>
 <circle id="nuc" r="16" fill="#1d7f6c" opacity=".85"/><circle id="nuc2" r="6" fill="#0d5446"/><g id="face"></g><g id="grow"></g></g>`;
 const motes=[...Array(26)].map(()=>({x:Math.random()*400-200,y:Math.random()*300-150,r:Math.random()*2+.6,v:Math.random()*.2+.05}));
 $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe" opacity=".35"/>`).join('');
@@ -315,7 +320,18 @@ const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
 let bgEra=0,gS=-1,gNow=0;const RMQ=matchMedia('(prefers-reduced-motion: reduce)');const still=()=>PR.saver()||RMQ.matches;
 function scenery(s,t){if(s.era!=bgEra){bgEra=s.era;const L=SC.layers(s.era);$('bgs').innerHTML=L[0];$('bg0').innerHTML=L[1];$('bg1').innerHTML=L[2];$('bg2').innerHTML=L[3];gS=-1}
  for(let k=0;k<3;k++)$('bg'+k).setAttribute('transform',`translate(${still()?0:SC.driftX(t,k).toFixed(1)} 0)`);
- gNow=SC.growth(s);gS=gS<0?gNow:gS+(gNow-gS)*Math.min(1,.04*fk);$('org').setAttribute('transform',`scale(${SC.growScale(gS).toFixed(3)})`)}
+ gNow=SC.growth(s);gS=gS<0?gNow:gS+(gNow-gS)*Math.min(1,.04*fk);const gz=SC.growScale(gS);$('org').setAttribute('transform',`scale(${(gz*(1+sq)).toFixed(3)} ${(gz*(1-sq*.85)).toFixed(3)})`)}
+/* squash and stretch: a tap pushes a small spring, the organism widens, then bounces back (0.56.0) */
+let sq=0,sqv=0,glK='-';
+function squash(n:number){if(still())return;sqv=Math.min(.14,sqv+n)}
+function sqStep(fk:number){for(let i=0;i<Math.min(4,Math.ceil(fk));i++){sqv+=-.2*sq-.24*sqv;sq+=sqv}if(Math.abs(sq)<1e-4&&Math.abs(sqv)<1e-4){sq=0;sqv=0}}
+/* eyes that blink every few seconds and glance toward the last tap */
+const eye={b:0,next:2500,lx:0,ly:0};
+function lookAt(x:number,y:number){const b=stage.getBoundingClientRect(),dx=x-(b.left+b.width/2),dy=y-(b.top+b.height/2),d=Math.hypot(dx,dy)||1;eye.lx=dx/d;eye.ly=dy/d}
+function eyes(pts:number[][],sz:number){const now=performance.now();if(now>eye.next){eye.b=now;eye.next=now+2500+Math.random()*4000}
+ eye.lx*=.985;eye.ly*=.985;const bl=now-eye.b<150?.12:1,px=eye.lx*sz*.32,py=eye.ly*sz*.32;
+ return pts.map(([x,y])=>`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(sz*.82).toFixed(1)}" ry="${(sz*bl).toFixed(1)}" fill="#fff" stroke="#0b3b33" stroke-opacity=".5" stroke-width="1.2"/>`+
+  (bl>.5?`<circle cx="${(x+px).toFixed(1)}" cy="${(y+py+sz*.08).toFixed(1)}" r="${(sz*.52).toFixed(1)}" fill="#14202b"/><circle cx="${(x+px+sz*.18).toFixed(1)}" cy="${(y+py-sz*.18).toFixed(1)}" r="${(sz*.18).toFixed(1)}" fill="#fff"/>`:'')).join('')}
 /* extra parts that appear as the organism grows: a third of the way and two thirds of the way through the era */
 function growArt(s,t){const g=gNow;if(s.era>=6)return '';let o='';
  if(s.era==1){if(g>=.33)o+=[0,1,2].map(k=>{const a=k*2.1+t*.3;return `<ellipse cx="${(Math.cos(a)*22).toFixed(1)}" cy="${(Math.sin(a)*16).toFixed(1)}" rx="7" ry="3.5" fill="#ffb86b" opacity=".8" transform="rotate(${(a*57).toFixed(0)} ${(Math.cos(a)*22).toFixed(1)} ${(Math.sin(a)*16).toFixed(1)})"/>`}).join('');
@@ -350,7 +366,7 @@ function fitRun(){if(!fitQ?.length)return;const q=fitQ.splice(0);
  left=left.filter(over);left.forEach(p=>{p.classList.remove('sm');p.classList.add('xs')});
  for(const p of left.filter(over)){const ch=Array.from(p.querySelectorAll('.ch')) as HTMLElement[];for(let i=ch.length-1;i>0&&over(p);i--)ch[i].classList.add('gone')}}
 function frame(ts){if(covered()||ts-lastF<frameGap(ts)){requestAnimationFrame(frame);return}fk=lastF?Math.min(4,(ts-lastF)/16.7):1;lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.create(s0,{era:{value:vi+1}}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85**fk;
- scenery(s,t);cnt.step();
+ sqStep(fk);scenery(s,t);cnt.step();let gl:number[]|null=null;
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
  let clusH='',critH='',faceH='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
@@ -365,8 +381,9 @@ function frame(ts){if(covered()||ts-lastF<frameGap(ts)){requestAnimationFrame(fr
     leg(-R0*.7,st)+leg(-R0*.3,-st)+leg(R0*.25,-st)+leg(R0*.62,st)+
     `<path d="M${(R0*.35).toFixed(1)} ${(-R0*.5).toFixed(1)} l6 -20 l12 16Z M${(R0*.62).toFixed(1)} ${(-R0*.45).toFixed(1)} l8 -18 l10 17Z" fill="#8fd16a" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`};
   critH=e4?land():tail+fins;
-  const ex=R0*.85,ey=-R0*.25,es=E?7+Math.min(5,E/20):3;
-  faceH=nerves+`<circle cx="${ex}" cy="${ey}" r="${es+3}" fill="#fff"/><circle cx="${ex+2}" cy="${ey}" r="${es}" fill="#1b1b2b"/><circle cx="${ex+4}" cy="${ey-3}" r="${es/3}" fill="#fff"/>`+
+  const ex=R0*.85,ey=-R0*.25,es=E?7+Math.min(5,E/20):4.5;
+  gl=[-R0*.25,-R0*.42,R0*.75,R0*.22];if(e4)clusH=`<ellipse cy="${(R0*1.02).toFixed(1)}" rx="${(R0*1.25).toFixed(1)}" ry="${(R0*.16).toFixed(1)}" fill="#001a10" opacity=".3"/>`;
+  faceH=nerves+eyes([[ex+1,ey]],es+3)+
    (M?`<path d="M${R0*1.2} ${R0*.12} q-14 ${8+Math.abs(sw)*6} -26 0" stroke="#7a2a10" stroke-width="3" fill="none" stroke-linecap="round"/>`:'');
   $('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
  else if(late){const L=lateArt(s,t);body.setAttribute('d',L.body);body.setAttribute('fill',L.fill);body.setAttribute('stroke',L.stroke);
@@ -381,11 +398,13 @@ function frame(ts){if(covered()||ts-lastF<frameGap(ts)){requestAnimationFrame(fr
   if(s.era==2){r*=.62;clusH=HEX.map((h,i)=>`<path transform="translate(${(h[0]*r*1.55).toFixed(1)} ${(h[1]*r*1.45).toFixed(1)})" d="${blobPath(r*.92,t,i+2,12)}" fill="url(#cg2)" stroke="#ffd0ea" stroke-width="1.5"/>`).join('');halo.setAttribute('d',blobPath(r*2.9,t,1));halo.setAttribute('fill',lc||'#ff9bd2')}
   else{halo.setAttribute('d',blobPath(r*1.15,t,1));halo.setAttribute('fill',lc||'#7cf2c4')}
   body.setAttribute('d',blobPath(r,t,0));
-  const k=s.era==2?.5:1,nx=Math.sin(t*.8)*6*k,ny=Math.cos(t*.6)*5*k;$('nuc').setAttribute('cx',nx);$('nuc').setAttribute('cy',ny);$('nuc2').setAttribute('cx',nx+3);$('nuc2').setAttribute('cy',ny-2);$('nuc').setAttribute('r',s.era==2?10:16);$('nuc2').setAttribute('r',6)}
+  const k=s.era==2?.5:1,nx=Math.sin(t*.8)*6*k,ny=Math.cos(t*.6)*5*k;$('nuc').setAttribute('cx',nx);$('nuc').setAttribute('cy',ny);$('nuc2').setAttribute('cx',nx+3);$('nuc2').setAttribute('cy',ny-2);$('nuc').setAttribute('r',s.era==2?10:16);$('nuc2').setAttribute('r',6);
+  gl=[-r*.34,-r*.42,r*.5,r*.32];faceH=eyes(s.era==2?[[-r*.26,-r*.4],[r*.22,-r*.42]]:[[-r*.24,-r*.5],[r*.2,-r*.52]],r*(s.era==2?.2:.15))}
  const nk=late?(s.era==9?0:0):e5?Math.min(6+Object.keys(s.tech).length*2+Math.floor(Math.log10(1+s.kno)),30):s.era==4?Math.min(8+s.biome*6+Math.floor(Math.log10(1+s.pop)),48):e3?Math.min(Math.floor(Math.log2(1+s.preds)*4)+6,24):Math.min(s.cells-1,48);while(kids.length<nk){const a=Math.random()*6.28;kids.push({a,d:base+30+Math.random()*90,s:(Math.random()-.5)*.25,sz:e5?5:s.era==4?5+Math.random()*4:e3?3+Math.random()*4:8+Math.random()*8,ph:Math.random()*9})}
- kids.length=nk;setHid('kids',kids.map(k=>{k.a+=k.s*.016*fk;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join(''));
+ kids.length=nk;setHid('kids',kids.map(k=>{k.a+=k.s*.016*fk;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;if(e5){const bb=-Math.abs(Math.sin(t*4+k.ph))*2.5;return `<g transform="translate(${x.toFixed(1)} ${(y+bb).toFixed(1)}) scale(1.4)"><path d="M-4.5 -3 Q0 -6 4.5 -3 L5.5 6 L-5.5 6Z" fill="#c98f5a"/><circle cy="-8.5" r="3.4" fill="#f0d2a0"/></g>`}return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join(''));
  setHid('grow',growArt(s,t));
  motes.forEach((m,i)=>{m.y-=m.v*fk;if(m.y<-150){m.y=150;m.x=Math.random()*400-200}const e=$('mo'+i);e.setAttribute('cx',m.x+Math.sin(t+i)*3);e.setAttribute('cy',m.y)});
+ {const bd=s.era<=4?body.getAttribute('d')||'':'',sh=$('shade');if(sh.getAttribute('d')!==bd)sh.setAttribute('d',bd);const gk=gl?gl.map(v=>v.toFixed(1)).join(' '):'';if(gk!==glK){glK=gk;const g=$('gloss'),a=gk?gk.split(' '):['0','0','0','0'];g.setAttribute('cx',a[0]);g.setAttribute('cy',a[1]);g.setAttribute('rx',a[2]);g.setAttribute('ry',a[3])}}
  setHid('clus',clusH);setHid('crit',critH);setHid('face',faceH);
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
@@ -409,7 +428,7 @@ function lateArt(s,t){const P=1+pulse*.08;
  const c=s.cosmic;const rings=[...Array(5)].map((_,k)=>`<ellipse rx="${40+k*22+Math.sin(t*1.5+k)*4}" ry="${(40+k*22)*.55}" fill="none" stroke="#e6dcff" stroke-opacity="${k<c?.5:.12}" stroke-width="${k<c?2:1}" transform="rotate(${(t*10*(k%2?1:-1)+k*30).toFixed(0)})"/>`).join('');
  return{body:`M-42 0 Q0 ${-30*P} 42 0 Q0 ${30*P} -42 0Z`,fill:'url(#g10)',stroke:'#fff',halo:70+c*8,hc:'#b9a6ff',back:rings,front:`<circle r="13" fill="#2a1a5a"/><circle r="6" fill="#fff" opacity="${.7+.3*Math.sin(t*2)}"/>`}}
 function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.className='pop'+(big?' crit':'');p.textContent=txt;if(col)p.style.color=col;p.style.left=(x-20)+'px';p.style.top=(y-20)+'px';stage.appendChild(p);setTimeout(()=>p.remove(),900)}
-stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;F.sparks(e.clientX,e.clientY,r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit?14:5,r.crit?80:34);popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
+stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;squash(r.crit?.09:.05);lookAt(e.clientX,e.clientY);F.sparks(e.clientX,e.clientY,r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit?14:5,r.crit?80:34);popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
 const VI=()=>ic('vial').replace('class="i"','class="i vi"');

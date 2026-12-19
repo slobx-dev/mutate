@@ -2367,4 +2367,7 @@ export const DE:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"Ein anderer Organismus tritt gegen dich an. Schlage seine Punktzahl für eine Belohnung.",
  "Each week brings a new event with its own bonus.":"Jede Woche gibt es ein neues Event mit eigenem Bonus.",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"Neue Spieler lernen Missionen, Album, Rivalen und Events nacheinander kennen, jeweils mit einem kurzen Hinweis",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"Amöbe und Kolonie haben jetzt Augen, die blinzeln und dorthin schauen, wo du tippst, und die Kreaturen sind weich schattiert",
+ "Your organism squashes and bounces back with every tap":"Dein Organismus wird bei jedem Tippen gestaucht und federt zurück",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"Behoben: Das Spiel öffnet in deiner aktuellen Ära statt in der Kreatur-Ära",
 };

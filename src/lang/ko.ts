@@ -2367,4 +2367,7 @@ export const KO:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"다른 생명체가 당신과 경쟁합니다. 그 점수를 넘으면 보상을 받아요.",
  "Each week brings a new event with its own bonus.":"매주 고유한 보너스가 있는 새 이벤트가 열립니다.",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"새 플레이어는 미션, 앨범, 라이벌, 이벤트를 짧은 안내와 함께 하나씩 알게 됩니다",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"아메바와 군체에 눈을 깜박이며 탭한 곳을 바라보는 눈이 생겼고, 생명체에 부드러운 음영이 들어갔어요",
+ "Your organism squashes and bounces back with every tap":"탭할 때마다 생명체가 찌그러졌다가 튀어 올라요",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"수정: 게임을 열면 생물 시대가 아니라 지금 있는 시대가 보여요",
 };

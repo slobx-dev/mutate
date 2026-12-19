@@ -2367,4 +2367,7 @@ export const JA:Record<string,string>={
  "Another organism races you. Beat its score for a reward.":"別の生物があなたと競争します。そのスコアを超えると報酬がもらえます。",
  "Each week brings a new event with its own bonus.":"毎週、独自のボーナスがある新しいイベントが始まります。",
  "New players meet missions, the album, the rival and events one at a time, each with a short note":"新しいプレイヤーは、ミッション、アルバム、ライバル、イベントを短い説明つきで一つずつ知ることができます",
+ "The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded":"アメーバとコロニーに、まばたきしてタップした方を見る目がつきました。生き物にはやわらかな陰影がつきます",
+ "Your organism squashes and bounces back with every tap":"タップするたびに生物がつぶれて、ぽよんと戻ります",
+ "Fixed: the game opens on the era you are in, not on the Creature era":"修正：ゲームを開くと、クリーチャー時代ではなく今いる時代が表示されます",
 };
