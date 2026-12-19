@@ -618,9 +618,17 @@ export const coopWeek=(t=srvNow())=>Math.floor((t-345600000)/604800000);
 export function coop(){const x=S.x||(S.x={} as any);const w=coopWeek();if(!x.cp||x.cp.w!=w)x.cp={w,pts:0,t:0,got:0,sent:0};return x.cp}
 function coopTick(dt:number){const z=coop();z.t=(z.t||0)+dt;while(z.t>=SEA.playSec){z.t-=SEA.playSec;z.pts++}}
 function seaTick(dt:number){const z=sea();if(!z)return;z.t=(z.t||0)+dt;while(z.t>=SEA.playSec){z.t-=SEA.playSec;seaGain(1)}}
+/* Season pass (paid, 0.57.0): a second track on the same points, for the season it was bought in.
+   150 Vials in all, 4 hours of income and a glowing version of the season's skin. Nothing here is power Vials can't already buy. */
+export const PASS={track:[15,30,80,150,200,250],rew:[{t:'vials',n:20},{t:'vials',n:25},{t:'skinx',n:1},{t:'inc',n:240},{t:'vials',n:45},{t:'vials',n:60}]};
+export const passOn=()=>!!sea()?.pass;
+export function passGrant():boolean{const z=sea();if(!z)return false;z.pass=1;z.pgot=z.pgot||0;return true}
+export const passReady=()=>{const z=sea();return !!z&&!!z.pass&&(z.pgot||0)<PASS.track.length&&z.pts>=PASS.track[z.pgot||0]};
+export function passClaim(){const z=sea();if(!z||!passReady())return null;const r=PASS.rew[z.pgot||0];z.pgot=(z.pgot||0)+1;
+ if(r.t=='skinx'){const ev=seasonNow()!;S.x.seaSkins=Object.assign({},S.x.seaSkins,{[ev.s.skin+'x']:1})}return r}
 /* Vials: +20 event points, up to 3 times per event (only while the track still has rewards) */
 export const SEA_BUY={pts:20,max:3};
-export const seaBuyLeft=()=>{const z=sea();return z&&z.got<SEA.track.length?Math.max(0,SEA_BUY.max-(z.vb||0)):0};
+export const seaBuyLeft=()=>{const z=sea();return z&&(z.got<SEA.track.length||(z.pass&&(z.pgot||0)<PASS.track.length))?Math.max(0,SEA_BUY.max-(z.vb||0)):0};
 export function seaBuy():boolean{const z=sea();if(!z||!seaBuyLeft())return false;z.vb=(z.vb||0)+1;z.pts+=SEA_BUY.pts;return true}
 export const seaReady=()=>{const z=sea();return !!z&&z.got<SEA.track.length&&z.pts>=SEA.track[z.got]};
 /* claims the next reward; the caller grants Vials and income, the skin is kept here */

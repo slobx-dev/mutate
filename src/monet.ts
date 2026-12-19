@@ -14,7 +14,7 @@ export const AD_TESTING=(import.meta as any).env?.VITE_RELEASE!=='1';
 export const ADS_PER_DAY=Infinity; // no daily limit
 export const AD_BOOST_H=.25,AD_BOOST_MAX_H=2,WARP_H=4;
 
-export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string,vials?:number};
+export type Product={id:string,n:string,d:string,test:string,cons?:number,skin?:string,grants?:string[],tag?:string,vials?:number,pass?:number};
 /* Product IDs must match the in-app products made in the Play Console (Monetize > Products > In-app products).
    cons: consumable, the number of time warps it gives. grants: a bundle unlocks these items too. */
 export const PRODUCTS:Product[]=[
@@ -30,6 +30,7 @@ export const PRODUCTS:Product[]=[
  {id:'mutate_vials_800',n:'800 Vials',d:tr('+7% extra'),test:'€4.99',vials:800},
  {id:'mutate_vials_1700',n:'1,700 Vials',d:tr('+13% extra'),test:'€9.99',vials:1700,tag:tr('Popular')},
  {id:'mutate_vials_3600',n:'3,600 Vials',d:tr('+20% extra'),test:'€19.99',vials:3600,tag:tr('Best value')},
+ {id:'mutate_season_pass',n:tr('Season pass'),d:tr('A second reward track for the season running now'),test:'€3.99',pass:1},
  {id:'skin_neon',n:tr('Neon skin'),d:tr('Looks only'),test:'€0.99',skin:'neon'},
  {id:'skin_void',n:tr('Void skin'),d:tr('Looks only'),test:'€0.99',skin:'void'},
  {id:'skin_lava',n:tr('Lava skin'),d:tr('Looks only'),test:'€0.99',skin:'lava'},
@@ -60,6 +61,11 @@ export const SKINS:any={
  blossom:{n:tr('Blossom'),f:'hue-rotate(-70deg) saturate(1.8) brightness(1.25)',req:tr('Bloom event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).blossom},
  solar:{n:tr('Solar'),f:'sepia(.6) saturate(4) hue-rotate(-20deg) brightness(1.3)',req:tr('Solar flare event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).solar},
  harvest:{n:tr('Harvest'),f:'sepia(.8) saturate(2.5) hue-rotate(-35deg) brightness(.95)',req:tr('Harvest event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).harvest},
+ /* glowing versions of the season skins, from the season pass */
+ glacierx:{n:tr('Glacier glow'),f:'hue-rotate(10deg) saturate(.7) brightness(1.5) contrast(1.1) drop-shadow(0 0 6px #bff4ff)',req:tr('Ice age season pass'),ok:()=>!!((S_().x||{}).seaSkins||{}).glacierx},
+ blossomx:{n:tr('Blossom glow'),f:'hue-rotate(-70deg) saturate(1.8) brightness(1.25) drop-shadow(0 0 6px #ffc2e6)',req:tr('Bloom season pass'),ok:()=>!!((S_().x||{}).seaSkins||{}).blossomx},
+ solarx:{n:tr('Solar glow'),f:'sepia(.6) saturate(4) hue-rotate(-20deg) brightness(1.3) drop-shadow(0 0 6px #ffd37a)',req:tr('Solar flare season pass'),ok:()=>!!((S_().x||{}).seaSkins||{}).solarx},
+ harvestx:{n:tr('Harvest glow'),f:'sepia(.8) saturate(2.5) hue-rotate(-35deg) brightness(.95) drop-shadow(0 0 6px #ffbf70)',req:tr('Harvest season pass'),ok:()=>!!((S_().x||{}).seaSkins||{}).harvestx},
  aurora:{n:tr('Aurora'),f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
  coral:{n:tr('Coral'),f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
  obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1},
@@ -168,6 +174,8 @@ async function finishAll(){for(const f of [...st.fin])await finish(f.tok,f.cons)
 function grant(id,tok?:string){const p=PRODUCTS.find(x=>x.id==id);if(!p)return false;
  if(tok){if(st.toks.includes(tok))return false;st.toks.push(tok);if(st.toks.length>60)st.toks=st.toks.slice(-60)}
  if(p.vials){st.vials=(st.vials||0)+p.vials}
+ /* the pass belongs to the season running when it was bought; bought with no season running, it waits for the next one */
+ else if(p.pass){if(!C.passGrant())st.passWait=1}
  else if(p.cons)st.warps+=p.cons;
  else{if(id=='mutate_starter'&&!st.owned[id])st.warps+=3;st.owned[id]=1;for(const g of p.grants||[])st.owned[g]=1}
  delete st.pend[id];saveSt();applyPerks();return true}
@@ -175,15 +183,16 @@ export const pending=()=>Object.keys(st.pend).filter(id=>Date.now()-st.pend[id]<
 
 /* Buy a product. In the browser this is a free test purchase. Returns 'ok', 'cancel', 'pending' or an error text. */
 export async function buy(id):Promise<string>{const p=PRODUCTS.find(x=>x.id==id);if(!p)return tr('Unknown item');
- if(!p.cons&&!p.vials&&st.owned[id])return tr('Already owned');
+ if(!p.cons&&!p.vials&&!p.pass&&st.owned[id])return tr('Already owned');
+ if(p.pass&&(C.passOn()||!C.sea()))return tr('The pass is already active for this season');
  if(!NATIVE){grant(id);return 'ok'}
  try{const t:any=await bq(()=>NativePurchases.purchaseProduct({productIdentifier:id,productType:PURCHASE_TYPE.INAPP,isConsumable:false,autoAcknowledgePurchases:false}));
-  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!(p.cons||p.vials));return 'ok'}
+  if(!t||t.purchaseState===undefined||t.purchaseState=='1'||t.purchaseState=='PURCHASED'){const tok=t?.purchaseToken||t?.transactionId;grant(id,tok);if(tok)finish(tok,!!(p.cons||p.vials||p.pass));return 'ok'}
   st.pend[id]=Date.now();saveSt();return 'pending'}
  catch(e:any){const m=String(e?.message||e);
   if(/pending/i.test(m)){st.pend[id]=Date.now();saveSt();return 'pending'}
   if(/cancel/i.test(m))return 'cancel';
-  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons||p.vials?'ok':m}
+  if(/already.?owned|ITEM_ALREADY_OWNED/i.test(m)){await restore(true);return st.owned[id]||p.cons||p.vials||p.pass?'ok':m}
   if(/billing.*unavailable|BILLING_UNAVAILABLE|not.*supported/i.test(m))return tr('Google Play purchases are not available on this phone. Check that the Play Store is installed and you are signed in.');
   if(/product.*not.*found|ITEM_UNAVAILABLE|no.*product/i.test(m))return tr('This item is not available yet. Try again later.');
   return m}}
@@ -197,7 +206,7 @@ export async function restore(quiet=false):Promise<number>{if(!NATIVE||checking)
   for(const t of purchases as any[]){const p=PRODUCTS.find(x=>x.id==t.productIdentifier);if(!p)continue;
    if(t.purchaseState&&t.purchaseState!='1'){st.pend[p.id]=st.pend[p.id]||Date.now();continue}
    const tok=t.purchaseToken||t.transactionId;
-   if(p.cons||p.vials){if(grant(p.id,tok))n++;if(tok)await finish(tok,true)}
+   if(p.cons||p.vials||p.pass){if(grant(p.id,tok))n++;if(tok)await finish(tok,true)}
    else{const had=st.owned[p.id]&&(p.grants||[]).every(g=>st.owned[g]);if(!had){grant(p.id,tok);n++}
     if(tok&&t.isAcknowledged!==true)await finish(tok,false)}}
   saveSt();applyPerks()}catch(e){}

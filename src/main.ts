@@ -33,7 +33,7 @@ import * as CO from './coop';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.56.1';
+export const VER='0.57.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -644,6 +644,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='collapse'){msg(collapseHTML());return}
  if(a=='season'){msg(seasonHTML());return}
  if(a=='seabuy'){const before=M.vials(),c=M.VSHOP.seaPts;if(!C.seaBuyLeft())return;if(!M.spendVials(c)){vNo(c);return}C.seaBuy();ST.ev('vials_spent',{on:'season',n:c});AU.sfx('gold');save();hud();msg(seasonHTML());const ev=C.seasonNow();vDone('',before,Tr`+${C.SEA_BUY.pts} ${ev?ev.s.cur:''}`,C.seaReady()?tr('A reward is ready to claim'):Tr`${C.seaBuyLeft()} left for this event`,'gift');return}
+ if(a=='passclaim'){const r=C.passClaim();if(r){if(r.t=='vials')vGain(r.n,tr('Season pass'));else if(r.t=='inc')XP.grant(r);else{M.st.skin=C.seasonNow()!.s.skin+'x';M.saveSt();applySkin()}ST.ev('pass_reward',{season:C.sea()!.id,tier:C.sea()!.pgot,t:r.t});AU.sfx('gold');save();hud();msg(seasonHTML())}return}
  if(a=='seaclaim'){const r=C.seaClaim();if(r){if(r.t=='vials')vGain(r.n,C.seasonNow()!.s.n);else if(r.t=='inc')XP.grant(r);ST.ev('season_reward',{season:C.sea()!.id,tier:C.sea()!.got,t:r.t});AU.sfx('gold');save();hud();applySkin()}msg(seasonHTML());return}
  if(a=='docollapse'){if(T(e).dataset.sure)doCollapse();else{T(e).dataset.sure=1;T(e).textContent=tr('Tap again: collapse the multiverse')}return}
  if(a=='abang_up'||a=='abang_dn'){const v=C.autoBangStep(a=='abang_up'?1:-1);ST.ev('auto_bang',{at:v});save();msg(mapHTML());return}
@@ -736,7 +737,15 @@ function seasonHTML(){const ev=C.seasonNow(),z=C.sea();if(!ev||!z)return `<h2>${
  <div class="cxsum"><b style="color:${s.col}">${z.pts}</b> ${s.cur}</div>
  <div class="muts">${C.SEA.track.map((need,i)=>{const done=i<z.got,next=i==z.got;return `<div class="tnode"><div><b>${need} ${s.cur}</b><br><span>${rew(C.SEA.rew[i])}</span></div>${done?`<em>${ic('star','#ffd166')}</em>`:next&&C.seaReady()?`<button class="btn sm" data-a="seaclaim">${Tr`Claim`}</button>`:`<span class="odds">${Math.min(z.pts,need)}/${need}</span>`}</div>`}).join('')}</div>
  ${C.seaBuyLeft()?`<button class="btn ghost" data-a="seabuy">${Tr`+${C.SEA_BUY.pts} ${s.cur} · ${VI()} ${M.VSHOP.seaPts}`}</button><p class="odds">${Tr`${C.seaBuyLeft()} left for this event`}</p>`:''}
+ ${passHTML(ev,z,rew)}
  <p class="odds">${Tr`Rule: ${s.rule.n}. + ${s.rule.p}. − ${s.rule.m}.`}</p>`}
+/* the season pass: a second reward track on the same points (0.57.0). Shown for sale only when Google Play knows the product. */
+const PASSP=M.PRODUCTS.find(p=>p.pass)!;
+function passHTML(ev:any,z:any,rew:(r:any)=>string){const s=ev.s,skx=M.SKINS[s.skin+'x'];
+ const rw=(r:any)=>r.t=='skinx'?Tr`${skx?skx.n:''} skin`:rew(r);
+ const list=C.PASS.track.map((need,i)=>{const done=i<(z.pgot||0),next=i==(z.pgot||0);return `<div class="tnode"><div><b>${need} ${s.cur}</b><br><span>${rw(C.PASS.rew[i])}</span></div>${!z.pass?`<span class="odds">${ic('lock')}</span>`:done?`<em>${ic('star','#ffd166')}</em>`:next&&C.passReady()?`<button class="btn sm" data-a="passclaim">${Tr`Claim`}</button>`:`<span class="odds">${Math.min(z.pts,need)}/${need}</span>`}</div>`}).join('');
+ const buy=!z.pass&&M.packOn(PASSP)?`<button class="btn gold" data-buy="${PASSP.id}">${Tr`Get the pass · ${M.price(PASSP)}`}</button><p class="odds">${tr('Rewards you already reached are yours at once. For this season only.')}</p>`:'';
+ return `<h3 class="sub" style="color:${s.col}">${Tr`${ic('star',s.col)} Season pass`}</h3>${z.pass?'':`<p class="odds">${Tr`150 Vials, 4 hours of income and the ${skx?skx.n:''} skin, on the same ${s.cur}.`}</p>`}<div class="muts">${list}</div>${buy}`}
 /* small flags for the language picker, drawn as SVG so they look the same on every phone */
 const FLAGS:Record<string,string>={
  ja:'<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/>',
@@ -940,7 +949,7 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  const PIC:any={mutate_vials_150:'vial',mutate_vials_800:'vial',mutate_vials_1700:'vial',mutate_vials_3600:'vial',mutate_pro:'trophy',mutate_supporter:'star',mutate_lucky:'dna',mutate_offline:'clock',mutate_auto:'auto',mutate_starter:'gift',mutate_warp3:'warp',mutate_warp10:'warp',skin_neon:'bolt',skin_void:'globe',skin_lava:'bolt',skin_frost:'globe',skin_toxic:'lab',skin_prism:'star'};
  const owned=p=>!p.cons&&M.owns(p.id)&&(p.grants||[]).every(g=>M.owns(g));
  const row=p=>{const w=M.bundleWorth(p);return `<div class="srow${p.tag&&!owned(p)?' hot':''}"><span class="sic">${ic(PIC[p.id]||'star')}</span><div><b>${p.n}${p.tag&&!owned(p)?` <i class="tag">${p.tag}</i>`:''}</b><span>${p.d}${w&&!M.NATIVE?` · <s>€${w.toFixed(2)}</s>`:''}</span></div>${owned(p)?`<em>${Tr`${ic('star')} Owned`}</em>`:pend.includes(p.id)?'<em>Pending</em>':`<button class="btn sm gold" data-buy="${p.id}">${M.price(p)}</button>`}</div>`};
- const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin&&!p.vials),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin),packs=M.PRODUCTS.filter(p=>p.vials&&M.packOn(p));
+ const perm=M.PRODUCTS.filter(p=>!p.cons&&!p.skin&&!p.vials&&!p.pass),cons=M.PRODUCTS.filter(p=>p.cons),skins=M.PRODUCTS.filter(p=>p.skin),packs=M.PRODUCTS.filter(p=>p.vials&&M.packOn(p));
  const V=M.VSHOP,have=M.vials(),vAd=M.vAdLeft();
  const vrow=(k,i,t,d,c)=>`<div class="srow"><span class="sic">${ic(i)}</span><div><b>${t}</b>${d?`<span>${d}</span>`:''}</div><button class="btn sm" data-a="v_${k}" ${have<c?'disabled':''}>${VI()} ${c}</button></div>`;
  const vials=`<div class="shopsec">${Tr`${VI()} Vials · ${`<span id="vcnt">${fmt(have)}</span>`}`}</div><div class="muts nomax">
@@ -956,6 +965,7 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  ${free('boost','bolt','x2 income · 15 min',C.adBoostOn()?`${ic('clock')} ${tm((C.perks.adUntil-Date.now())/1000)}`:'')}
  ${free('mut','dna',tr('Mutation now'),'')}
  ${free('cap','gift','+'+CAP_MIN+' min of income','')}</div>
+ ${(()=>{const ev=C.seasonNow(),z=C.sea();return ev&&z&&!z.pass&&M.packOn(PASSP)?`<div class="shopsec">${Tr`${ic('star',ev.s.col)} ${ev.s.n} season pass`}</div><div class="muts nomax"><div class="srow hot"><span class="sic">${ic('star',ev.s.col)}</span><div><b>${tr('Season pass')}</b><span>${tr('150 Vials, 4 hours of income and a glowing season skin')}</span></div><button class="btn sm" data-a="season">${tr('See it')}</button></div></div>`:''})()}
  ${vials}
  <div class="shopsec">${Tr`${ic('warp')} Time warps · ${st.warps}`}</div><div class="muts nomax"><div class="srow"><span class="sic">${ic('warp')}</span><div><b>${Tr`${M.WARP_H}h of income now`}</b></div><button class="btn sm" data-a="warp" ${st.warps?'':'disabled'}>${Tr`Use`}</button></div>${cons.map(row).join('')}</div>
  <div class="shopsec">${Tr`${ic('star')} Upgrades · forever`}</div><div class="muts nomax">${perm.map(row).join('')}</div>
@@ -995,6 +1005,7 @@ let buying=false;
 async function doBuy(id){if(buying)return;buying=true;ST.ev('buy_start',{item:id});const bt=document.querySelector(`[data-buy="${id}"]`) as HTMLButtonElement|null;if(bt){bt.disabled=true;bt.textContent='…'}
  extBusy++;let r;try{r=await M.buy(id)}finally{extUntil=Date.now()+3000;extBusy--}buying=false;const p=M.PRODUCTS.find(x=>x.id==id)!;
  ST.ev('buy_result',{item:id,result:String(r).slice(0,30)});
+ if(r=='ok'&&p.pass){AU.sfx('gold');burst(p.n+'!');save();hud();msg(seasonHTML());return}
  if(r=='ok'){AU.sfx('gold');burst(p.n+'!');save();hud();shopKey='';renderShop();applySkin();
   msg(`<h2>${Tr`${ic('star')} Thank you!`}</h2><p><b>${p.n}</b> ${Tr`is yours.${p.cons?` ${Tr`You have`} <b>${M.st.warps}</b> ${Tr`Time warps.`}`:''}${p.skin?' Pick it under Skins.':''}`}</p><button class="btn" data-a="shop">${Tr`Back to shop`}</button>`)}
  else if(r=='pending')msg(`<h2>${Tr`${ic('clock')} Payment pending`}</h2><p>${Tr`Google Play is still waiting for your payment.`} <b>${p.n}</b> ${Tr`arrives by itself once it is paid.`}</p><button class="btn" data-a="shop">${Tr`Back to shop`}</button>`);
@@ -1140,6 +1151,8 @@ function guideTick(){document.querySelectorAll('.hl').forEach(e=>e.classList.rem
  /* a pointing hand on the thing to press: teach by doing */
  const r=h.getBoundingClientRect();if((!g.go||g.go(s))&&r.height>0&&r.bottom>0&&r.top<innerHeight){gFin.style.left=(r.left+r.width*(g.nohl?.5:.72))+'px';gFin.style.top=(r.top+r.height*(g.nohl?.55:.6))+'px';gFin.style.display='block'}}
 setInterval(guideTick,300);
+/* a season pass bought while no season ran goes to the next season */
+setInterval(()=>{if(M.st.passWait&&C.sea()&&C.passGrant()){delete M.st.passWait;M.saveSt();save()}},5000);
 /* one thing at a time: announce each side system as it opens for a new player */
 setInterval(()=>{if(guide<GUIDE.length&&S().era==1)return;for(const u of UL.tick()){ST.ev('unlock_open',{k:u.k,min:UL.mins()});save();
  if(u.k!='daily')toast(`${ic(u.k=='capsule'?'gift':'star','#ffd166')}<div><b>${Tr`New: ${u.n}`}</b><span>${u.d}</span></div>`)}},1000);
