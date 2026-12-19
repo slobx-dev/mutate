@@ -21,7 +21,7 @@ export const target=(n:number)=>Math.max(1,Math.round(COOP.per*Math.max(COOP.min
 export async function sync(read=true):Promise<Col|null>{if(!on()||busy)return last;busy=true;
  try{const f=await K.init(),u=f.auth.currentUser;if(!u)return last;const z=C.coop(),w=z.w,id=gid(u.uid,w),ref=f.fs.doc(f.db,'coop',id);
   if(z.pts>(z.sent||0)&&Date.now()-(z.sentAt||0)>65000){const t0=Date.now();
-   try{await f.fs.setDoc(ref,{p:{[u.uid]:{n:K.cs.show?K.cs.name:'Player',s:Math.floor(z.pts),t:f.fs.serverTimestamp()}}},{merge:true});z.sent=Math.floor(z.pts);z.sentAt=Date.now();z.tw=t0}catch(e){}}
+   try{await f.fs.setDoc(ref,{p:{[u.uid]:{n:K.cs.show?K.cs.name:'Player',s:Math.floor(z.pts),t:f.fs.serverTimestamp()}}},{merge:true});z.sent=Math.floor(z.pts);z.sentAt=Date.now();z.tw=t0;const ids=C.S.ach.cids||(C.S.ach.cids=[]);if(!ids.includes(id)){ids.push(id);if(ids.length>30)ids.shift()}}catch(e){}}
   if(!read)return last;
   const d:any=await f.fs.getDoc(ref),p=d.exists()?(d.data().p||{}):{};
   const mine=p[u.uid];if(mine?.t?.toMillis&&z.tw){C.srv.skew=mine.t.toMillis()-z.tw;z.tw=0}
@@ -37,3 +37,5 @@ export function ready():number{const z=C.coop();if(!last||last.w!=z.w||z.got>=TI
 export function claim(){const i=ready();if(i<0)return null;const z=C.coop();z.got=i+1;const r=REW[i];
  if(i==TIERS.length-1){const a=C.S.ach;a.coop=(a.coop||0)+1;if(!a.hive)a.hive=1}
  ST.ev('coop_reward',{tier:i+1,members:last?.rows.length||0,week:z.w});return r}
+/* Delete my data: take my entry out of every colony this game wrote to */
+K.onDelete.push(async(f:any,uid:string)=>{for(const id of (C.S.ach.cids||[])){try{await f.fs.updateDoc(f.fs.doc(f.db,'coop',id),{['p.'+uid]:f.fs.deleteField()})}catch(e){}}C.S.ach.cids=[];last=null});

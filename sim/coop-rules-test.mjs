@@ -2,7 +2,7 @@
 // npx firebase emulators:start --project demo-mutate --only auth,firestore   then   node sim/coop-rules-test.mjs
 import {initializeApp} from 'firebase/app';
 import {getAuth,connectAuthEmulator,signInAnonymously,signOut} from 'firebase/auth';
-import {getFirestore,connectFirestoreEmulator,doc,setDoc,getDoc,serverTimestamp} from 'firebase/firestore';
+import {getFirestore,connectFirestoreEmulator,doc,setDoc,getDoc,updateDoc,deleteField,serverTimestamp} from 'firebase/firestore';
 const app=initializeApp({apiKey:'k',projectId:'demo-mutate',authDomain:'x'});
 const auth=getAuth(app);connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
 const db=getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1',8080);
@@ -25,6 +25,10 @@ await t('read colony',getDoc(ref),true);
 await signOut(auth);const b=(await signInAnonymously(auth)).user.uid;
 await t('second player joins',setDoc(ref,{p:{[b]:me(7)}},{merge:true}),true);
 await t('second player edits the first',setDoc(ref,{p:{[a]:me(0)}},{merge:true}),false);
+await t('second player removes own entry',updateDoc(ref,{['p.'+b]:deleteField()}),true);
+await t('second player removes the first',updateDoc(ref,{['p.'+a]:deleteField()}),false);
+await t('removal from a colony that does not exist is refused (harmless)',updateDoc(doc(db,'coop','w'+(wk-1)+'_0'),{['p.'+b]:deleteField()}),false);
+await t('second player joins again',setDoc(ref,{p:{[b]:me(7)}},{merge:true}),true);
 const d=(await getDoc(ref)).data();await t('both entries there',Promise.resolve(Object.keys(d.p).length>=2||Promise.reject()),true);
 if(process.argv[2]=='slow'){await signOut(auth);const c=(await signInAnonymously(auth)).user.uid;const r2=doc(db,'coop','w'+wk+'_'+(5+Math.floor(Math.random()*900)));await t('fresh colony',setDoc(r2,{p:{[c]:me(7)}},{merge:true}),true);await getDoc(r2);await new Promise(r=>setTimeout(r,64000));
  await t('grow after a minute',setDoc(r2,{p:{[c]:me(25)}},{merge:true}),true);
