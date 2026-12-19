@@ -56,6 +56,10 @@ export const SKINS:any={
  frost:{n:tr('Frost'),f:'hue-rotate(20deg) saturate(.5) brightness(1.4)',pay:'skin_frost'},
  toxic:{n:tr('Toxic'),f:'hue-rotate(-80deg) saturate(3) brightness(1.2)',pay:'skin_toxic'},
  prism:{n:tr('Prism'),f:'saturate(1.6)',anim:1,pay:'skin_prism'},
+ glacier:{n:tr('Glacier'),f:'hue-rotate(10deg) saturate(.7) brightness(1.5) contrast(1.1)',req:tr('Ice age event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).glacier},
+ blossom:{n:tr('Blossom'),f:'hue-rotate(-70deg) saturate(1.8) brightness(1.25)',req:tr('Bloom event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).blossom},
+ solar:{n:tr('Solar'),f:'sepia(.6) saturate(4) hue-rotate(-20deg) brightness(1.3)',req:tr('Solar flare event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).solar},
+ harvest:{n:tr('Harvest'),f:'sepia(.8) saturate(2.5) hue-rotate(-35deg) brightness(.95)',req:tr('Harvest event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).harvest},
  aurora:{n:tr('Aurora'),f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
  coral:{n:tr('Coral'),f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
  obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1}};
