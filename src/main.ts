@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.50.1';
+export const VER='0.51.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -389,7 +389,7 @@ function popAt(x,y,txt,col?,big?){const p=document.createElement('div');p.classN
 stage.addEventListener('pointerdown',e=>{if(T(e).closest('#gold,#virus,#pred,#boost,#boostList'))return;const b=stage.getBoundingClientRect();const r=C.tap();AU.sfx(r.crit?'crit':'tap');pulse=r.crit?2:1;F.sparks(e.clientX,e.clientY,r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit?14:5,r.crit?80:34);popAt(e.clientX-b.left,e.clientY-b.top,(r.crit?'CRIT +':'+')+fmt(r.v),r.crit?'#ffd166':ERA_COL[C.viewI()],r.crit);hud()});
 function stageRing(col){const b=stage.getBoundingClientRect();F.ring(b.left+b.width/2,b.top+b.height/2,col,Math.min(b.width,b.height)*.9)}
 /* Vials: one icon, one way to hand them out */
-const VI=()=>ic('vial');
+const VI=()=>ic('vial').replace('class="i"','class="i vi"');
 function vGain(n:number,why:string){const g=M.addVials(n);if(g){ST.ev('vials_earned',{n:g,why});toast(`${VI()}<div><b>${Tr`+${g} Vial${g>1?'s':''}`}</b><span>${why}</span></div>`)}return g}
 const syncAuto=()=>{LA.auto.all=M.vUnlocked('automerge')};
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
@@ -470,7 +470,8 @@ function hud(){const s=S(),i=C.viewI(),ce=C.eraI();
  {const sd=i==0&&ce>0?`${RI(ce)} ${fmt(s[CUR[ce]])} <i>+${fmt(C.INC[ce]())}/s</i>`:i==0?(s.echoes?`${ic('tree')} ${s.echoes-s.echoSpent} · ${x2(C.echoM())}`:''):`${RI(i-1)} ${fmt(s[CUR[i-1]])} <i>+${fmt(C.INC[i-1]())}/s</i>`;if($('side').dataset.t!==sd){$('side').dataset.t=sd;$('side').innerHTML=sd}}
  {const dc=$('divc');if(dc)dc.textContent=Tr`${fmt(s.cells)} cells`}
  {const vc=$('vialc'),v=fmt(M.vials());if(vc.dataset.t!==v){vc.dataset.t=v;vc.innerHTML=VI()+v}}
- $('evobar').style.width=(s.evo/s.evoNeed*100)+'%';{const t=s.evoReady?'ready':tm((s.evoNeed-s.evo)/C.evoRate());if($('evolab').dataset.t!==t){$('evolab').dataset.t=t;$('evolab').innerHTML=s.evoReady?`${Tr`${ic('dna')} Ready!`}`:`${ic('clock')} ${t}`}}
+ $('evobar').style.width=(s.evo/s.evoNeed*100)+'%';{const t=s.evoReady?'ready':tm((s.evoNeed-s.evo)/C.evoRate());if($('evolab').dataset.t!==t){$('evolab').dataset.t=t;$('evolab').innerHTML=s.evoReady?`${Tr`${ic('dna')} Ready!`}`:`${ic('clock')} ${t}`}
+  const vb=$('vskip'),vc=s.evoReady?'':String(C.evoSkipCost());if(vb.dataset.c!==vc){vb.dataset.c=vc;vb.style.display=vc?'':'none';if(vc){vb.innerHTML=`${ic('warp')} ${VI()} ${vc}`;vb.setAttribute('aria-label',Tr`Finish the timer now for ${vc} Vials`)}}}
  if(!!s.evoReady!==evoWas){evoWas=!!s.evoReady;if(evoWas)AU.sfx('ready')}AU.setEra(i+1);
  $('mut').classList.toggle('ready',!!s.evoReady)}
 let evoWas=false;
@@ -591,6 +592,7 @@ $('mMsg').addEventListener('click',e=>{
  if(a=='mvmap'){msg(mapHTML());return}
  if(a=='collapse'){msg(collapseHTML());return}
  if(a=='season'){msg(seasonHTML());return}
+ if(a=='seabuy'){const before=M.vials(),c=M.VSHOP.seaPts;if(!C.seaBuyLeft())return;if(!M.spendVials(c)){vNo(c);return}C.seaBuy();ST.ev('vials_spent',{on:'season',n:c});AU.sfx('gold');save();hud();msg(seasonHTML());const ev=C.seasonNow();vDone('',before,Tr`+${C.SEA_BUY.pts} ${ev?ev.s.cur:''}`,C.seaReady()?tr('A reward is ready to claim'):Tr`${C.seaBuyLeft()} left for this event`,'gift');return}
  if(a=='seaclaim'){const r=C.seaClaim();if(r){if(r.t=='vials')vGain(r.n,C.seasonNow()!.s.n);else if(r.t=='inc')XP.grant(r);ST.ev('season_reward',{season:C.sea()!.id,tier:C.sea()!.got,t:r.t});AU.sfx('gold');save();hud();applySkin()}msg(seasonHTML());return}
  if(a=='docollapse'){if(T(e).dataset.sure)doCollapse();else{T(e).dataset.sure=1;T(e).textContent=tr('Tap again: collapse the multiverse')}return}
  if(a=='abang_up'||a=='abang_dn'){const v=C.autoBangStep(a=='abang_up'?1:-1);ST.ev('auto_bang',{at:v});save();msg(mapHTML());return}
@@ -682,6 +684,7 @@ function seasonHTML(){const ev=C.seasonNow(),z=C.sea();if(!ev||!z)return `<h2>${
  return `<h2 style="color:${s.col}">${Tr`${ic('gift',s.col)} ${s.n} event`}</h2><p>${Tr`${days} day${days>1?'s':''} left. Earn ${s.cur} by playing: 1 for every 5 minutes, 2 for an Extinction, 5 for a Mass extinction and 15 for a Big Bang. Twice as many while you play the ${s.rule.n} rule, which you can pick at a Big Bang.`}</p>
  <div class="cxsum"><b style="color:${s.col}">${z.pts}</b> ${s.cur}</div>
  <div class="muts">${C.SEA.track.map((need,i)=>{const done=i<z.got,next=i==z.got;return `<div class="tnode"><div><b>${need} ${s.cur}</b><br><span>${rew(C.SEA.rew[i])}</span></div>${done?`<em>${ic('star','#ffd166')}</em>`:next&&C.seaReady()?`<button class="btn sm" data-a="seaclaim">${Tr`Claim`}</button>`:`<span class="odds">${Math.min(z.pts,need)}/${need}</span>`}</div>`}).join('')}</div>
+ ${C.seaBuyLeft()?`<button class="btn ghost" data-a="seabuy">${Tr`+${C.SEA_BUY.pts} ${s.cur} · ${VI()} ${M.VSHOP.seaPts}`}</button><p class="odds">${Tr`${C.seaBuyLeft()} left for this event`}</p>`:''}
  <p class="odds">${Tr`Rule: ${s.rule.n}. + ${s.rule.p}. − ${s.rule.m}.`}</p>`}
 /* small flags for the language picker, drawn as SVG so they look the same on every phone */
 const FLAGS:Record<string,string>={
@@ -905,10 +908,20 @@ function shopHTML2(){const st=M.st,left=M.adsLeft(),sup=M.supporter(),pend=M.pen
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">${M.NATIVE?`<button class="btn ghost sm" data-a="restore">${Tr`${ic('restart')} Restore purchases`}</button>`:''}</div>
  <p class="odds" style="margin-top:10px">${Tr`Upgrades stay after every reset. Payments go through Google Play.`}</p>`}
 $('shopBtn').addEventListener('click',()=>msg(shopHTML2()));
+$('vskip').addEventListener('click',e=>{e.stopPropagation();vEvo()});
 /* Vial spends happen inside the shop, so the feedback goes there too: a toast on top, the row lights up, the count runs down */
 function vDone(k:string,before:number,head:string,sub:string,icon:string){toast(`${ic(icon,'#ffd166')}<div><b>${head}</b><span>${sub}</span></div>`);
  const row=document.querySelector(`#msg [data-a="${k}"]`)?.closest('.srow');if(row){row.classList.add('got');setTimeout(()=>row.classList.remove('got'),1200)}
  const c=$('vcnt'),after=M.vials();if(c&&before>after){c.classList.add('down');const t0=performance.now(),step=(t:number)=>{const f=Math.min(1,(t-t0)/600);c.textContent=fmt(Math.round(before-(before-after)*f));if(f<1)requestAnimationFrame(step);else c.classList.remove('down')};requestAnimationFrame(step)}}
+function vNo(c:number){AU.sfx('nope');toast(`${VI()}<div><b>${Tr`Not enough Vials`}</b><span>${Tr`This costs ${c}. You have ${fmt(M.vials())}`}</span></div>`)}
+/* Lab: 2 hours of every Lab room's output at once */
+const VLAB_H=2;
+function vLabBtn(){return `<button class="btn sm vlab" data-l="vlab" aria-label="${Tr`${VLAB_H} hours of Lab output for ${M.VSHOP.lab} Vials`}">${ic('warp')} ${VLAB_H}h · ${VI()} ${M.VSHOP.lab}</button>`}
+function vLab(redraw:()=>void){const before=M.vials(),c=M.VSHOP.lab;if(!M.spendVials(c)){vNo(c);return}const cul=labOffline(VLAB_H*3600);ST.ev('vials_spent',{on:'lab',n:c});AU.sfx('gold');redraw();save();hud();
+ vDone('',before,Tr`${VLAB_H} hours of Lab output`,Tr`+${fmt(cul)} Culture, and every other room moved on too`,'lab')}
+/* Mutate timer: finish it now */
+function vEvo(){const s=S();if(s.evoReady)return;const before=M.vials(),c=C.evoSkipCost();if(!M.spendVials(c)){vNo(c);return}s.evo=s.evoNeed;s.evoReady=1;ST.ev('vials_spent',{on:'evo',n:c});AU.sfx('gold');save();hud();
+ vDone('',before,tr('Mutation ready'),tr('Tap Mutate to pick a card'),'dna')}
 function vSpend(k:string){const V=M.VSHOP,b=stage.getBoundingClientRect(),before=M.vials();
  if(k=='offx2'){if(!offV.length||!M.spendVials(V.offx2)){AU.sfx('nope');return}offV.forEach((x,i)=>{if(x)C.gainE(i,x)});offV=[];popAt(b.width/2-40,b.height/2,tr('Doubled!'),'#ffd166',true);$('mMsg').classList.remove('on')}
  else if(k=='boost'){if(!M.spendVials(V.boost1h)){AU.sfx('nope');return}M.adBoost(1,3);msg(shopHTML2());vDone('v_boost',before,tr('Income x2 is on'),Tr`${tm((C.perks.adUntil-Date.now())/1000)} left`,'bolt')}
@@ -1076,8 +1089,8 @@ setInterval(()=>{if(modalOn()||(guide<GUIDE.length&&S().era==1))return;const n=M
 $('mut').innerHTML=ic('dna')+' '+tr('Mutate');{const m=$('mCards');m.querySelector('h2')!.textContent=tr('Mutation');m.querySelector('p')!.textContent=tr('Your organism is changing. Pick one.');$('evolab').textContent=tr('Evolution');document.documentElement.lang=lang}
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */
 async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
-LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny});
-XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny});
+LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny,vLabBtn,vLab});
+XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny,vi:VI,vDone,vNo});
 CU.init({ic,msg,save,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
 HP.init({ic,RI,msg,modalOn,winFor,conIn:()=>Math.max(0,conAt-Date.now()),setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});

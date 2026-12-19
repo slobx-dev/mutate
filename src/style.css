@@ -922,3 +922,19 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 /* Era steps header: the reward note wraps under the title instead of being cut off */
 .steps .sh{flex-wrap:wrap;row-gap:0}
 .steps .sh span{white-space:normal;overflow:visible}
+
+/* Vial shortcuts: finish the Mutate timer, Lab output */
+.evrow{display:flex;align-items:center;gap:8px;min-width:0}.evrow .evolab{min-width:0}
+.vskip{flex:none;margin-top:4px;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:99px;background:#0b4a50;border:1px solid #3ff2ff66;color:#9ef0ff;font:800 12px/1 Nunito,sans-serif}
+.vskip svg.i{width:14px;height:14px}
+.rhead .vlab{flex:none;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 10px}
+.rhead .vlab svg.i{width:16px;height:16px}
+.vsw{display:inline-flex;align-items:center;gap:3px;padding:0 8px}.vsw svg.i{width:14px;height:14px}
+
+/* currency icons on light buttons: pale icons (DNA, Culture, Amber, Codons...) vanished on the light green, so on any
+   enabled light button they take the button's dark text colour and the size of the number; the Vial keeps its own colours */
+.item button.buy:not(:disabled) svg.i:not(.vi),.tech button.buy:not(:disabled) svg.i:not(.vi),.btn:not(.ghost):not(:disabled) svg.i:not(.vi){color:inherit!important;stroke-width:2.6}
+.item button.buy svg.i,.tech button.buy svg.i{width:15px;height:15px;vertical-align:-2px}
+.item button.buy:not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi) [stroke]:not([stroke="none"]){stroke:currentColor}
+.item button.buy:not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi) [fill]:not([fill="none"]){fill:currentColor}
+.item button.buy:not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]),.tech button.buy:not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]),.btn:not(.ghost):not(:disabled) svg.i:not(.vi)[stroke]:not([stroke="none"]){stroke:currentColor}

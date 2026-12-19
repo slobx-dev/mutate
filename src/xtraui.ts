@@ -47,7 +47,7 @@ function misHTML(){X.ensureDay();const m=S().x.m,st=X.streakNow(),e=X.evNow();
   const label=a.k=='era'?tr('New era'):a.k=='pr'?`${Tr`Prestige${a.goal>1?' ×'+a.goal:''}`}`:`${kd.n} <b>${a.k=='play'?a.goal+'m':fmt(a.goal)}</b>`;
   return `<div class="mis ${a.got?'got':rd?'rdy':''}" style="--c:${DCOL[a.d]}"><span class="mic">${H.ic(KI[a.k]||'star',DCOL[a.d])}</span>
    <div class="mbody" data-x="mhelp" data-k="${a.k}"><div class="mtop"><span class="mname">${label} <span class="qm">?</span></span>${chip(a.r)}</div><div class="mbar"><i style="width:${pc}%"></i><em>${a.k=='play'?Math.floor(p)+'/'+a.goal:fmt(Math.floor(p))+'/'+fmt(a.goal)}</em></div>${helpBox(a.k)}</div>
-   ${a.got?`<span class="mdone">${CHECK}</span>`:rd?`<div class="mact"><button class="btn sm" data-x="claim" data-i="${i}">${Tr`Claim`}</button>${M2()?`<button class="btn sm gold" data-x="claim2" data-i="${i}">${H.ic('play')} x2</button>`:''}</div>`:`<span class="mdone dim">${DN[a.d][0]}</span>`}</div>`}).join('');
+   ${a.got?`<span class="mdone">${CHECK}</span>`:rd?`<div class="mact"><button class="btn sm" data-x="claim" data-i="${i}">${Tr`Claim`}</button>${M2()?`<button class="btn sm gold" data-x="claim2" data-i="${i}">${H.ic('play')} x2</button>`:''}</div>`:X.canSwap(a)?`<div class="mact"><button class="btn sm ghost vsw" data-x="mswap" data-i="${i}" aria-label="${Tr`Swap this mission for ${M.VSHOP.mission} Vials`}">${H.ic('restart')} ${H.vi()} ${M.VSHOP.mission}</button></div>`:`<span class="mdone dim">${DN[a.d][0]}</span>`}</div>`}).join('');
  const cr=X.chestReward(),cr3=m.list.filter((a:X.Mis)=>a.got).length,crN=m.list.length;
  const chestRow=`<div class="mis chest ${m.chest?'got':X.chestReady()?'rdy':''}" style="--c:#ffd166"><span class="mic">${H.ic('gift','#ffd166')}</span><div class="mbody"><div class="mtop"><span class="mname">${Tr`Bonus chest`} <b>${cr3}/${crN}</b></span><span class="rw">${H.ic('coin','#ffd166')}<b>${cr.inc}m</b></span>${cr.echo?`<span class="rw">${ECHO}<b>${cr.echo}</b></span>`:''}${cr.dna?`<span class="rw">${DNA}<b>${cr.dna}</b></span>`:''}</div><div class="mbar"><i style="width:${cr3/crN*100}%"></i></div></div>
   ${m.chest?`<span class="mdone">${CHECK}</span>`:X.chestReady()?`<div class="mact"><button class="btn sm" data-x="chest">${Tr`Open`}</button>${M2()?`<button class="btn sm gold" data-x="chest2">${H.ic('play')} x2</button>`:''}</div>`:`<span class="mdone dim">${H.ic('lock')}</span>`}</div>`;
@@ -85,7 +85,7 @@ function albHTML(sel=''){const own=X.ownedN(),bonus=(X.albumM()-1)*100;
 let rvFetched=0;
 function rivHTML(){X.rivalTick();const r=S().x.rv;
  if(r.state==3){return `<h2>${Tr`${RIVI()} Rival`}</h2><div class="rvbox lost">${H.ic('skull','#ff7a59')}<b>${Tr`${r.n} got away`}</b></div><button class="btn" data-x="rvnext">${Tr`Next rival`}</button><div class="mfoot">${back}</div>`}
- if(!r.n){return `<h2>${Tr`${RIVI()} Rival`}</h2><div class="rvbox">${H.ic('clock')}<b>${Tr`Next rival in ${tm((r.cool-C.clock.now())/1000)}`}</b></div><p class="odds">${Tr`Wins: ${r.wins}`}</p><div class="mfoot">${back}</div>`}
+ if(!r.n){return `<h2>${Tr`${RIVI()} Rival`}</h2><div class="rvbox">${H.ic('clock')}<b>${Tr`Next rival in ${tm((r.cool-C.clock.now())/1000)}`}</b></div><button class="btn" data-x="rvnow">${Tr`Call a rival now · ${H.vi()} ${M.VSHOP.rival}`}</button><p class="odds">${Tr`Wins: ${r.wins}`}</p><div class="mfoot">${back}</div>`}
  const span=Math.max(1,r.goal-r.base),me=Math.min(1,(X.weekScore()-r.base)/span),gh=Math.min(1,(X.ghostAt()-r.base)/span);
  return `<h2>${Tr`${RIVI()} Rival`}</h2>
  <div class="rvbox"><div class="rvn">${r.real?`${K.flag(r.cc)} `:''}<b>${r.n.replace(/[<>&]/g,'')}</b>${r.real?`<em>${Tr`${H.ic('globe')} real player`}</em>`:''}</div>
@@ -133,6 +133,10 @@ export function init(h:any){H=h;
   else if(k=='wclaim'||k=='wclaim2'){let mul=1;if(k=='wclaim2'){if(!(await watch()))return;mul=2}const r=X.claimWeekly(i,mul);if(r){AU.sfx('chest');ST.ev('weekly_claim',{tier:r.i+1,kind:r.k,doubled:mul>1?1:0});H.save();popReward(r.r,mul);redo()}}
   else if(k=='mhelp'){helpK=helpK==b.dataset.k?'':b.dataset.k;H.msg(misHTML())}
   else if(k=='mtab'){mTab=b.dataset.t;H.msg(misHTML())}
+  else if(k=='mswap'){const before=M.vials();if(!M.spendVials(M.VSHOP.mission)){H.vNo(M.VSHOP.mission);return}if(!X.swapMission(i)){M.addVials(M.VSHOP.mission);AU.sfx('nope');return}
+   ST.ev('vials_spent',{on:'mission',n:M.VSHOP.mission});AU.sfx('gold');H.save();H.msg(misHTML());H.vDone('',before,tr('Mission swapped'),tr('A new mission of the same difficulty, with the same reward'),'restart')}
+  else if(k=='rvnow'){const before=M.vials();if(!M.spendVials(M.VSHOP.rival)){H.vNo(M.VSHOP.rival);return}if(!X.rivalNow()){M.addVials(M.VSHOP.rival);AU.sfx('nope');return}
+   ST.ev('vials_spent',{on:'rival',n:M.VSHOP.rival});AU.sfx('gold');H.save();show('riv',rivHTML());rivReal();H.vDone('',before,tr('A new rival is here'),tr('Out-evolve it before the line'),'target')}
   else if(k=='claim')doClaim(i,1);
   else if(k=='claim2'){if(await watch()){ST.ev('mission_ad_double');doClaim(i,2)}}
   else if(k=='chest'||k=='chest2'){let mul=1;if(k=='chest2'){if(!(await watch()))return;mul=2}const r=X.claimChest(mul);if(r){AU.sfx('chest');ST.ev('mission_chest',{streak:S().x.m.streak,doubled:mul>1?1:0});M.addVials(M.VIAL.chest);H.save();H.burst(`${Tr`+${r.inc*mul}m income · +${M.VIAL.chest} Vial`}`);H.hud();H.renderShop();redo()}}

@@ -39,7 +39,7 @@ export const KINDS:Kind[]=[
  {k:'era',n:tr('Reach a new era'),icon:'globe',g:[1,1,1],cur:()=>C.S.ach.maxEra,ok:()=>C.S.ach.maxEra<10}];
 const scaled=new Set(['tap','merge','dna','crit']);
 export const kind=(k:string)=>KINDS.find(a=>a.k==k)!;
-export type Mis={k:string,d:number,goal:number,base:number,got:number,r:{t:string,n:number}};
+export type Mis={k:string,d:number,goal:number,base:number,got:number,r:{t:string,n:number},sw?:number};
 export const DAILY_N=8,DIFF=[0,0,0,1,1,1,2,2];
 const REW=[['inc','dna','cul'],['dna','cul','boost','inc'],['boost','dna','cul','echo']];
 const INCMIN=[3,8,15];
@@ -77,6 +77,13 @@ function ensureDay0(){const m=x().m,k=dkey();
   let goal=kd.g[d];if(scaled.has(kd.k))goal=Math.max(1,Math.round(goal*sc));
   const base=kd.cur();list.push({k:kd.k,d,goal,base,got:0,r:mkReward(d,rng)})}
  m.day=k;m.list=list;m.chest=0;return true}
+/* Vials: swap one open mission of today for another of the same difficulty (once per mission) */
+export function swapMission(i:number):boolean{const m=x().m,a=m.list[i];if(!a||a.got||a.sw||ready(a))return false;
+ const pool=swapPool(a);if(!pool.length)return false;const d=a.d;
+ const nk=pool[Math.floor(Math.random()*pool.length)];let goal=nk.g[d];if(scaled.has(nk.k))goal=Math.max(1,Math.round(goal*scale()));
+ m.list[i]={k:nk.k,d,goal,base:nk.cur(),got:0,r:a.r,sw:1};return true}
+function swapPool(a:Mis){const used=new Set<string>(x().m.list.map((q:Mis)=>q.k)),d=a.d;return KINDS.filter(k=>k.ok()&&!used.has(k.k)&&(k.k!='era'||d==2)&&(k.k!='pr'||d>0))}
+export const canSwap=(a:Mis)=>!a.got&&!a.sw&&!ready(a)&&swapPool(a).length>0;
 export const prog=(a:Mis)=>{const kd=kind(a.k);return Math.max(0,Math.min(a.goal,kd.cur()-a.base))};
 export const ready=(a:Mis)=>!a.got&&prog(a)>=a.goal;
 export const readyN=()=>{ensureDay();return x().m.list.filter(ready).length+(chestReady()?1:0)};
@@ -189,6 +196,8 @@ export function realRival(n:string,cc:string,score:number){const r=x().rv;if(!r.
 export const ghostAt=()=>{const r=x().rv;return r.base+(r.goal-r.base)*Math.max(0,Math.min(1,(now()-r.t0)/Math.max(1,r.t1-r.t0)))};
 export function claimRival(){const r=x().rv;if(r.state!=1)return null;r.state=2;r.wins++;r.cool=now()+RIV.coolH*3600e3;r.n='';
  const dna=L().on?Math.round(5*scale()):0;incSec(10*60);if(dna){L().dna+=dna;L().dnaTot+=dna}return {inc:10,dna}}
+/* Vials: call the next rival now instead of waiting for the cool-down */
+export function rivalNow():boolean{const r=x().rv;if(r.n||now()>=(r.cool||0))return false;r.cool=0;rivalTick();return !!r.n}
 export function loseRival(){const r=x().rv;if(r.state==3){r.n='';r.cool=now()+3600e3;r.state=0}}
 
 /* ================= stats ================= */
