@@ -4,6 +4,7 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.50.1',items:[['up',tr('The creature in the middle keeps its grown look after you spend, Sporulate or switch era tabs')]]},
  {v:'0.50.0',items:[['globe',tr('The game now speaks French and Italian too. Pick your language from a list with flags in Settings')],
   ['gift',tr('Spending Vials now shows what you got: a message on top, the Vial count running down and the x2 timer in the shop')],
   ['star',tr('Tutorials wait for the right screen and point at the right button')],

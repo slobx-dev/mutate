@@ -2285,4 +2285,5 @@ export const SR:Record<string,string>={
  "Spending Vials now shows what you got: a message on top, the Vial count running down and the x2 timer in the shop":"Trošenje bočica sada pokazuje šta si dobio: poruku na vrhu, broj bočica koji se smanjuje i x2 tajmer u prodavnici",
  "Tutorials wait for the right screen and point at the right button":"Uputstva čekaju pravi ekran i pokazuju pravo dugme",
  "Fixed: buttons no longer flash dark when you upgrade, and the Best buy tag and Auto-buy row fit on small phones":"Ispravljeno: dugmad više ne trepću tamno kad unaprediš, a oznaka Najbolja kupovina i red Auto-kupovina staju na male telefone",
+ "The creature in the middle keeps its grown look after you spend, Sporulate or switch era tabs":"Stvorenje u sredini zadržava odrasli izgled kad trošiš, sporulišeš ili menjaš tab ere",
 };

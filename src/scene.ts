@@ -3,16 +3,16 @@
 import * as C from './core';
 
 /* growth inside the era, 0 at the start, 1 when the era is complete.
-   Eras 2 and 3 track the best amount reached this run, so spending on upgrades doesn't shrink the organism;
-   a big drop (a reset) starts the climb again */
-let gEra=0,gBest=0;
+   Eras 2 and 3 go by what the era earned this run (never what is in the bank), so spending on upgrades, a Sporulate
+   or looking at another era's tab never shrinks the organism; only that era's own reset starts the climb again */
 export function growth(s:any):number{const i=s.era-1;
+ /* an era behind the one you are in is finished, so its organism is fully grown */
+ if(s.era<C.S.era)return 1;
  if(s.era==1?s.cells>=C.GOAL:s.era==10?C.era10Done():s[C.DONE[i]])return 1;
  const f=(x:number)=>Math.max(0,Math.min(1,x));
  switch(s.era){
   case 1:return f(Math.log2(Math.max(1,s.cells))/10);
-  case 2:case 3:{const goal=s.era==2?C.GOALS.g2:C.GOALS.g3,v=f(Math.log10(1+(s[C.CUR[i]]||0))/Math.log10(goal));
-   if(gEra!=s.era||v<gBest*.6){gEra=s.era;gBest=v}else gBest=Math.max(gBest,v);return gBest}
+  case 2:case 3:{const goal=s.era==2?C.GOALS.g2:C.GOALS.g3;return f(Math.log10(1+(s.run?.[i]||0))/Math.log10(goal))}
   case 4:return f(s.biome/5);
   case 5:return f(C.TECH.filter(t=>C.techHas(t.k)).length/C.TECH.length);
   case 6:return f(s.wonder/5);
