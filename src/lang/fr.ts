@@ -2352,4 +2352,5 @@ export const FR:Record<string,string>={
  "Mutation cards: 8 new cards, and Quick learner now speeds up every mutation of the run":"Cartes de mutation : 8 nouvelles cartes, et Apprentissage rapide accélère maintenant toutes les mutations de la partie",
  "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Les icônes de monnaie sur les boutons verts, comme l'ADN et la culture, sont maintenant sombres et bien visibles",
  "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Plus économe en batterie : le jeu dessine moins quand vous ne touchez pas l'écran, et le labo arrête de dessiner quand il est fermé",
+ "The upgrade list stays where it is when you buy something, and the Best buy tag sits inside its card":"La liste des améliorations reste en place quand vous achetez, et l'étiquette Meilleur achat est dans sa carte",
 };

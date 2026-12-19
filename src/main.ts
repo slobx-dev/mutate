@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.52.0';
+export const VER='0.52.1';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -212,7 +212,7 @@ function renderShop(){const s=S();
  if(mode!==1&&$('shop').classList.contains('e0'))mode=1;
  {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
  const k=[s.era,tab,mode,s.autoBuy,s.autoPct,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail,s.depth||0].join();
- if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML();
+ if(k!==shopKey){shopKey=k;F.keepScroll($('shop'),()=>{$('shop').innerHTML=shopHTML()});
   /* the tab strip scrolls sideways: keep the chosen era's tab in view after a redraw */
   const on=document.querySelector('#shop .tabs button.on') as HTMLElement|null,bar=on&&on.parentElement;if(on&&bar&&bar.scrollWidth>bar.clientWidth){const l=on.offsetLeft-bar.offsetLeft;bar.scrollLeft=Math.max(0,l-(bar.clientWidth-on.offsetWidth)/2)}}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);

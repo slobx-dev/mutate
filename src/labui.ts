@@ -88,7 +88,7 @@ const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stro
 const symIco=k=>`<svg width="34" height="34" viewBox="-17 -17 34 34">${SYMI[k]}</svg>`;
 function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;
  const key=open+(open=='micro'?L.SYM.map(s=>L.recruited(s.k)).join():'');
- if(key!==rKey){rKey=key;$('room').innerHTML=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2>${H.vLabBtn?.()||''}</div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;gKey=''}
+ if(key!==rKey){rKey=key;const html=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2>${H.vLabBtn?.()||''}</div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;F.keepScroll($('room'),()=>{$('room').innerHTML=html});gKey=''}
  updRoom()}
 let gKey='';
 function chipUpd(l){L2.chipUpd2();document.querySelectorAll('[data-v="cul"]').forEach(e=>e.textContent=fmt(l.cul));document.querySelectorAll('[data-v="dna"]').forEach(e=>e.textContent=fmt(l.dna))}
