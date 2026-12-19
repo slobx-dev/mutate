@@ -64,7 +64,9 @@ export const SKINS:any={
  coral:{n:tr('Coral'),f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
  obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1},
  twilight:{n:tr('Twilight'),f:'hue-rotate(200deg) saturate(1.8) brightness(.95) contrast(1.15)',vial:1},
- opal:{n:tr('Opal'),f:'saturate(.55) brightness(1.35) hue-rotate(-15deg) contrast(1.05)',vial:1}};
+ opal:{n:tr('Opal'),f:'saturate(.55) brightness(1.35) hue-rotate(-15deg) contrast(1.05)',vial:1},
+ /* earned by filling a weekly colony goal (coop.ts) */
+ hive:{n:tr('Hive'),f:'hue-rotate(-28deg) saturate(1.6) brightness(1.05) contrast(1.05)',req:tr('Fill a weekly colony goal'),ok:()=>!!C.S.ach?.hive}};
 
 const KEY='mutate_store';
 export let st:any={owned:{},warps:0,vials:0,vu:{},vAd:{d:'',n:0},vAch:-1,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};

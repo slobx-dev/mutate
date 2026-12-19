@@ -29,10 +29,11 @@ PR.apply();
 if((import.meta as any).env?.VITE_DIAG==='1')setTimeout(()=>import('./diag').then(m=>m.run()),6000);
 import * as WN from './whatsnew';
 import * as UL from './unlock';
+import * as CO from './coop';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.55.0';
+export const VER='0.56.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -528,7 +529,7 @@ let lastT=performance.now(),acc=0,acc2=0;
    (with the x2 ad offer). Three signals, whichever comes first: Android pause/resume, page visibility,
    and a wall-clock gap in this loop (the WebView can freeze timers without telling us). */
 let hiddenAt=0,lastWall=Date.now();const AWAY_MIN=15; // seconds away before the welcome back screen (with x2) shows
-function goAway(){if(hiddenAt)return;hiddenAt=Date.now();TR.pause();save();NF.schedule()}
+function goAway(){if(hiddenAt)return;hiddenAt=Date.now();TR.pause();save();NF.schedule();CO.sync(false)}
 function comeBack(){NF.cancel();TR.resume();if(!hiddenAt)return;const away=(Date.now()-hiddenAt)/1000;hiddenAt=0;lastT=performance.now();lastWall=Date.now();returned(away)}
 setInterval(()=>{if(hiddenAt&&!document.hidden&&!pausedNative)comeBack();if(hiddenAt){lastT=performance.now();return}
  {const w=Date.now(),gap=(w-lastWall)/1000;lastWall=w;if(gap>5){lastT=performance.now();returned(gap);return}}
@@ -579,7 +580,9 @@ function doExtinct(){const worth=C.extinctWorth();if(worth)TR.resetTaken('extinc
  msg(`<h2>${Tr`Extinction`}</h2><p>${Tr`Your species is gone, but its DNA echoes on. You gained`} <b style="color:#ffd166">${g}</b> ${XU.ECHO}.</p><p>${Tr`Spend them on the Echo tree, or keep them for +10% income each.${S().extinctions==1?' You also unlocked <b>Lineages</b>.':''}`}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${g>=4&&M.adsLeft()>0?`<button class="btn gold" data-a="ad_echo">${adLbl()} +${Math.ceil(g*.25)} ${ic('dna')}</button>`:''}<button class="btn" data-a="tree">${Tr`Open Echo tree`}</button></div>`)}
 $('mMsg').addEventListener('click',e=>{
  if(T(e).id=='mMsg'&&Date.now()-msgAt>450&&$('msg').querySelector(':scope>.xbtn')){close();return} /* tap outside a closable popup closes it */
- if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
+ if(T(e).id=='ver'){if(++verTaps>=5){verTaps=0;if(!dev.on&&!devOk()){msg(`<h2>${tr('Developer')}</h2><p class="odds">${tr('Enter the developer code')}</p><input id="devcode" class="din" inputmode="numeric" autocomplete="off" maxlength="16"><div class="mfoot"><button class="btn ghost sm" data-a="menu">${tr('Back')}</button><button class="btn sm" data-a="devcode">OK</button></div>`);return}
+ dev.on=!dev.on;try{localStorage.setItem('mutate_dev',dev.on?'1':'')}catch(x){}$('menuBtn').click()}return}
+ if(T(e).closest('[data-a="devcode"]')){const v=($('devcode') as HTMLInputElement)?.value||'';devCode(v).then(ok=>{if(ok){try{localStorage.setItem(DEVOK,DEV_H.slice(0,16));localStorage.setItem('mutate_dev','1')}catch(x){}dev.on=true;ST.ev('dev_unlock');msg(menuHTML())}else toast(`${ic('lock')}<div><b>${tr('Wrong code')}</b><span>${tr('The Developer section stays closed')}</span></div>`)});return}
  const tn=T(e).closest('[data-tree]');if(tn){{const e0=S().echoes;if(C.buyTree(tn.dataset.tree)){TR.spend('echoes',e0-S().echoes,'tree_'+tn.dataset.tree);save();msg(treeHTML());hud()}}return}
  const eu=T(e).closest('[data-eup]');if(eu){{const e0=S().echoes;if(C.buyEchoUp(eu.dataset.eup)){TR.spend('echoes',e0-S().echoes,'echo_'+eu.dataset.eup);AU.sfx('buy');save();msg(treeHTML());hud()}}return}
  const bu=T(e).closest('[data-buy]');if(bu){doBuy(bu.dataset.buy);return}
@@ -1024,7 +1027,14 @@ function firstPresInfo(){if(modalOn())return;const s=S();for(let i=0;i<s.era;i++
 setInterval(firstPresInfo,2000);
 /* developer mode: tap the version line in the menu 5 times */
 let verTaps=0;
-const dev={on:false,speed:1,ally:'' as ''|'win'|'lose',sec:'run'};try{dev.on=localStorage.getItem('mutate_dev')=='1'}catch(e){}
+const dev={on:false,speed:1,ally:'' as ''|'win'|'lose',sec:'run'};
+/* the Developer section opens only on a phone where the developer's code was entered once (0.56.0, before the closed test).
+   Only a hash of the code is in the source. */
+const DEV_H='6357fa5bfbedba7cf6407ad0391ab53f8058023c6b369f062fe7a350cb14002d',DEVOK='mutate_devok';
+const devOk=()=>{try{return localStorage.getItem(DEVOK)==DEV_H.slice(0,16)}catch(e){return false}};
+try{dev.on=devOk()&&localStorage.getItem('mutate_dev')=='1'}catch(e){}
+async function devCode(v:string){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mutate-dev:'+v.trim()));
+ const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');return h==DEV_H}catch(e){return false}}
 /* Developer section: grouped test helpers. Using any of them marks the save as a test save (no ranking posts). */
 const DB=(k:string,t:string,on=false)=>`<button class="btn ${on?'':'ghost'} sm" data-a="d_${k}">${t}</button>`;
 const DSEC:[string,string][]=[['run',tr('Run')],['eras',tr('Eras')],['bang',tr('Big Bang')],['money',tr('Currencies')],['shop',tr('Shop')],['ntf',tr('Reminders')]];
@@ -1147,7 +1157,7 @@ $('mut').innerHTML=ic('dna')+' '+tr('Mutate');{const m=$('mCards');m.querySelect
 /* watch a rewarded ad for something other than the shop's offers; true when the reward was earned */
 async function adAny():Promise<boolean>{if(M.adsLeft()<=0)return false;extBusy++;AU.hold(true);let ok=false;try{ok=await M.watchAd(fakeAd)}finally{AU.hold(false);extUntil=Date.now()+3000;extBusy--}if(ok){S().x.c.ads=(S().x.c.ads||0)+1;ST.ev('ad_reward',{kind:'extra'})}return ok}
 LU.init({ic,msg,save:saveSoon,hud,renderShop,burst,modalOn,toast,ad:adAny,vLabBtn,vLab});
-XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny,vi:VI,vDone,vNo});
+XU.init({ic,RI,msg,save,hud,renderShop,burst,toast,modalOn,ad:adAny,vi:VI,vDone,vNo,vGain});
 CU.init({ic,msg,save,modalOn,toast});
 $('nut').parentElement.addEventListener('click',()=>{if(!modalOn())msg(HP.breakdown(C.eraI()))});
 HP.init({ic,RI,msg,modalOn,winFor,conIn:()=>Math.max(0,conAt-Date.now()),setTab:n=>{tab='e'+n;renderShop()},tab:()=>tab,renderShop,guideOn:()=>guide<GUIDE.length&&S().era==1,goodTime,save,hud});

@@ -964,3 +964,10 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 /* 0.54.0: a tile that just opened for a new player */
 .xtile.xnew{border-color:#ffd166;animation:pulse 1.6s ease-in-out 4}
 .xnewl{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9px;font-weight:800;padding:1px 6px;border-radius:8px;background:#ffd166;color:#3a2a00;letter-spacing:.3px}
+
+/* 0.56.0: weekly colony goal (inside the Event screen) */
+.coop .cbar{height:18px}.coop .cbar b{position:absolute;top:0;bottom:0;width:2px;background:#ffffff55}
+.coop .ctop{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:12px}.coop .ctop>div{display:flex;justify-content:space-between;padding:3px 8px;border-radius:8px;background:#0003}
+.coop .ctop>div.me{background:#1f5a44;color:#fff}.coop .wt{display:flex;gap:6px;margin-top:6px}.coop .wt>div{flex:1;text-align:center;font-size:12px;padding:5px 2px;border-radius:10px;background:#0004;display:flex;flex-direction:column;gap:3px;align-items:center}
+.coop .wt>div.got{background:#1f5a44}.coop .wt>div.rdy{outline:2px solid #7cf2c4}.coop .btn{margin-top:8px}
+.din{height:40px;border-radius:10px;border:2px solid var(--line);background:#063a3f;color:var(--ink);font:600 18px Nunito,sans-serif;padding:0 10px;width:70%;text-align:center;letter-spacing:3px;margin:6px auto;display:block}

@@ -4,6 +4,8 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.56.0',items:[['globe',tr("Each week you join a colony of players: play to fill a shared bar together for Vials, income and the Hive skin, in the Event screen")],
+  ['clock',tr("Seasonal events follow the server clock, so a wrong date on the phone no longer moves them")]]},
  {v:'0.55.0',items:[['dna',tr('The amoeba and the colony now have eyes that blink and look where you tap, and the creatures are softly shaded')],
   ['bolt',tr('Your organism squashes and bounces back with every tap')],
   ['up',tr('Fixed: the game opens on the era you are in, not on the Creature era')]]},
