@@ -2,7 +2,7 @@
 // Update 1: Petri Dish (merge board, makes Culture) and Microbiome (symbionts, cost Culture and DNA).
 // No DOM here. Used by the app (labui.ts) and the pacing bot.
 import {t as tr,T as Tr} from './i18n';
-import {S,PACE,ruleCul} from './core';
+import {S,PACE,ruleCul,cmod} from './core';
 import * as X from './lab2';
 export {freshLab} from './core';
 
@@ -89,11 +89,11 @@ export function fixBoard(){const l=L(),b=l.board;if(!l.gold)l.gold=[];while(b.le
 export const strainCps=l=>l?LAB.prod*LAB.prodG**(l-1):0;
 /* Strain codex: every strain level you have ever grown adds +2% Culture */
 export const codexN=()=>Math.min(L().best,STRAIN.length);
-export const culM=()=>(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul()*ruleCul()/PACE.k;
+export const culM=()=>(1+.25*upLv('agar'))*(1+LAB.codexP*codexN())*X.geneCul()*X.panCul()*ruleCul()*cmod('cul')/PACE.k;
 /* golden strains make x3 Culture */
 export const isGold=i=>!!(L().gold&&L().gold[i]);
 export const cps=()=>L().on?L().board.reduce((a,l,i)=>a+strainCps(l)*(isGold(i)?LAB.goldX:1),0)*culM():0;
-export const dripRate=()=>(1+.1*(S.era-1))*(1+.03*upLv('warm'))*X.geneDrip(); // your era speeds up the drip
+export const dripRate=()=>(1+.1*(S.era-1))*(1+.03*upLv('warm'))*X.geneDrip()*cmod('drip'); // your era speeds up the drip
 export const dripLeft=()=>Math.max(0,(LAB.drip-L().dt)/dripRate());
 export const full=()=>L().board.every((x,i)=>x>0||moldAt(i));
 export const pairs=()=>{const seen={};for(const x of L().board){if(!x)continue;if(seen[x])return true;seen[x]=1}return false};

@@ -39,7 +39,7 @@ const DEEP=['hist','lab','ach','x','fossils','fossilSpent','fshop','massExt','co
 const META=['echoes','echoSpent','tree','echoUp','extinctions','lifeTaps','lifeMuts','bestRun','runStart','lineage','seenLineage',...DEEP];
 
 const z5=()=>Array(NE).fill(0);
-export const fresh=()=>late({nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
+export const fresh=()=>late({cm:{} as any,nut:0,total:0,lv:{} as any,gm:{} as any,cells:1,div:0,tapM:1,glob:1,auto:0,goldF:1,divDisc:1,divX:2,
  evo:0,evoNeed:40,evoReady:0,deals:0,sinceEpic:0,muts:[] as any[],t0:Date.now(),last:Date.now(),taps:0,done:0,play:0,
  era:1,bio:0,bioTotal:0,tapM2:1,glob2:1,jobs:{f:5,m:3,d:2},autoBuy:1,autoPct:0,shield:0,viruses:0,play2:0,done2:0,
  eng:0,engTotal:0,tapM3:1,glob3:1,play3:0,done3:0,preds:0,
@@ -605,6 +605,10 @@ export const ruleOf=(k:string)=>RULES.find(r=>r.k==k)||(SEASONS.find(s=>s.rule.k
 export function sea(){const ev=seasonNow();if(!ev)return null;const x=S.x||(S.x={});if(!x.sea||x.sea.id!=ev.id)x.sea={id:ev.id,pts:0,got:0,t:0};return x.sea}
 function seaGain(n:number){const z=sea();if(!z||!n)return;const ev=seasonNow()!;z.pts+=n*(S.rule==ev.s.rule.k?2:1)}
 function seaTick(dt:number){const z=sea();if(!z)return;z.t=(z.t||0)+dt;while(z.t>=SEA.playSec){z.t-=SEA.playSec;seaGain(1)}}
+/* Vials: +20 event points, up to 3 times per event (only while the track still has rewards) */
+export const SEA_BUY={pts:20,max:3};
+export const seaBuyLeft=()=>{const z=sea();return z&&z.got<SEA.track.length?Math.max(0,SEA_BUY.max-(z.vb||0)):0};
+export function seaBuy():boolean{const z=sea();if(!z||!seaBuyLeft())return false;z.vb=(z.vb||0)+1;z.pts+=SEA_BUY.pts;return true}
 export const seaReady=()=>{const z=sea();return !!z&&z.got<SEA.track.length&&z.pts>=SEA.track[z.got]};
 /* claims the next reward; the caller grants Vials and income, the skin is kept here */
 export function seaClaim(){const z=sea();if(!z||!seaReady())return null;const r=SEA.rew[z.got];z.got++;
@@ -636,7 +640,7 @@ export const ECHO_PER=.1;
 /* Energy sets the base. It freezes when you leave the Creature era; later eras multiply it (up to x4) */
 export const echoLater=()=>1+(S.era>=4?S.biome*.1+S.done4*.5:0)+(S.era>=5?TECH.filter(t=>techHas(t.k)).length*.125+S.done5:0)+S.done6+S.done7+S.done8+S.done9+S.done10;
 const echoRaw=()=>S.done3?(5*Math.cbrt((S.era>=4&&S.engAt4?S.engAt4:S.engTotal)/GOALS.g3)*echoLater()*X.panEcho()*symEcho()*X.geneEcho()):0;
-export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.7:S.rule=='harvest'?.8:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*(pr('short')?.75:1)*dmX('echo'));
+export const echoGain=()=>Math.floor(echoRaw()*(S.rule=='bones'?.7:S.rule=='harvest'?.8:1)*(S.chal=='weak'?.5:1)*(relic('deep')?1.15:1)*(pr('short')?.75:1)*dmX('echo')*cmod('echo'));
 export const TREE=[
  {k:'head',n:tr('Head start'),d:tr('Start every run with 4 cells'),c:2},
  {k:'skin',n:tr('Thick skin'),d:tr('Viruses never steal Biomass'),c:2},
@@ -675,21 +679,28 @@ export function autoLineage(){if(!ascOpen()||!S.linAuto||!S.linLast||S.lineage)r
 export function pickLineage(k:string){S.lineage=k;S.linLast=k;S.seenLineage=1}
 
 /* Evolution: time based. Seconds needed grow 30% per card, capped at 5 minutes. */
-export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:S.rule=='bloom'?1.3:1)*(S.chal=='slowevo'?.5:1)*(relic('quick')?1.1:1)*(pr('slow')?.75:1)*dmX('evo')/pace();
+export const evoRate=()=>(has('quick')?1.3:1)*(1+.08*eLv('swift'))*(modHas('mut')?1.25:1)*(S.fshop.fSpeed?1.25:1)*(1+.2*(S.consts.mut||0))*X.serEvo()*symEvo()*XH.evo()*(S.rule=='chem'?.7:S.rule=='bloom'?1.3:1)*(S.chal=='slowevo'?.5:1)*(relic('quick')?1.1:1)*(pr('slow')?.75:1)*dmX('evo')*cmod('evo')/pace();
+/* Vials can finish the Mutate timer: 1 Vial per 5 minutes left, at least 2 */
+export const evoSkipCost=()=>Math.max(2,Math.ceil(((S.evoNeed-S.evo)/evoRate())/300));
 export function nextEvoNeed(){return Math.min(300,Math.round(S.evoNeed*1.3))}
 
 /* mutation cards */
 export const gk=()=>GLOB[eraI()],tk=()=>TAPK[eraI()];
-const incName=()=>['All income','Biomass','Energy','Population','Knowledge','Gold','Data','Starlight','Influence','Entropy'][eraI()];
+/* card effects that last for the rest of the run (S.cm is cleared by every reset that starts a new run) */
+export const cmod=(k:string):number=>(S.cm&&S.cm[k])||1;
+const cmul=(k:string,x:number)=>{S.cm=S.cm||{};S.cm[k]=(S.cm[k]||1)*x};
+const cadd=(k:string,x:number)=>{S.cm=S.cm||{};S.cm[k]=(S.cm[k]||0)+x};
+const labOn=()=>!!S.lab?.on;
+const incName=()=>tr(['All income','Biomass','Energy','Population','Knowledge','Gold','Data','Starlight','Influence','Entropy'][eraI()]);
 function pickOwned(rng){const list=ERAS[eraI()];const o=list.filter(g=>lv(g)>0);return(o.length?o:[list[0]])[Math.floor(rng()*(o.length||1))]}
 export const POOL:any[]=[
  {r:2,e:2,mk:()=>{const k=gk(),n=Math.max(1,S.era-1);return{t:tr('Ancestral memory'),d:incName()+` ${Tr`+${n*10}% (10% per era behind you)`}`,v:1.1+.04*n,f:()=>S[k]*=1+.1*n}}},
- {r:3,e:2,mk:()=>{const k=gk(),pk=GLOB[Math.max(0,eraI()-1)];return{t:tr('Gene bridge'),d:incName()+' x2 and the era before x2',v:1.5,f:()=>{S[k]*=2;S[pk]*=2}}}},
+ {r:3,e:2,mk:()=>{const k=gk(),pk=GLOB[Math.max(0,eraI()-1)];return{t:tr('Gene bridge'),d:Tr`${incName()} x2 and the era before x2`,v:1.5,f:()=>{S[k]*=2;S[pk]*=2}}}},
  {r:0,mk:rng=>{const g=pickOwned(rng);return{t:`${Tr`Stronger ${g.n}`}`,d:`${g.n} +30%`,v:1.1,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.3}}},
  {r:0,mk:()=>{const k=tk();return{t:tr('Sticky membrane'),d:tr('Tap power +50%'),v:1.04,f:()=>S[k]*=1.5}}},
  {r:0,mk:()=>{const k=gk();return{t:tr('Faster metabolism'),d:incName()+' +12%',v:1.12,f:()=>S[k]*=1.12}}},
  {r:1,mk:rng=>{const g=pickOwned(rng);return{t:`${Tr`Twin ${g.n}`}`,d:`${g.n} +60%`,v:1.2,f:()=>S.gm[g.id]=(S.gm[g.id]||1)*1.6}}},
- {r:1,mk:()=>{const k=tk();return{t:['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands','Iron tools','Robot arms','Laser drills','Tractor beams','Thought force'][eraI()],d:tr('Tap power x2'),v:1.07,f:()=>S[k]*=2}}},
+ {r:1,mk:()=>{const k=tk();return{t:tr(['Pseudopods','Pseudopods','Sharp teeth','Strong claws','Clever hands','Iron tools','Robot arms','Laser drills','Tractor beams','Thought force'][eraI()]),d:tr('Tap power x2'),v:1.07,f:()=>S[k]*=2}}},
  {r:1,mk:()=>{const k=gk();return{t:tr('Efficient digestion'),d:incName()+' +30%',v:1.3,f:()=>S[k]*=1.3}}},
  {r:1,mk:()=>({t:tr('Nutrient pump'),d:tr('Amoeba nutrients x2'),v:1.1,f:()=>S.glob*=2}),e:2},
  {r:1,mk:()=>({t:tr('Colony bloom'),d:tr('Biomass x2'),v:1.1,f:()=>S.glob2*=2}),e:3},
@@ -706,27 +717,35 @@ export const POOL:any[]=[
  {r:2,mk:()=>({t:tr('Easy split'),d:tr('Divide costs 40% less'),v:1.25,f:()=>S.divDisc*=.6}),maxE:1},
  {r:2,mk:()=>({t:tr('Immune memory'),d:tr('Viruses can no longer steal Biomass'),v:1.1,f:()=>S.shield=1}),e:2,once:'shield'},
  {r:2,mk:()=>{const k=gk();return{t:tr('Camouflage'),d:incName()+' +45%',v:1.45,f:()=>S[k]*=1.45}}},
- {r:3,mk:()=>{const k=gk();return{t:S.era>=3?'Apex predator':'Super cell',d:incName()+' x1.8',v:1.8,f:()=>S[k]*=1.8}}},
+ {r:3,mk:()=>{const k=gk();return{t:S.era>=3?tr('Apex predator'):tr('Super cell'),d:incName()+' x1.8',v:1.8,f:()=>S[k]*=1.8}}},
  {r:3,mk:()=>({t:tr('Hyper reflex'),d:tr('Auto-taps 10 times a second in this era'),v:1.8,f:()=>S.autoE[eraI()]+=10})},
  {r:4,mk:()=>({t:tr('Triple fission'),d:tr('Divide triples cells instead of doubling'),v:3,f:()=>S.divX=Math.max(S.divX,3)}),once:'divX',maxE:1},
- {r:4,mk:()=>{const k=gk();return{t:['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()],d:incName()+' x2',v:2,f:()=>S[k]*=2}}},
+ {r:4,mk:()=>{const k=gk();return{t:tr(['Apex organism','Hive mind','Warm blood','Alpha pack','First words','Golden age','Mass production','Warp drive','Galactic empire','Omnipresence'][eraI()]),d:incName()+' x2',v:2,f:()=>S[k]*=2}}},
  {r:0,mk:()=>({t:tr('Steady rhythm'),d:tr('Tap combo cap +4%'),v:1.04,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+1)}),cmb:1},
  {r:1,mk:()=>({t:tr('Rapid fire'),d:tr('Tap combo cap +8%, builds faster'),v:1.08,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+2)}),cmb:2},
  {r:2,mk:()=>({t:tr('Flow state'),d:tr('Tap combo cap +12%, lasts longer'),v:1.12,f:()=>S.cmbL=Math.min(CMB_MAX,(S.cmbL||0)+3)}),cmb:3},
- {r:0,mk:()=>({t:tr('Quick learner'),d:tr('Next Mutate bar starts 15% filled (15% faster)'),v:1.05,evo:.15,f:()=>{}})},
- {r:0,mk:()=>({t:tr('Snack time'),d:'5 minutes of income now',v:1.04,f:()=>gainNow(Math.max(1,incNow()*300))})},
+ {r:0,mk:()=>({t:tr('Quick learner'),d:tr('Mutations 8% faster for the rest of this run'),v:1.08,f:()=>cmul('evo',1.08)})},
+ {r:0,mk:()=>({t:tr('Snack time'),d:tr('10 minutes of income now'),v:1.05,f:()=>gainNow(Math.max(1,incNow()*600))})},
+ {r:0,mk:()=>({t:tr('Night growth'),d:tr('Offline time limit +1 hour for this run'),v:1.05,f:()=>cadd('offH',1)})},
+ {r:1,mk:()=>({t:tr('Golden membrane'),d:tr('Golden cell rewards x1.5 for this run'),v:1.1,f:()=>cmul('gold',1.5)})},
+ {r:1,mk:()=>({t:tr('Warm dish'),d:tr('Petri strains drip 25% faster for this run'),v:1.1,f:()=>cmul('drip',1.25)}),ok:labOn},
+ {r:1,mk:()=>({t:tr('Antibodies'),d:tr('Popping a virus pays x3 for this run'),v:1.1,f:()=>cmul('virus',3)}),e:2,maxE:2},
+ {r:1,mk:()=>({t:tr('Pack hunter'),d:tr('Beating a predator pays x3 for this run'),v:1.1,f:()=>cmul('pred',3)}),e:3,maxE:3},
+ {r:2,mk:()=>({t:tr('Rich culture'),d:tr('Culture x1.5 for this run'),v:1.2,f:()=>cmul('cul',1.5)}),ok:labOn},
+ {r:2,mk:()=>({t:tr('Echo resonance'),d:tr('DNA Echoes from your next Extinction +20%'),v:1.2,f:()=>cmul('echo',1.2)}),e:3},
+ {r:3,mk:()=>({t:tr('Time dilation'),d:tr('Mutations 25% faster for the rest of this run'),v:1.5,f:()=>cmul('evo',1.25)})},
  {r:1,mk:()=>({t:tr('Sharp reflex'),d:tr('Crit chance +2% in this era'),v:1.06,f:()=>S.critC[eraI()]++})},
  {r:1,mk:()=>({t:tr('Heavy hits'),d:tr('Crits x4 instead of x3 in this era'),v:1.06,f:()=>S.critX[eraI()]++})},
  {r:1,mk:()=>({t:tr('Sugar rush'),d:tr('Income x2 for 2 minutes'),v:1.1,f:()=>addBoost(2,120000)})},
- {r:2,mk:()=>({t:tr('Hoard'),d:'30 minutes of income now',v:1.2,f:()=>gainNow(Math.max(1,incNow()*1800))})},
- {r:3,mk:()=>({t:tr('Jackpot'),d:'2 hours of income now',v:1.4,f:()=>gainNow(Math.max(1,incNow()*7200))})},
+ {r:2,mk:()=>({t:tr('Hoard'),d:tr('30 minutes of income now'),v:1.2,f:()=>gainNow(Math.max(1,incNow()*1800))})},
+ {r:3,mk:()=>({t:tr('Jackpot'),d:tr('2 hours of income now'),v:1.4,f:()=>gainNow(Math.max(1,incNow()*7200))})},
 ];
 const usedOnce=p=>(p.cmb&&(S.cmbL||0)>=CMB_MAX)||p.once=='divX'?S.divX>=3:p.once=='shield'?(S.shield||has('skin')||lin('hive')):p.once=='fur'?!!S.fur:false;
 export const weights=()=>R.map((r,i)=>i<3?r.w:r.w*(has('lucky')?2:1)*(S.path=='faith'?2:1)*(S.fshop.fLuck?2:1)*1.5**(S.consts.luck||0)*(perks.lucky?2:1)*(i==4&&lin('cryst')?3:1)*(i==4&&S.rule=='chem'?3:1)*X.ambLuck()*X.serLuck());
 function rollR(rng){if(S.sinceEpic>=40)return 3+(rng()<.2?1:0);const w=weights(),tot=w.reduce((a,b)=>a+b,0);let x=rng()*tot;for(let i=0;i<w.length;i++){x-=w[i];if(x<0)return i}return 0}
 export function deal(rng=Math.random){S.deals++;const n=has('card')?4:3;
- const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
- {const seen=new Set<string>();for(let i=0;i<hand.length;i++){let g=0;while(seen.has(hand[i].t)&&g++<12){const h0=hand[i],r=h0.r;const o=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE));if(!o.length)break;const p=o[Math.floor(rng()*o.length)];hand[i]={r:p.r,...p.mk(rng)}}seen.add(hand[i].t)}}
+ const hand=[...Array(n)].map(()=>{let r=rollR(rng);let opts=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE)&&(!p.ok||p.ok()));if(!opts.length)opts=POOL.filter(p=>p.r===3);const p=opts[Math.floor(rng()*opts.length)];return{r:p.r,...p.mk(rng)}});
+ {const seen=new Set<string>();for(let i=0;i<hand.length;i++){let g=0;while(seen.has(hand[i].t)&&g++<12){const h0=hand[i],r=h0.r;const o=POOL.filter(p=>p.r===r&&!usedOnce(p)&&(!p.e||S.era>=p.e)&&(!p.maxE||S.era<=p.maxE)&&(!p.ok||p.ok()));if(!o.length)break;const p=o[Math.floor(rng()*o.length)];hand[i]={r:p.r,...p.mk(rng)}}seen.add(hand[i].t)}}
  if(hand.some(h=>h.r>=3))S.sinceEpic=0;else S.sinceEpic++;return hand}
 export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ach.epics||0)+1;S.muts.push({t:h.t,d:h.d,r:h.r});S.lifeMuts++;XH.onPick(h);S.evoReady=0;S.evo=0;S.evoNeed=nextEvoNeed();if(h.evo)evoAdd(S.evoNeed*h.evo)}
 
@@ -734,13 +753,13 @@ export function pick(h){h.f();if(h.r>=4)S.ach.myth++;if(h.r>=3)S.ach.epics=(S.ac
 export const goldF=()=>Math.min(6,(S.rule=='gold'?3:S.rule=='ice'?.5:1)*S.goldF*(has('golden')?2:1)*(lin('fung')?2:1)*symGold()*XH.gold());
 export function goldReward(rng=Math.random){S.ach.gold++;const r=rng();
  if(r<.45){addBoost(3,30000);return{kind:'boost'}}
- if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold()*(1+.5*eLv('gild'))*(pairOn('tide')?1.25:1);gainNow(v);return{kind:'gain',v}}
+ if(r<.85){const v=Math.max(incNow()*60,tapNow()*40)*X.geneGold()*(1+.5*eLv('gild'))*(pairOn('tide')?1.25:1)*cmod('gold');gainNow(v);return{kind:'gain',v}}
  S.evo=S.evoNeed;S.evoReady=1;return{kind:'mut'}}
 export const virusLoss=()=>(S.rule=='hungry'||S.rule=='bloom'?.3:.15)*Math.max(0,1-S.jobs.d/3)*(S.shield||has('skin')||lin('hive')?0:1);
-export function virusKill(){S.viruses++;S.ach.viruses=(S.ach.viruses||0)+1;const r=bps()*45+tapVs[1]()*20;gainE(1,r);return r}
+export function virusKill(){S.viruses++;S.ach.viruses=(S.ach.viruses||0)+1;const r=(bps()*45+tapVs[1]()*20)*cmod('virus');gainE(1,r);return r}
 export function virusEscape(){const loss=S.bio*virusLoss();S.bio-=loss;return loss}
 export const predHits=()=>has('instinct')?8:15;
-export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps()*60+tapVs[2]()*20)*(lin('pred')?3:1)*(S.rule=='hungry'?3:1);gainE(2,r);evoAdd(S.evoNeed*.15);return r}
+export function predKill(){S.preds++;S.ach.preds=(S.ach.preds||0)+1;const r=(eps()*60+tapVs[2]()*20)*(lin('pred')?3:1)*(S.rule=='hungry'?3:1)*cmod('pred');gainE(2,r);evoAdd(S.evoNeed*.15);return r}
 
 /* time */
 /* parts bought by auto-buy since the UI last looked (for the "+N" on the toggle) */
@@ -771,7 +790,7 @@ export const HIST={every:300,keep:288,runs:20};
 export function histTick(dt:number){const h=S.hist;h.t+=dt;if(h.t<HIST.every)return;h.t=0;h.inc.push([clock.now(),S.era,incNow()]);if(h.inc.length>HIST.keep)h.inc.splice(0,h.inc.length-HIST.keep)}
 export function histRun(kind:string,gain:number){codexLog();seaGain(SEA.pts[kind]||0);const h=S.hist;h.runs.unshift({d:clock.now(),k:kind,t:runTime(),era:S.era,g:gain});if(h.runs.length>HIST.runs)h.runs.length=HIST.runs}
 /* offline: how many hours are paid at most, and at what share of normal income */
-export const offCapH=()=>Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH());
+export const offCapH=()=>Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH()+((S.cm&&S.cm.offH)||0));
 export const offRate=()=>perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep());
 export function offline(sec){const rate=offRate()*(S.rule=='cold'?3:S.rule=='ice'?2.5:S.rule=='flare'?.5:1)*(pr('night')?.5:1),s=Math.min(sec,offCapH()*3600);
   inOff=true;let v:number[];try{v=INC.map(f=>f()*s*rate)}finally{inOff=false}

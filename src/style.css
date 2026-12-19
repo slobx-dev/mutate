@@ -922,3 +922,11 @@ button.spec{font:inherit;color:inherit;cursor:pointer}
 /* Era steps header: the reward note wraps under the title instead of being cut off */
 .steps .sh{flex-wrap:wrap;row-gap:0}
 .steps .sh span{white-space:normal;overflow:visible}
+
+/* Vial shortcuts: finish the Mutate timer, Lab output */
+.evrow{display:flex;align-items:center;gap:8px;min-width:0}.evrow .evolab{min-width:0}
+.vskip{flex:none;margin-top:4px;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:99px;background:#0b4a50;border:1px solid #3ff2ff66;color:#9ef0ff;font:800 12px/1 Nunito,sans-serif}
+.vskip svg.i{width:14px;height:14px}
+.rhead .vlab{flex:none;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 10px}
+.rhead .vlab svg.i{width:16px;height:16px}
+.vsw{display:inline-flex;align-items:center;gap:3px;padding:0 8px}.vsw svg.i{width:14px;height:14px}

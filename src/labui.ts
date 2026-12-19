@@ -87,7 +87,7 @@ const SYMI:any={gut:'<path d="M-12 4 q4 -12 8 0 t8 0 t8 0" stroke="#ffb86b" stro
 const symIco=k=>`<svg width="34" height="34" viewBox="-17 -17 34 34">${SYMI[k]}</svg>`;
 function renderRoom(){const r=ROOMS.find(x=>x.k==open);if(!r)return;
  const key=open+(open=='micro'?L.SYM.map(s=>L.recruited(s.k)).join():'');
- if(key!==rKey){rKey=key;$('room').innerHTML=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2></div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;gKey=''}
+ if(key!==rKey){rKey=key;$('room').innerHTML=`<div class="rhead"><button class="back" data-l="back" aria-label="Back to the Lab">${H.ic('x')}</button><span class="ric">${rIco(r,30)}</span><h2>${r.n}</h2>${H.vLabBtn?.()||''}</div><div class="dchips">${chips()}</div><div class="rbody r_${open}">${open=='petri'?petriHTML():open=='micro'?microHTML():L2.html(open)}</div>`;gKey=''}
  updRoom()}
 let gKey='';
 function chipUpd(l){L2.chipUpd2();document.querySelectorAll('[data-v="cul"]').forEach(e=>e.textContent=fmt(l.cul));document.querySelectorAll('[data-v="dna"]').forEach(e=>e.textContent=fmt(l.dna))}
@@ -133,6 +133,7 @@ export function init(h){H=h;L2.init(h);
  for(const id of ['drawer','room']){const d=document.createElement('div');d.id=id;document.body.appendChild(d)}
  $('drawer').addEventListener('click',e=>{const t:any=e.target;if(t.id=='drawer'||t.closest('[data-l="close"]')){closeDrawer();return}const r=t.closest('[data-room]');if(r&&!r.disabled)openRoom(r.dataset.room)});
  $('room').addEventListener('click',e=>{const t:any=e.target;if(t.closest('[data-l="back"]')){closeRoom();return}
+  if(t.closest('[data-l="vlab"]')){H.vLab?.(()=>{rKey='';renderRoom()});return}
   if(open!='petri'&&open!='micro'&&L2.click(t,()=>{rKey='';renderRoom()}))return;
   if(t.closest('[data-l="codex"]')){H.msg(codexHTML());return}
   if(t.closest('[data-l="stir"]')){doStir(-1);return}

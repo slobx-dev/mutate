@@ -62,7 +62,9 @@ export const SKINS:any={
  harvest:{n:tr('Harvest'),f:'sepia(.8) saturate(2.5) hue-rotate(-35deg) brightness(.95)',req:tr('Harvest event reward'),ok:()=>!!((S_().x||{}).seaSkins||{}).harvest},
  aurora:{n:tr('Aurora'),f:'hue-rotate(70deg) saturate(2) brightness(1.2)',vial:1},
  coral:{n:tr('Coral'),f:'hue-rotate(-30deg) saturate(2.2) brightness(1.15)',vial:1},
- obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1}};
+ obsidian:{n:tr('Obsidian'),f:'grayscale(.6) brightness(.75) contrast(1.6) hue-rotate(240deg)',vial:1},
+ twilight:{n:tr('Twilight'),f:'hue-rotate(200deg) saturate(1.8) brightness(.95) contrast(1.15)',vial:1},
+ opal:{n:tr('Opal'),f:'saturate(.55) brightness(1.35) hue-rotate(-15deg) contrast(1.05)',vial:1}};
 
 const KEY='mutate_store';
 export let st:any={owned:{},warps:0,vials:0,vu:{},vAd:{d:'',n:0},vAch:-1,adDay:'',adCount:0,adUntil:0,skin:'',prices:{},dDay:'',dStreak:0,toks:[],pend:{},fin:[]};
@@ -213,7 +215,7 @@ export async function resetPurchases():Promise<string>{let n=0,bad=0;
    Free Vials are about 20 to 30% of the smallest pack per week for an active player. ---------- */
 export const VIAL={ad:1,adDay:2,chest:1,ext:1,mass:3,bang:10,unlock:30,collapse:40,achEvery:10};
 /* what Vials buy: convenience and looks only */
-export const VSHOP={reroll:3,offx2:5,boost1h:10,warp:40,automerge:250,skin:120};
+export const VSHOP={reroll:3,offx2:5,boost1h:10,warp:40,automerge:250,skin:120,lab:8,mission:3,seaPts:10,rival:5};
 export const vials=()=>st.vials||0;
 export function addVials(n:number){if(!(n>0))return 0;st.vials=(st.vials||0)+n;saveSt();return n}
 export function spendVials(n:number){if((st.vials||0)<n)return false;st.vials-=n;saveSt();return true}
