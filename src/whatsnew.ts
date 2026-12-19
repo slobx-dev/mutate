@@ -4,6 +4,7 @@ import {t as tr} from './i18n';
 // The popup shows once on the first start after an update (nothing for a brand new player), with the newest entries the player has not seen.
 export type News={v:string,items:[string,string][]};
 export const NEWS:News[]=[
+ {v:'0.58.0',items:[['star',tr("Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials")]]},
  {v:'0.57.0',items:[['star',tr("Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age")]]},
  {v:'0.56.0',items:[['globe',tr("Each week you join a colony of players: play to fill a shared bar together for Vials, income and the Hive skin, in the Event screen")],
   ['clock',tr("Seasonal events follow the server clock, so a wrong date on the phone no longer moves them")]]},

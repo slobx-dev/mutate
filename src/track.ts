@@ -5,6 +5,7 @@ import * as C from './core';
 import * as ST from './stats';
 import * as M from './monet';
 import * as CO from './coop';
+import * as FD from './founder';
 const NATIVE=Capacitor.isNativePlatform();
 
 /* ---------- the last thing the player did (for "where do people stop") ---------- */
@@ -59,7 +60,7 @@ if(typeof window!='undefined')window.addEventListener('unhandledrejection',(e:an
 /* ---------- Remote Config: tune pacing from Firebase without a new build (and A/B test it) ----------
    Keys hold JSON that is merged over the built-in numbers. A value applies from the next start,
    so one session never changes speed halfway. Empty or broken values are ignored. */
-export const RC_KEYS:Record<string,any>={pace:C.PACE,late:C.LATE,dm:C.DM,beyond:C.BEYOND,vial:M.VIAL,vshop:M.VSHOP,season:C.SEACFG,coop:CO.COOP};
+export const RC_KEYS:Record<string,any>={pace:C.PACE,late:C.LATE,dm:C.DM,beyond:C.BEYOND,vial:M.VIAL,vshop:M.VSHOP,season:C.SEACFG,coop:CO.COOP,founder:FD.FOUNDER};
 export function applyRC(vals:Record<string,string>){let n=0;for(const k in RC_KEYS){const v=vals[k];if(!v)continue;try{const o=JSON.parse(v);if(o&&typeof o=='object'){for(const f in o)if(f in RC_KEYS[k]&&typeof o[f]==typeof RC_KEYS[k][f]){RC_KEYS[k][f]=o[f];n++}}}catch(e){}}C.applySeaCfg();return n}
 export async function remoteConfig(){if(!NATIVE)return;try{const {FirebaseRemoteConfig:R}=await import('@capacitor-firebase/remote-config');
  await R.activate().catch(()=>{});const vals:Record<string,string>={};for(const k in RC_KEYS){try{vals[k]=(await R.getString({key:k})).value}catch(e){}}

@@ -2401,4 +2401,10 @@ export const KO:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"바이알 150개, 4시간 수입, 빛나는 시즌 스킨",
  "See it":"보기",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"시즌 패스: 시즌 이벤트마다 두 번째 보상 라인. 바이알 150개, 4시간 수입, 빛나는 시즌 스킨. 이번 빙하기부터 시작해요",
+ "Founder":"파운더",
+ "Played in the closed test":"비공개 테스트 참여",
+ "You're a Founder":"당신은 파운더예요",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"Mutate를 테스트해 주셔서 고마워요! 당신은 파운더예요. 파운더 스킨, 배지, 바이알 50개는 출시 후에도 그대로 남아요.",
+ "Wear the Founder skin":"파운더 스킨 착용",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"테스터용 파운더 보상: 테스트 기간에 서로 다른 3일 동안 플레이하면 파운더 스킨, 랭킹의 잎 배지, 바이알 50개",
 };

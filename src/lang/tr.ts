@@ -2401,4 +2401,10 @@ export const TR:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"150 şişe, 4 saatlik gelir ve parlayan bir sezon görünümü",
  "See it":"Gör",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"Sezon kartı: her sezon etkinliği için ikinci bir ödül yolu, 150 şişe, 4 saatlik gelir ve parlayan bir sezon görünümüyle. Bu Buz Çağı ile başlıyor",
+ "Founder":"Kurucu",
+ "Played in the closed test":"Kapalı testte oynadı",
+ "You're a Founder":"Artık bir Kurucusun",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"Mutate’i test ettiğin için teşekkürler! Artık bir Kurucusun. Kurucu görünümü, rozet ve 50 şişe çıkıştan sonra da seninle kalır.",
+ "Wear the Founder skin":"Kurucu görünümünü giy",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"Test edenlere Kurucu ödülü: test sırasında 3 farklı gün oyna, Kurucu görünümünü, sıralamalarda yaprak rozetini ve 50 şişeyi al",
 };

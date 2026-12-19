@@ -2401,4 +2401,10 @@ export const PT:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"150 frascos, 4 horas de renda e uma skin de temporada brilhante",
  "See it":"Ver",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"Passe da temporada: uma segunda trilha de recompensas para cada evento de temporada, com 150 frascos, 4 horas de renda e uma skin brilhante. Começa nesta Era do gelo",
+ "Founder":"Fundador",
+ "Played in the closed test":"Jogou no teste fechado",
+ "You're a Founder":"Você é Fundador",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"Obrigado por testar Mutate! Você é Fundador. Sua skin de Fundador, o selo e 50 frascos ficam com você depois do lançamento.",
+ "Wear the Founder skin":"Usar a skin de Fundador",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"Recompensa de Fundador para testadores: jogue em 3 dias diferentes durante o teste e ganhe a skin de Fundador, um selo de folha nos rankings e 50 frascos",
 };

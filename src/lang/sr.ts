@@ -2401,4 +2401,10 @@ export const SR:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"150 bočica, 4 sata prihoda i sjajni sezonski skin",
  "See it":"Pogledaj",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"Sezonska propusnica: druga staza nagrada za svaki sezonski događaj, sa 150 bočica, 4 sata prihoda i sjajnim sezonskim skinom. Počinje sa ovim Ledenim dobom",
+ "Founder":"Osnivač",
+ "Played in the closed test":"Igrao u zatvorenom testu",
+ "You're a Founder":"Ti si Osnivač",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"Hvala što testiraš Mutate! Ti si Osnivač. Skin Osnivač, značka i 50 bočica ostaju ti i posle izlaska igre.",
+ "Wear the Founder skin":"Obuci skin Osnivač",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"Nagrada Osnivač za testere: igraj 3 različita dana tokom testa i dobijaš skin Osnivač, značku lista u rang-listama i 50 bočica",
 };

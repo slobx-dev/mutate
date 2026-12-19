@@ -2401,4 +2401,10 @@ export const ZH:Record<string,string>={
  "150 Vials, 4 hours of income and a glowing season skin":"150 瓶藥瓶、4 小時收入和發光的季節外觀",
  "See it":"查看",
  "Season pass: a second reward track for each seasonal event, with 150 Vials, 4 hours of income and a glowing season skin. It starts with this Ice age":"季節通行證：每個季節活動多一條獎勵路線，有 150 瓶藥瓶、4 小時收入和發光的季節外觀。從這次冰河時期開始",
+ "Founder":"創始玩家",
+ "Played in the closed test":"曾參加封閉測試",
+ "You're a Founder":"你是創始玩家",
+ "Thanks for testing Mutate! You're a Founder. Your Founder skin, badge and 50 Vials stay with you after release.":"感謝你測試 Mutate！你是創始玩家。創始玩家外觀、徽章和 50 瓶藥瓶在正式上線後仍會保留。",
+ "Wear the Founder skin":"換上創始玩家外觀",
+ "Founder reward for testers: play on 3 different days during the test for the Founder skin, a leaf badge in the rankings and 50 Vials":"測試者的創始玩家獎勵：在測試期間玩滿 3 個不同的日子，即可獲得創始玩家外觀、排行榜上的葉子徽章和 50 瓶藥瓶",
 };
