@@ -2351,4 +2351,5 @@ export const IT:Record<string,string>={
  "More ways to spend Vials: finish the Mutate timer, 2 hours of Lab output, swap a mission, event points, call a rival and two new skins":"Più modi per spendere fiale: finisci il timer della mutazione, 2 ore di laboratorio, cambia una missione, punti evento, chiama un rivale e due nuove skin",
  "Mutation cards: 8 new cards, and Quick learner now speeds up every mutation of the run":"Carte mutazione: 8 carte nuove, e Apprendimento rapido ora accelera tutte le mutazioni della partita",
  "Currency icons on green buttons, like DNA and Culture, are now dark and easy to see":"Le icone delle valute sui pulsanti verdi, come DNA e coltura, ora sono scure e ben visibili",
+ "Lighter on the battery: the game draws less while you are not touching the screen, and the Lab stops drawing when it is closed":"Consuma meno batteria: il gioco disegna meno quando non tocchi lo schermo, e il laboratorio smette di disegnare quando è chiuso",
 };

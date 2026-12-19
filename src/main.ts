@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.51.0';
+export const VER='0.52.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -308,10 +308,10 @@ $('motes').innerHTML=motes.map((m,i)=>`<circle id="mo${i}" r="${m.r}" fill="#9fe
 const HEX=[0,1,2,3,4,5].map(i=>[Math.cos(i*1.047),Math.sin(i*1.047)]);
 const linCol=()=>C.LINEAGES.find(l=>l.k==S().lineage)?.col;
 /* scenery: a still sky and three drifting layers per era, and the organism growing inside its era */
-let bgEra=0,gS=-1,gNow=0;const still=()=>PR.saver()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+let bgEra=0,gS=-1,gNow=0;const RMQ=matchMedia('(prefers-reduced-motion: reduce)');const still=()=>PR.saver()||RMQ.matches;
 function scenery(s,t){if(s.era!=bgEra){bgEra=s.era;const L=SC.layers(s.era);$('bgs').innerHTML=L[0];$('bg0').innerHTML=L[1];$('bg1').innerHTML=L[2];$('bg2').innerHTML=L[3];gS=-1}
  for(let k=0;k<3;k++)$('bg'+k).setAttribute('transform',`translate(${still()?0:SC.driftX(t,k).toFixed(1)} 0)`);
- gNow=SC.growth(s);gS=gS<0?gNow:gS+(gNow-gS)*.04;$('org').setAttribute('transform',`scale(${SC.growScale(gS).toFixed(3)})`)}
+ gNow=SC.growth(s);gS=gS<0?gNow:gS+(gNow-gS)*Math.min(1,.04*fk);$('org').setAttribute('transform',`scale(${SC.growScale(gS).toFixed(3)})`)}
 /* extra parts that appear as the organism grows: a third of the way and two thirds of the way through the era */
 function growArt(s,t){const g=gNow;if(s.era>=6)return '';let o='';
  if(s.era==1){if(g>=.33)o+=[0,1,2].map(k=>{const a=k*2.1+t*.3;return `<ellipse cx="${(Math.cos(a)*22).toFixed(1)}" cy="${(Math.sin(a)*16).toFixed(1)}" rx="7" ry="3.5" fill="#ffb86b" opacity=".8" transform="rotate(${(a*57).toFixed(0)} ${(Math.cos(a)*22).toFixed(1)} ${(Math.sin(a)*16).toFixed(1)})"/>`}).join('');
@@ -326,11 +326,17 @@ function growArt(s,t){const g=gNow;if(s.era>=6)return '';let o='';
 const cnt={i:-1,v:0,t:0,s:'',to(i:number,v:number){if(i!=this.i||!(v>0)||!(this.v>0)||still()){this.i=i;this.v=v}this.t=v;this.show()},
  step(){if(this.v===this.t)return;const a=this.v,b=this.t;if(b>0&&a>0&&Math.abs(Math.log10(b/a))>.05)this.v=a*(b/a)**.25;else this.v=a+(b-a)*.25;if(Math.abs(this.v-b)<=Math.abs(b)*1e-4)this.v=b;this.show()},
  show(){const x=fmt(this.v);if(x!==this.s){this.s=x;$('nut').textContent=x}}};
-let lastF=0;
-function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFrame(frame);return}lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.assign({},s0,{era:vi+1}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85;
+let lastF=0,fk=1,lastIn=0;
+addEventListener('pointerdown',()=>{lastIn=performance.now()},{capture:true,passive:true});
+/* idle frames: the organism moves slowly, so 30 frames a second look the same and cost half; touching the screen
+   or a pulse brings back 60 for a moment. Battery saver keeps its 20 */
+const frameGap=(ts:number)=>PR.saver()?50:(ts-lastIn<1500||pulse>.04)?0:32;
+/* writes HTML only when it changed (setH caches what it wrote on the element) */
+const setHid=(id:string,h:string)=>setH($(id),h);
+function frame(ts){if(covered()||ts-lastF<frameGap(ts)){requestAnimationFrame(frame);return}fk=lastF?Math.min(4,(ts-lastF)/16.7):1;lastF=ts;const s0=S(),vi=C.viewI(),s=vi==s0.era-1?s0:Object.create(s0,{era:{value:vi+1}}),t=ts/1000;const base=46+Math.min(22,Math.log2(s.cells)*2.2);let r=base*(1+pulse*.12);pulse*=.85**fk;
  scenery(s,t);cnt.step();
  const body=$('body'),halo=$('halo'),e3=s.era==3||s.era==4,e5=s.era==5,late=s.era>=6,lc=linCol();
- $('clus').innerHTML='';$('crit').innerHTML='';$('face').innerHTML='';
+ let clusH='',critH='',faceH='';
  if(e3){const sw=Math.sin(t*2.2),L=lv(G3[2]),E=lv(G3[3]),M=lv(G3[0]),Nv=lv(G3[4]);const R0=48*(1+pulse*.08)+Math.min(14,Math.log2(1+lv(G3[1]))*2);
   const e4=s.era==4;body.setAttribute('d',blobPath(R0*(e4?.8:1),t,0,16,1.45,.82));body.setAttribute('fill',e4?'url(#cg4)':'url(#cg3)');body.setAttribute('stroke',e4?'#e2ffd0':'#ffe0bf');
   halo.setAttribute('d',blobPath(R0*(e4?1.6+s.biome*.15:1.3),t,1,12,1.45,.9));halo.setAttribute('fill',lc||(e4?'#8fd16a':'#ffb86b'));
@@ -342,28 +348,29 @@ function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFram
    return `<path d="M${(-R0*1.05).toFixed(1)} ${(-R0*.05).toFixed(1)} q${(-R0*.75).toFixed(1)} ${(-R0*.1+sw*6).toFixed(1)} ${(-R0*.5).toFixed(1)} ${(-R0*.85).toFixed(1)}" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>`+
     leg(-R0*.7,st)+leg(-R0*.3,-st)+leg(R0*.25,-st)+leg(R0*.62,st)+
     `<path d="M${(R0*.35).toFixed(1)} ${(-R0*.5).toFixed(1)} l6 -20 l12 16Z M${(R0*.62).toFixed(1)} ${(-R0*.45).toFixed(1)} l8 -18 l10 17Z" fill="#8fd16a" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`};
-  $('crit').innerHTML=e4?land():tail+fins;
+  critH=e4?land():tail+fins;
   const ex=R0*.85,ey=-R0*.25,es=E?7+Math.min(5,E/20):3;
-  $('face').innerHTML=nerves+`<circle cx="${ex}" cy="${ey}" r="${es+3}" fill="#fff"/><circle cx="${ex+2}" cy="${ey}" r="${es}" fill="#1b1b2b"/><circle cx="${ex+4}" cy="${ey-3}" r="${es/3}" fill="#fff"/>`+
+  faceH=nerves+`<circle cx="${ex}" cy="${ey}" r="${es+3}" fill="#fff"/><circle cx="${ex+2}" cy="${ey}" r="${es}" fill="#1b1b2b"/><circle cx="${ex+4}" cy="${ey-3}" r="${es/3}" fill="#fff"/>`+
    (M?`<path d="M${R0*1.2} ${R0*.12} q-14 ${8+Math.abs(sw)*6} -26 0" stroke="#7a2a10" stroke-width="3" fill="none" stroke-linecap="round"/>`:'');
   $('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
  else if(late){const L=lateArt(s,t);body.setAttribute('d',L.body);body.setAttribute('fill',L.fill);body.setAttribute('stroke',L.stroke);
-  halo.setAttribute('d',blobPath(L.halo,t,1,12,1.2,1));halo.setAttribute('fill',lc||L.hc);$('clus').innerHTML=L.back;$('crit').innerHTML=L.front;$('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
+  halo.setAttribute('d',blobPath(L.halo,t,1,12,1.2,1));halo.setAttribute('fill',lc||L.hc);clusH=L.back;critH=L.front;$('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
  else if(e5){const f=1+pulse*.1,fl=(k,a)=>{let d='';for(let i=0;i<=12;i++){const y=-i/12,w=(1-i/12)*(1+.2*Math.sin(t*9+i+k))*26*a;d+=(i?'L':'M')+(w*(Math.sin(i*.7+t*6+k)*.25+1)).toFixed(1)+' '+(y*80*a*f).toFixed(1)}for(let i=12;i>=0;i--){const y=-i/12,w=(1-i/12)*(1+.2*Math.sin(t*8+i*1.3+k))*26*a;d+='L'+(-w).toFixed(1)+' '+(y*80*a*f).toFixed(1)}return d+'Z'};
   body.setAttribute('d',fl(0,1));body.setAttribute('fill','url(#cg5)');body.setAttribute('stroke','#fff1c2');
   halo.setAttribute('d',blobPath(70+Math.sin(t*7)*4,t,1,12,1.3,.8));halo.setAttribute('fill',lc||'#ff9b5a');
-  $('clus').innerHTML=`<g transform="translate(0 14)"><rect x="-34" y="-4" width="68" height="9" rx="4" fill="#7a4a2a" transform="rotate(12)"/><rect x="-34" y="-4" width="68" height="9" rx="4" fill="#8a5a32" transform="rotate(-12)"/></g>`;
-  $('crit').innerHTML=`<path d="${fl(2,.55)}" fill="#fff3b0" opacity=".9"/>`;
+  clusH=`<g transform="translate(0 14)"><rect x="-34" y="-4" width="68" height="9" rx="4" fill="#7a4a2a" transform="rotate(12)"/><rect x="-34" y="-4" width="68" height="9" rx="4" fill="#8a5a32" transform="rotate(-12)"/></g>`;
+  critH=`<path d="${fl(2,.55)}" fill="#fff3b0" opacity=".9"/>`;
   $('nuc').setAttribute('r',0);$('nuc2').setAttribute('r',0)}
  else{body.setAttribute('fill','url(#cg)');body.setAttribute('stroke','#c9ffe9');
-  if(s.era==2){r*=.62;$('clus').innerHTML=HEX.map((h,i)=>`<path transform="translate(${(h[0]*r*1.55).toFixed(1)} ${(h[1]*r*1.45).toFixed(1)})" d="${blobPath(r*.92,t,i+2,12)}" fill="url(#cg2)" stroke="#ffd0ea" stroke-width="1.5"/>`).join('');halo.setAttribute('d',blobPath(r*2.9,t,1));halo.setAttribute('fill',lc||'#ff9bd2')}
+  if(s.era==2){r*=.62;clusH=HEX.map((h,i)=>`<path transform="translate(${(h[0]*r*1.55).toFixed(1)} ${(h[1]*r*1.45).toFixed(1)})" d="${blobPath(r*.92,t,i+2,12)}" fill="url(#cg2)" stroke="#ffd0ea" stroke-width="1.5"/>`).join('');halo.setAttribute('d',blobPath(r*2.9,t,1));halo.setAttribute('fill',lc||'#ff9bd2')}
   else{halo.setAttribute('d',blobPath(r*1.15,t,1));halo.setAttribute('fill',lc||'#7cf2c4')}
   body.setAttribute('d',blobPath(r,t,0));
   const k=s.era==2?.5:1,nx=Math.sin(t*.8)*6*k,ny=Math.cos(t*.6)*5*k;$('nuc').setAttribute('cx',nx);$('nuc').setAttribute('cy',ny);$('nuc2').setAttribute('cx',nx+3);$('nuc2').setAttribute('cy',ny-2);$('nuc').setAttribute('r',s.era==2?10:16);$('nuc2').setAttribute('r',6)}
  const nk=late?(s.era==9?0:0):e5?Math.min(6+Object.keys(s.tech).length*2+Math.floor(Math.log10(1+s.kno)),30):s.era==4?Math.min(8+s.biome*6+Math.floor(Math.log10(1+s.pop)),48):e3?Math.min(Math.floor(Math.log2(1+s.preds)*4)+6,24):Math.min(s.cells-1,48);while(kids.length<nk){const a=Math.random()*6.28;kids.push({a,d:base+30+Math.random()*90,s:(Math.random()-.5)*.25,sz:e5?5:s.era==4?5+Math.random()*4:e3?3+Math.random()*4:8+Math.random()*8,ph:Math.random()*9})}
- kids.length=nk;$('kids').innerHTML=kids.map(k=>{k.a+=k.s*.016;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join('');
- $('grow').innerHTML=growArt(s,t);
- motes.forEach((m,i)=>{m.y-=m.v;if(m.y<-150){m.y=150;m.x=Math.random()*400-200}const e=$('mo'+i);e.setAttribute('cx',m.x+Math.sin(t+i)*3);e.setAttribute('cy',m.y)});
+ kids.length=nk;setHid('kids',kids.map(k=>{k.a+=k.s*.016*fk;const x=Math.cos(k.a)*k.d*1.3,y=Math.sin(k.a)*k.d*.62;return`<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" d="${blobPath(k.sz,t,k.ph,8)}" fill="${e5?'#e8e0c8':s.era==4?'#b6e88f':e3?'#9be37c':'url(#kg)'}" opacity=".85"/>`}).join(''));
+ setHid('grow',growArt(s,t));
+ motes.forEach((m,i)=>{m.y-=m.v*fk;if(m.y<-150){m.y=150;m.x=Math.random()*400-200}const e=$('mo'+i);e.setAttribute('cx',m.x+Math.sin(t+i)*3);e.setAttribute('cy',m.y)});
+ setHid('clus',clusH);setHid('crit',critH);setHid('face',faceH);
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 /* art for eras 6 to 10 */
@@ -395,8 +402,14 @@ const syncAuto=()=>{LA.auto.all=M.vUnlocked('automerge')};
 function burst(txt){pulse=2.5;const b=stage.getBoundingClientRect();popAt(b.width/2,b.height/2-20,txt,'#ff9b7d')}
 function rnd(a,b){return a+Math.random()*(b-a)}
 /* a full-screen popup, the Lab or a drawer hides the game: skip redrawing it underneath (less flicker and lag) */
-const covered=()=>{const c=!!document.querySelector('.modal.on,#room.on,#drawer.on');if(c!==document.body.classList.contains('cov'))document.body.classList.toggle('cov',c);return c};
-const modalOn=()=>!!document.querySelector('.modal.on,#room.on,#drawer.on,#tour.on');
+/* both run many times a second (every frame and in most timers), so they read a live list and three cached elements
+   instead of running a selector query each time */
+const MODALS=document.getElementsByClassName('modal'),onEl:Record<string,HTMLElement|null>={};
+const isOn=(id:string)=>{let e=onEl[id];if(!e||!e.isConnected)e=onEl[id]=document.getElementById(id);return !!e&&e.classList.contains('on')};
+const anyModal=()=>{for(let i=0;i<MODALS.length;i++)if(MODALS[i].classList.contains('on'))return true;return false};
+let covWas=false;
+const covered=()=>{const c=anyModal()||isOn('room')||isOn('drawer');if(c!==covWas){covWas=c;document.body.classList.toggle('cov',c)}return c};
+const modalOn=()=>anyModal()||isOn('room')||isOn('drawer')||isOn('tour');
 /* keep tap targets clear of the goal bar at the bottom of the stage and the chips along the top */
 const place=(el,w,h)=>{const b=stage.getBoundingClientRect();el.style.left=rnd(20,b.width-w-20)+'px';el.style.top=rnd(Math.min(44,b.height/4),Math.max(Math.min(44,b.height/4)+1,b.height-h-52))+'px';el.style.display='block'};
 /* a golden cell, virus, predator or capsule vanishes on touch-down. The phone then sends a "click" to whatever is under the finger now
