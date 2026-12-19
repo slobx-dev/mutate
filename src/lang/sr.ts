@@ -2264,4 +2264,7 @@ export const SR:Record<string,string>={
  "Four seasons":"Četiri godišnja doba",
  "Finish 4 seasonal event tracks":"Završi 4 staze sezonskih događaja",
  "Seasonal events: the Ice age event runs until January 10. Earn Snowflakes for Vials, income and the Glacier skin, and try the Ice age rule":"Sezonski događaji: događaj Ledeno doba traje do 10. januara. Osvajaj Pahuljice za Bočice, prihod i izgled Glečer, i probaj pravilo Ledeno doba",
+ "The game now speaks German, Spanish and Portuguese too. It follows your phone language, and you can switch in Settings":"Igra sada govori i nemački, španski i portugalski. Prati jezik telefona, a možeš da promeniš u Podešavanjima",
+ "Era tabs stay in view when you tap them, and the Species era creature now walks on land":"Kartice doba ostaju vidljive kada ih dodirneš, a stvorenje u dobu Vrste sada hoda po kopnu",
+ "A Mass extinction now would give 0 Fossils, so it would not count. Earn more Energy in this run first.":"Masovno izumiranje bi sada dalo 0 Fosila, pa se ne bi računalo. Prvo zaradi više Energije u ovoj partiji.",
 };

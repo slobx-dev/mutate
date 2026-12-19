@@ -2,13 +2,17 @@
 // The English text is the key; a language file maps it to its translation, with {0}, {1}, ... standing for the values in order,
 // so a translation can move them around. A text missing from a language file stays in English.
 import {SR} from './lang/sr';
-export type Lang='en'|'sr';
-export const LANGS:{k:Lang,n:string}[]=[{k:'en',n:'English'},{k:'sr',n:'Srpski'}];
-const DICT:Record<string,Record<string,string>>={sr:SR};
+import {DE} from './lang/de';
+import {ES} from './lang/es';
+import {PT} from './lang/pt';
+export type Lang='en'|'sr'|'de'|'es'|'pt';
+export const LANGS:{k:Lang,n:string}[]=[{k:'en',n:'English'},{k:'de',n:'Deutsch'},{k:'es',n:'Español'},{k:'pt',n:'Português'},{k:'sr',n:'Srpski'}];
+const DICT:Record<string,Record<string,string>>={sr:SR,de:DE,es:ES,pt:PT};
 const KEY='mutate_lang';
-/* the phone's language picks the first one: Serbian for sr, hr, bs and me (the languages read the same in Latin letters) */
+/* the phone's language picks the first one: Serbian for sr, hr, bs and me (the languages read the same in Latin letters),
+   German for de, Spanish for es, Portuguese (written for Brazil) for pt, English otherwise */
 function guess():Lang{try{const s=localStorage.getItem(KEY);if(s&&LANGS.some(l=>l.k==s))return s as Lang}catch(e){}
- const n=(typeof navigator!='undefined'&&navigator.language||'en').toLowerCase();return /^(sr|hr|bs|me|cnr)\b/.test(n)?'sr':'en'}
+ const n=(typeof navigator!='undefined'&&navigator.language||'en').toLowerCase();return /^(sr|hr|bs|me|cnr)\b/.test(n)?'sr':/^de\b/.test(n)?'de':/^es\b/.test(n)?'es':/^pt\b/.test(n)?'pt':'en'}
 export let lang:Lang=guess();
 export function setLang(l:Lang){lang=l;try{localStorage.setItem(KEY,l)}catch(e){}cache=new WeakMap()}
 let cache=new WeakMap<TemplateStringsArray,string|null>();

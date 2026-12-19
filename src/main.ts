@@ -31,7 +31,7 @@ import * as WN from './whatsnew';
 const {G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,ERAS,ALL,R,EP,CUR,ERA_NAME,ERA_COL,UNIT,fmt,lv,nextMile,mileX,has}=C;
 
 const KEY='mutate_save_v1';
-export const VER='0.48.0';
+export const VER='0.49.0';
 /* crash log: the last few script errors, sent along with "Send feedback" */
 const ERRK='mutate_errs';
 function logErr(m){try{const a=JSON.parse(localStorage.getItem(ERRK)||'[]');a.push(new Date().toISOString().slice(5,16).replace('T',' ')+' '+String(m).slice(0,240));localStorage.setItem(ERRK,JSON.stringify(a.slice(-8)))}catch(e){}}
@@ -211,8 +211,10 @@ function renderShop(){const s=S();
  if(+tab.slice(1)>s.era)tab='e'+s.era;if(s.era==1)tab='e1';
  if(mode!==1&&$('shop').classList.contains('e0'))mode=1;
  {const vi=+tab.slice(1)-1;if(C.view.i!==vi){C.view.i=vi;kids=[]}}
- const k=[s.era,tab,mode,s.autoBuy,s.autoPct,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail].join();
- if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML()}
+ const k=[s.era,tab,mode,s.autoBuy,s.autoPct,s.biome,Object.keys(s.tech||{}).length,...ERAS.flatMap(l=>l.map((g,i)=>C.unlockedFor(l,i))),...EP.map((_,i)=>s.era>i&&s.run[i]>=EP[i].base*.3),s.path,s.wonder,s.ai,Object.keys(s.autoM).length,s.dyson,s.allies,s.cosmic,s.launchFail,s.allyFail,s.depth||0].join();
+ if(k!==shopKey){shopKey=k;$('shop').innerHTML=shopHTML();
+  /* the tab strip scrolls sideways: keep the chosen era's tab in view after a redraw */
+  const on=document.querySelector('#shop .tabs button.on') as HTMLElement|null,bar=on&&on.parentElement;if(on&&bar&&bar.scrollWidth>bar.clientWidth){const l=on.offsetLeft-bar.offsetLeft;bar.scrollLeft=Math.max(0,l-(bar.clientWidth-on.offsetWidth)/2)}}
  for(const g of ALL){const b=$('b_'+g.id);if(!b)continue;const l=lv(g),have=s[g.cur],k=qty(g),c=C.costN(g,k);
   setH(b,`${typeof mode=='string'?'x'+k+'<br>':''}${fmt(c)}${need(c,have)}`);b.disabled=have<c;fill(b,c,have);
   setT($('l_'+g.id),l?'Lv '+l:'');
@@ -335,7 +337,12 @@ function frame(ts){if(covered()||(PR.saver()&&ts-lastF<50)){requestAnimationFram
   const tail=`<path d="M${-R0*1.35} 0 L${-R0*1.95} ${-22+sw*8} L${-R0*1.8} 0 L${-R0*1.95} ${22+sw*8} Z" fill="#ff9d4d" stroke="#ffe0bf" stroke-width="2"/>`;
   const fins=L?`<path d="M-10 ${-R0*.72} Q8 ${-R0*1.35-sw*6} 26 ${-R0*.7} Z" fill="#ff7a59" opacity=".9"/><path d="M-6 ${R0*.7} Q10 ${R0*1.2+sw*6} 24 ${R0*.66} Z" fill="#ff7a59" opacity=".9"/>`:'';
   const nerves=Nv?[...Array(5)].map((_,i)=>`<path d="M${-R0+i*R0*.45} ${-6+i%2*12} q8 -6 16 0" stroke="#fff" stroke-opacity="${.25+.25*Math.sin(t*6+i)}" stroke-width="2" fill="none"/>`).join(''):'';
-  $('crit').innerHTML=tail+fins;
+  /* era 4 walks on land: four legs, a raised tail and ears instead of the era 3 fish tail and fins */
+  const land=()=>{const st=Math.sin(t*6),c='#6fae4a',k='#e2ffd0',leg=(x:number,ph:number)=>`<path d="M${(x-5).toFixed(1)} ${(R0*.4).toFixed(1)} l${(ph*7).toFixed(1)} ${(R0*.6).toFixed(1)} h11 l${(-ph*4).toFixed(1)} ${(-R0*.6).toFixed(1)}Z" fill="${c}" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`;
+   return `<path d="M${(-R0*1.05).toFixed(1)} ${(-R0*.05).toFixed(1)} q${(-R0*.75).toFixed(1)} ${(-R0*.1+sw*6).toFixed(1)} ${(-R0*.5).toFixed(1)} ${(-R0*.85).toFixed(1)}" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>`+
+    leg(-R0*.7,st)+leg(-R0*.3,-st)+leg(R0*.25,-st)+leg(R0*.62,st)+
+    `<path d="M${(R0*.35).toFixed(1)} ${(-R0*.5).toFixed(1)} l6 -20 l12 16Z M${(R0*.62).toFixed(1)} ${(-R0*.45).toFixed(1)} l8 -18 l10 17Z" fill="#8fd16a" stroke="${k}" stroke-width="2" stroke-linejoin="round"/>`};
+  $('crit').innerHTML=e4?land():tail+fins;
   const ex=R0*.85,ey=-R0*.25,es=E?7+Math.min(5,E/20):3;
   $('face').innerHTML=nerves+`<circle cx="${ex}" cy="${ey}" r="${es+3}" fill="#fff"/><circle cx="${ex+2}" cy="${ey}" r="${es}" fill="#1b1b2b"/><circle cx="${ex+4}" cy="${ey-3}" r="${es/3}" fill="#fff"/>`+
    (M?`<path d="M${R0*1.2} ${R0*.12} q-14 ${8+Math.abs(sw)*6} -26 0" stroke="#7a2a10" stroke-width="3" fill="none" stroke-linecap="round"/>`:'');
@@ -684,7 +691,7 @@ function massInfo(){const s=S();msg(`<h2>${Tr`Mass extinction`}</h2><p>${Tr`A fa
  <div><b>${Tr`Gives`}</b><span>${Tr`+${C.fossilGain()} ${ic('bones')}. Spend them on luck, faster mutations, new lineages and starting in a later era.`}</span></div>
  <div><b>${Tr`More Fossils`}</b><span>${Tr`More Echoes on hand means more Fossils. Finishing eras 7, 8 and 9 multiplies them.`}</span></div></div>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-a="close">${Tr`Not now`}</button><button class="btn" data-a="mass">${Tr`Mass extinction`}</button></div>`)}
-function doMass(){const g=C.massExtinct();TR.earn('fossils',g,'mass_extinction');if(g)vGain(M.VIAL.mass,tr('Mass extinction'));ST.ev('mass_extinction',{fossils:g});AU.sfx('boom');F.moment('mass',tr('Mass extinction'),tr('Almost all life is gone'),'#e0c08a');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();setTimeout(()=>msg(`<h2>${Tr`Mass extinction`}</h2><p>${Tr`Almost all life is gone. In the rock,`} <b style="color:#e0c08a">${g}</b> ${Tr`${ic('bones')} remember it.`}</p><button class="btn" data-a="fossils">${Tr`Open Fossils`}</button>`),F.still()?0:2300)}
+function doMass(){if(!C.fossilGain()){msg(`<h2>${Tr`Mass extinction`}</h2><p>${tr('A Mass extinction now would give 0 Fossils, so it would not count. Earn more Energy in this run first.')}</p><button class="btn" data-a="close">${Tr`Got it`}</button>`);return}const g=C.massExtinct();TR.earn('fossils',g,'mass_extinction');if(g)vGain(M.VIAL.mass,tr('Mass extinction'));ST.ev('mass_extinction',{fossils:g});AU.sfx('boom');F.moment('mass',tr('Mass extinction'),tr('Almost all life is gone'),'#e0c08a');kids=[];shopKey='';tab='e'+S().era;save();renderShop();hud();setTimeout(()=>msg(`<h2>${Tr`Mass extinction`}</h2><p>${Tr`Almost all life is gone. In the rock,`} <b style="color:#e0c08a">${g}</b> ${Tr`${ic('bones')} remember it.`}</p><button class="btn" data-a="fossils">${Tr`Open Fossils`}</button>`),F.still()?0:2300)}
 function doBang(){TR.eraDone(C.NE);TR.resetTaken('big_bang');const g=C.bigBang();if(!g)return;TR.earn('constants',g,'big_bang');TR.props();vGain(M.VIAL.bang,tr('Big Bang'));ST.ev('big_bang',{points:g,n:S().bigBangs});AU.sfx('boom');F.moment('bang',tr('Big Bang'),tr('A new universe is born'),'#e6dcff');kids=[];shopKey='';tab='e'+S().era;
  const u=C.BB_UNLOCKS.find(x=>x.n==S().bigBangs),built=!!u&&C.BB_BUILT.includes(u.k);if(u&&built)setTimeout(()=>vGain(M.VIAL.unlock,tr('New: ')+u.name),1500);
  save();renderShop();hud();
@@ -967,7 +974,7 @@ function devAct(k){if(k.startsWith('sec_')){dev.sec=k.slice(4);msg(devHTML());re
  if(k=='cur'){const v=Math.max(1000,s[CUR[i]]*999);C.gainE(i,v)}
  if(k=='goal'){if(s.era==1){s.cells=C.GOAL;s.div=10;s.done=1;close();win();return}if(s.era==2){s.done2=1;close();win2();return}if(s.era==3){s.done3=1;close();win3();return}if(s.era==4){s.biome=5;s.done4=1;close();win4();return}if(s.era==5){for(const t of C.TECH)s.tech[t.k]=1;s.done5=1;close();win5();return}
   if(s.era==6)s.wonder=5;if(s.era==7)s.ai=5;if(s.era==8)s.dyson=C.DYSON;if(s.era==9)s.allies=C.ALLY_GOAL;if(s.era==10)s.cosmic=5;s[C.DONE[s.era-1]]=1;close();winN(s.era);return}
- {const m=/^era(\d+)$/.exec(k);if(m){const n=+m[1];for(let e=0;e<n-1;e++)s[C.DONE[e]]=1;if(n>=10)s.depth=0;close();toEra(n);return}}
+ {const m=/^era(\d+)$/.exec(k);if(m){const n=+m[1];for(let e=0;e<n-1;e++)s[C.DONE[e]]=1;if(n>=4&&(s.engTotal||0)<C.GOALS.g3){s.engTotal=C.GOALS.g3;s.engAt4=Math.max(s.engAt4||0,C.GOALS.g3)}if(n>=10)s.depth=0;close();toEra(n);return}}
  if(k=='deep'){if(s.era!=C.NE){s[C.DONE[C.NE-2]]=1;close();toEra(C.NE)}s.done10=1;s.cosmic=5;if(!C.bbOpen('beyond'))s.bigBangs=Math.max(s.bigBangs||0,(C.BB_UNLOCKS.find(u=>u.k=='beyond')||{n:3}).n);C.goDeeper();close();tab='e'+C.NE;renderShop();hud();save();return}
  if(k=='pts')s.pts[i]+=20;
  if(k=='echo')s.echoes+=10;
