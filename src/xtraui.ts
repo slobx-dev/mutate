@@ -9,6 +9,7 @@ import * as AU from './audio';
 import * as M from './monet';
 import {CUL,DNA} from './labui';
 import * as UL from './unlock';
+import * as CO from './coop';
 const {fmt,ERA_COL,ERA_NAME}=C;
 let H:any; // helpers from main.ts: ic, RI, msg, save, hud, renderShop, toast, burst, ad, modalOn
 const $=(id:string):any=>document.getElementById(id);
@@ -25,7 +26,7 @@ const KI:any={crit:'bolt',pred:'skull',drop:'star',tap:'target',mut:'dna',gold:'
 const DCOL=['#7cf2c4','#ffd166','#ff7a59'];
 const DN=[tr('Easy'),tr('Medium'),tr('Hard')];
 const tm=s=>s>=86400?`${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h`:s>=3600?`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`:`${Math.max(1,Math.ceil(s/60))}m`;
-const rewI=(t:string)=>t=='inc'?H.ic('coin','#ffd166'):t=='dna'?DNA:t=='cul'?CUL:t=='boost'?H.ic('bolt','#ffd166'):ECHO;
+const rewI=(t:string)=>t=='vials'?H.vi():t=='inc'?H.ic('coin','#ffd166'):t=='dna'?DNA:t=='cul'?CUL:t=='boost'?H.ic('bolt','#ffd166'):ECHO;
 const rewT=(r:{t:string,n:number},m=1)=>{const n=r.n*m;return t(r.t,n)};
 const t=(k:string,n:number)=>k=='inc'?`${n}m`:k=='boost'?`x2 ${n}m`:fmt(n);
 const chip=(r:{t:string,n:number},m=1)=>`<span class="rw">${rewI(r.t)}<b>${rewT(r,m)}</b></span>`;
@@ -38,7 +39,7 @@ export function menuTiles(){X.ensureDay();X.rivalTick();const rd=X.readyN(),rv=S
  /* a new player sees each tile only once it has opened (unlock.ts); a tile that just opened carries a "new" mark until tapped */
  const tile=(k:string,ico:string,n:string,dot:boolean)=>UL.on(k)?`<button class="xtile${UL.isNew(k)?' xnew':''}" data-x="${k}" aria-label="${n}">${ico}${dot?'<i class="xdot"></i>':''}<span>${n}</span>${UL.isNew(k)?`<em class="xnewl">${tr('New')}</em>`:''}</button>`:'';
  const e=X.evNow();
- const html=`${tile('mis',H.ic('gift','#ffd166'),tr('Missions'),rd>0)}${tile('alb',CARDI(),tr('Album'),false)}${tile('riv',RIVI(),tr('Rival'),rv)}${UL.on('mis')?tile('sta',H.ic('trophy','#9ef0ff'),tr('Stats'),false):''}${tile('ev',H.ic(e.icon,e.col),tr('Event'),false)}`;
+ const html=`${tile('mis',H.ic('gift','#ffd166'),tr('Missions'),rd>0)}${tile('alb',CARDI(),tr('Album'),false)}${tile('riv',RIVI(),tr('Rival'),rv)}${UL.on('mis')?tile('sta',H.ic('trophy','#9ef0ff'),tr('Stats'),false):''}${tile('ev',H.ic(e.icon,e.col),tr('Event'),CO.ready()>=0)}`;
  return html?`<div class="xtiles">${html}</div>`:''}
 export const dot=()=>{const s=S();if(!(s.lifeMuts>0||(s.ach.maxEra||1)>=2)||!UL.on('riv'))return false;X.rivalTick();return s.x.rv.state==1&&!!s.x.rv.n};
 
@@ -105,9 +106,22 @@ function staHTML(){const L=X.statsList(),dur=s=>s>=3600?`${Math.floor(s/3600)}h 
  <div class="mfoot">${back}</div>`}
 
 /* ---------- weekly event ---------- */
+/* weekly shared goal: the colony's bar, its three rewards and the top members (coop.ts) */
+const esc=(s:string)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'} as any)[c]);
+function coopHTML(){if(!CO.on())return '';const l=CO.last,z=C.coop(),head=`<h3 class="sub">${Tr`${H.ic('globe','#9ef0ff')} Your colony this week`}</h3>`;
+ if(!l||l.w!=z.w)return `<div class="coop">${head}<p class="odds">${CO.fails?tr('Offline right now. Your points are kept and sent later.'):tr('Connecting to your colony…')}</p></div>`;
+ const pc=Math.min(100,l.total/l.target*100),r=CO.ready();
+ const marks=CO.TIERS.slice(0,-1).map(f=>`<b style="left:${f*100}%"></b>`).join('');
+ const top=l.rows.slice(0,5).map(m=>`<div class="${m.me?'me':''}"><span>${esc(m.n)}</span><b>${fmt(m.s)}</b></div>`).join('');
+ return `<div class="coop">${head}<p class="odds">${Tr`${l.rows.length} in your colony. Everyone's play adds points: fill the bar together before Monday.`}</p>
+ <div class="mbar cbar" style="--c:#9ef0ff"><i style="width:${pc.toFixed(1)}%"></i>${marks}<em>${fmt(l.total)}/${fmt(l.target)}</em></div>
+ <div class="wt">${CO.REW.map((rw,i)=>`<div class="${i<z.got?'got':i==r?'rdy':''}">${i<z.got?CHECK:chip(rw)}<span>${Math.round(CO.TIERS[i]*100)}%</span></div>`).join('')}</div>
+ ${r>=0?`<button class="btn" data-x="coopclaim">${Tr`Claim`}</button>`:''}<div class="ctop">${top}</div>
+ <p class="odds">${S().ach.hive?Tr`${H.ic('star','#ffd166')} Colonies filled: ${S().ach.coop||0}`:Tr`Fill the bar to the top once for the Hive skin.`}</p></div>`}
 function evHTML(){const e=X.evNow(),left=X.weekLeft()/1000;
  return `<h2>${Tr`${H.ic(e.icon,e.col)} Mutation of the week`}</h2><div class="evbox" style="--c:${e.col}"><span class="evic">${H.ic(e.icon,e.col)}</span><b>${e.n}</b><span>${e.d}</span><em>${Tr`${H.ic('clock')} ${tm(left)} left`}</em></div>
  <div class="evrank">${H.ic('trophy','#ffd166')}<span>${Tr`Top 10% of your country or the world gets a prize on Monday:`}</span><span class="rw">${ECHO}<b>2+</b></span><span class="rw">${H.ic('coin','#ffd166')}<b>1h+</b></span></div>
+ <div class="wk">${coopHTML()}</div>
  <div class="mfoot">${back}${K.enabled?`<button class="btn ghost sm" data-cl="rank">${Tr`${H.ic('trophy')} Rankings`}</button>`:''}</div>`}
 
 /* ---------- card drop toasts ---------- */
@@ -132,7 +146,8 @@ export function init(h:any){H=h;
   else if(k=='alb'){ST.ev('album_open');show('alb',albHTML())}
   else if(k=='riv'){ST.ev('rival_open');show('riv',rivHTML());rivReal()}
   else if(k=='sta'){ST.ev('stats_open');show('sta',staHTML())}
-  else if(k=='ev'){ST.ev('event_open',{event:X.evNow().k});show('ev',evHTML())}
+  else if(k=='ev'){ST.ev('event_open',{event:X.evNow().k});show('ev',evHTML());CO.sync().then(()=>{if(view=='ev'&&H.modalOn())show('ev',evHTML())})}
+  else if(k=='coopclaim'){const r=CO.claim();if(r){AU.sfx('chest');if(r.t=='vials')H.vGain(r.n,tr('Colony goal'));else X.grant(r,1);if(S().ach.hive&&r==CO.REW[CO.REW.length-1]&&S().ach.coop==1)H.toast(`${H.ic('star','#ffd166')}<div><b>${tr('Hive skin unlocked')}</b><span>${tr('Pick it in the shop under Skins')}</span></div>`);H.save();H.hud();show('ev',evHTML())}}
   else if(k=='wclaim'||k=='wclaim2'){let mul=1;if(k=='wclaim2'){if(!(await watch()))return;mul=2}const r=X.claimWeekly(i,mul);if(r){AU.sfx('chest');ST.ev('weekly_claim',{tier:r.i+1,kind:r.k,doubled:mul>1?1:0});H.save();popReward(r.r,mul);redo()}}
   else if(k=='mhelp'){helpK=helpK==b.dataset.k?'':b.dataset.k;H.msg(misHTML())}
   else if(k=='mtab'){mTab=b.dataset.t;H.msg(misHTML())}
@@ -153,7 +168,8 @@ export function init(h:any){H=h;
   else if(k=='rmexact'){N.askExact()}
 });
  setInterval(permAsk,20000);
- setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth()||UL.anyNew(),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
+ setTimeout(()=>CO.sync(),20000);setInterval(()=>CO.sync(),600000);
+ setInterval(()=>{X.rivalTick();dropTick();const d=dot()||C.extinctWorth()||UL.anyNew()||(UL.on('ev')&&CO.ready()>=0),mb=$('menuBtn');if(mb)mb.classList.toggle('dot',d)},1500);
  setInterval(comboTick,100);
  /* quest pills on the main screen */
  const q=$('quest');if(q){q.addEventListener('pointerdown',(e:any)=>e.stopPropagation());q.addEventListener('click',(e:any)=>{if(!e.target.closest('button'))return;e.stopPropagation();if(UL.isNew('mis'))UL.seen('mis');ST.ev('missions_open',{from:'main'});show('mis',misHTML())})}

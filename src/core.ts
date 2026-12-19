@@ -595,15 +595,28 @@ export const SEASONS=[
   rule:{k:'flare',n:tr('Solar flare'),p:tr('Taps x2'),m:tr('Offline income x0.5'),col:'#ffb86b'}},
  {k:'autumn',n:tr('Harvest'),cur:tr('Leaves'),col:'#e0a050',from:[9,22],to:[10,13],skin:'harvest',
   rule:{k:'harvest',n:tr('Harvest'),p:tr('Fossils x1.5'),m:tr('DNA Echoes x0.8'),col:'#e0a050'}}];
+/* the season calendar, tunable from Remote Config ("season"): dates as MM-DD/MM-DD and the reward track's points.
+   A change applies from the next start. */
+export const SEACFG:Record<string,string>={winter:'12-15/1-10',spring:'3-20/4-10',summer:'6-21/7-12',autumn:'9-22/10-13',track:'30,80,150,250'};
+/* how far the phone's clock is off, learned from the server when online (only used when it is off by more than 10 minutes) */
+export const srv={skew:0};
+export const srvNow=()=>clock.now()+(Math.abs(srv.skew)>600000?srv.skew:0);
+const md=(x:string)=>{const m=/^(\d{1,2})-(\d{1,2})$/.exec(String(x||'').trim());return m?[+m[1],+m[2]]:null};
+export function applySeaCfg(){for(const s of SEASONS){const v=String(SEACFG[s.k]||'').split('/'),a=md(v[0]),b=md(v[1]);if(a&&b){s.from=a;s.to=b}}
+ const tr2=String(SEACFG.track||'').split(',').map(Number);if(tr2.length==4&&tr2.every((n,i)=>n>0&&(!i||n>tr2[i-1])))SEA.track=tr2}
 export const SEA={pts:{ext:2,mass:5,bang:15,collapse:15} as Record<string,number>,playSec:300,track:[30,80,150,250],rew:[{t:'vials',n:5},{t:'inc',n:120},{t:'skin',n:1},{t:'vials',n:10}]};
 /* the season running now, if any: which one, its id (kind and the year it started) and when it ends */
-export function seasonNow(t=clock.now()){const d=new Date(t),m=d.getMonth()+1,day=d.getDate(),y=d.getFullYear(),md=m*100+day;
+export function seasonNow(t=srvNow()){const d=new Date(t),m=d.getMonth()+1,day=d.getDate(),y=d.getFullYear(),md=m*100+day;
  for(const s of SEASONS){const a=s.from[0]*100+s.from[1],b=s.to[0]*100+s.to[1],wrap=a>b;
   if(wrap?(md>=a||md<=b):(md>=a&&md<=b)){const y0=wrap&&md<=b?y-1:y,end=new Date(wrap?y0+1:y0,s.to[0]-1,s.to[1]+1).getTime();return {s,id:s.k+'-'+y0,end}}}
  return null}
 export const ruleOf=(k:string)=>RULES.find(r=>r.k==k)||(SEASONS.find(s=>s.rule.k==k)||{rule:null}).rule;
 export function sea(){const ev=seasonNow();if(!ev)return null;const x=S.x||(S.x={});if(!x.sea||x.sea.id!=ev.id)x.sea={id:ev.id,pts:0,got:0,t:0};return x.sea}
 function seaGain(n:number){const z=sea();if(!z||!n)return;const ev=seasonNow()!;z.pts+=n*(S.rule==ev.s.rule.k?2:1)}
+/* ===== Weekly shared goal: my points this week (the same points as the season track), sent to the colony by coop.ts ===== */
+export const coopWeek=(t=srvNow())=>Math.floor((t-345600000)/604800000);
+export function coop(){const x=S.x||(S.x={} as any);const w=coopWeek();if(!x.cp||x.cp.w!=w)x.cp={w,pts:0,t:0,got:0,sent:0};return x.cp}
+function coopTick(dt:number){const z=coop();z.t=(z.t||0)+dt;while(z.t>=SEA.playSec){z.t-=SEA.playSec;z.pts++}}
 function seaTick(dt:number){const z=sea();if(!z)return;z.t=(z.t||0)+dt;while(z.t>=SEA.playSec){z.t-=SEA.playSec;seaGain(1)}}
 /* Vials: +20 event points, up to 3 times per event (only while the track still has rewards) */
 export const SEA_BUY={pts:20,max:3};
@@ -779,7 +792,7 @@ export function autoBuy(){
  if(modHas('proj')){while(S.era>=4&&settle()){}while(S.era>=6&&S.wonder<5&&buildWonder()){}while(S.era>=7&&buildAI()){}}
  if(modHas('rit')&&S.era>=5&&ritualLeft()==0)ritual()}
 export function tick(dt){
- seaTick(dt);
+ seaTick(dt);coopTick(dt);
  for(let i=0;i<S.era;i++){const v=INC[i]()*dt;if(v)gainE(i,v)}gainNow(autoN()*tapNow()*X.serAuto()*dt);
  evoAdd(dt*evoRate()+Math.min(.5,autoN()*.02)*dt/pace());
  const ei=eraI();if(!S[DONE[ei]])S[PLAY[ei]]+=dt;
@@ -788,7 +801,7 @@ export function tick(dt){
 /* history for the Stats page: the current era's income every 5 minutes of play (last 24 hours of play), and each finished run */
 export const HIST={every:300,keep:288,runs:20};
 export function histTick(dt:number){const h=S.hist;h.t+=dt;if(h.t<HIST.every)return;h.t=0;h.inc.push([clock.now(),S.era,incNow()]);if(h.inc.length>HIST.keep)h.inc.splice(0,h.inc.length-HIST.keep)}
-export function histRun(kind:string,gain:number){codexLog();seaGain(SEA.pts[kind]||0);const h=S.hist;h.runs.unshift({d:clock.now(),k:kind,t:runTime(),era:S.era,g:gain});if(h.runs.length>HIST.runs)h.runs.length=HIST.runs}
+export function histRun(kind:string,gain:number){codexLog();seaGain(SEA.pts[kind]||0);if(SEA.pts[kind])coop().pts+=SEA.pts[kind];const h=S.hist;h.runs.unshift({d:clock.now(),k:kind,t:runTime(),era:S.era,g:gain});if(h.runs.length>HIST.runs)h.runs.length=HIST.runs}
 /* offline: how many hours are paid at most, and at what share of normal income */
 export const offCapH=()=>Math.max(perks.off?24:0,(has('memory')?12:8)+2*eLv('sleep')+X.panOffH()+symOffH()+((S.cm&&S.cm.offH)||0));
 export const offRate=()=>perks.off?1:Math.min(1,(has('memory')||lin('fung')?1:.5)+X.geneSleep()+pairSleep());
